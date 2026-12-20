@@ -31,22 +31,27 @@ jobs:
           python tests/serve.py 8811 . &
           sleep 1
           python tests/e2e.py http://127.0.0.1:8811/
+  # Publishes the site to the gh-pages branch. GitHub turns Pages on for a repository the first time a
+  # gh-pages branch appears, so no manual setting is needed. (Settings → Pages may still be switched to
+  # "GitHub Actions" later; this job then keeps the branch up to date as a fallback.)
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: test
     runs-on: ubuntu-latest
     permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      contents: write
     steps:
       - uses: actions/checkout@v4
-      - run: rsync -a --exclude .git --exclude .github --exclude tests --exclude tools --exclude docs ./ _site/
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
-        with:
-          path: _site
-      - id: deployment
-        uses: actions/deploy-pages@v4
+      - name: Build the site folder
+        run: |
+          rsync -a --exclude .git --exclude .github --exclude tests --exclude tools --exclude docs ./ _site/
+          touch _site/.nojekyll
+      - name: Push to gh-pages
+        run: |
+          cd _site
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Deploy ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gh-pages
