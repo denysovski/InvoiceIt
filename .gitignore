@@ -1,7 +1,6 @@
-
-_tk.html
-_audit.html
+_*.html
 .env
 .env.*
 !.env.example
-studio/_preview.html
+node_modules/
+tests/out/

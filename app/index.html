@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InvoiceIt</title>
+<meta name="description" content="Your invoice library, clients and history.">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#121213">
+<script src="base.js"></script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/host-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../assets/js/vendor/lenis.css">
+<link rel="stylesheet" href="../assets/css/base.css?v=1">
+<link rel="stylesheet" href="../assets/css/invoice.css?v=1">
+<link rel="stylesheet" href="../assets/css/app.css?v=1">
+<script type="module" src="../assets/js/app.js?v=1"></script>
+</head>
+<body class="app">
+<a class="skip" href="#main" data-i18n="skip">Skip to content</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></symbol>
+  <symbol id="i-overview" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></symbol>
+  <symbol id="i-library" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20.5H6z"/><path d="M14 3.5v4h4"/><path d="M9 12h6M9 15.5h4"/></symbol>
+  <symbol id="i-editor" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></symbol>
+  <symbol id="i-invoices" viewBox="0 0 24 24"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8.5h6M9 12h6M9 15.5h3"/></symbol>
+  <symbol id="i-clients" viewBox="0 0 24 24"><path d="M4 20.5V8l6-4v16.5M10 9h10v11.5"/><path d="M3 20.5h18M14 12.5h2M14 16h2M6.5 11h1M6.5 14.5h1"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 0 24 24"><path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c1.2-3.6 4-5.5 7.5-5.5s6.3 1.9 7.5 5.5"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/></symbol>
+  <symbol id="i-dots" viewBox="0 0 24 24"><circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M10 11v6M14 11v6M6.5 7l1 13h9l1-13M9.5 7V4h5v3"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.3 0 1.8-1 1.4-2-.5-1.1.2-2.3 1.5-2.3H17a3.5 3.5 0 0 0 3.5-3.6C20.4 7.6 16.6 3.5 12 3.5z"/><circle cx="7.5" cy="12" r="1"/><circle cx="10" cy="8" r="1"/><circle cx="14.5" cy="8" r="1"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4.5h4.5v15H14M10 8l-4 4 4 4M6 12h10"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5v9h-5.5v-5.5h-5V20H4z"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+</svg>
+
+<div class="boot" data-boot aria-hidden="true"><span class="logo-mark"></span></div>
+
+<section class="auth" data-auth hidden></section>
+
+<div class="shell" data-shell hidden>
+  <header class="topbar">
+    <button class="tb-toggle" type="button" data-side-toggle aria-controls="side" aria-expanded="true"><svg class="icon"><use href="#i-panel"/></svg><span class="sr" data-side-label></span></button>
+    <a class="logo" href="./" data-route data-i18n-attr="aria-label:app.overview"><span class="logo-mark" aria-hidden="true"></span><span>Invoice<em>It</em></span></a>
+    <p class="tb-title" data-tb-title></p>
+    <div class="tb-end">
+      <div class="lang" role="group" data-i18n-attr="aria-label:lang.label"><button type="button" data-lang-btn="en" aria-pressed="true">EN</button><button type="button" data-lang-btn="cs" aria-pressed="false">CZ</button></div>
+      <a class="btn btn--primary btn--sm tb-new" href="library" data-route><svg class="icon"><use href="#i-plus"/></svg><span data-i18n="app.newInvoice">New invoice</span></a>
+      <div class="acct">
+        <button class="acct-btn" type="button" data-acct aria-haspopup="menu" aria-expanded="false" data-i18n-attr="aria-label:app.account"><span class="av" data-av></span></button>
+        <div class="menu acct-menu" role="menu" data-acct-menu hidden>
+          <p class="acct-who"><b data-acct-name></b><span data-acct-email></span></p>
+          <a role="menuitem" href="profile" data-route><svg class="icon"><use href="#i-user"/></svg><span data-i18n="app.profile">My profile</span></a>
+          <a role="menuitem" href="../"><svg class="icon"><use href="#i-home"/></svg><span data-i18n="app.home">InvoiceIt home</span></a>
+          <button role="menuitem" type="button" data-signout><svg class="icon"><use href="#i-logout"/></svg><span data-i18n="app.signout">Sign out</span></button>
+        </div>
+      </div>
+    </div>
+  </header>
+  <aside class="side" id="side" data-side>
+    <nav class="side-nav" aria-label="App">
+      <a href="./" data-route data-nav="overview"><svg class="icon"><use href="#i-overview"/></svg><span data-i18n="app.overview">Overview</span></a>
+      <a href="library" data-route data-nav="library"><svg class="icon"><use href="#i-library"/></svg><span data-i18n="app.library">Templates</span></a>
+      <a href="editor" data-route data-nav="editor"><svg class="icon"><use href="#i-editor"/></svg><span data-i18n="app.editor">Editor</span></a>
+      <a href="invoices" data-route data-nav="invoices"><svg class="icon"><use href="#i-invoices"/></svg><span data-i18n="app.invoices">Invoices</span></a>
+      <a href="clients" data-route data-nav="clients"><svg class="icon"><use href="#i-clients"/></svg><span data-i18n="app.clients">Clients</span></a>
+      <a href="templates" data-route data-nav="templates"><svg class="icon"><use href="#i-bookmark"/></svg><span data-i18n="app.mytemplates">My templates</span></a>
+      <a href="profile" data-route data-nav="profile"><svg class="icon"><use href="#i-user"/></svg><span data-i18n="app.profile">My profile</span></a>
+    </nav>
+    <div class="side-foot"><span class="av" data-av></span><span class="side-who"><b data-acct-name></b><span data-acct-email></span></span></div>
+  </aside>
+  <div class="scrim" data-scrim hidden></div>
+  <main class="main" id="main" tabindex="-1" data-view></main>
+</div>
+<div class="toasts" aria-live="polite"></div>
+<div class="print-root" data-print-root></div>
+</body>
+</html>

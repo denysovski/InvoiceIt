@@ -1,32 +1,52 @@
-name: Deploy studio to GitHub Pages
-# Run by hand once GitHub Pages is switched on for this repository.
+name: Test and deploy
 on:
+  push:
+    branches: [main]
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
-  pages: write
-  id-token: write
 concurrency:
-  group: pages
-  cancel-in-progress: false
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: node --check lib/brandit.js && node --check studio/studio.js
-      # The site without the Figma source layers (showcase/assets), which are only needed on GitHub itself.
-      - run: rsync -a --exclude .git --exclude .github --exclude showcase/assets ./ _site/
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v4
+      - uses: actions/setup-node@v4
         with:
-          path: _site
+          node-version: 22
+      - name: Syntax
+        run: for f in assets/js/*.js app/base.js; do node --check "$f"; done
+      - name: Unit tests
+        run: node --test tests/unit.test.mjs
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Browser tests
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+          python tests/serve.py 8811 . &
+          sleep 1
+          python tests/e2e.py http://127.0.0.1:8811/
   deploy:
-    needs: build
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: test
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v4
+      - run: rsync -a --exclude .git --exclude .github --exclude tests --exclude tools --exclude docs ./ _site/
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4

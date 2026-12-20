@@ -1,0 +1,88 @@
+/* InvoiceIt tokens and shared pieces. Coal and paper, one orange. */
+@font-face { font-family: "Host Grotesk"; font-weight: 400; font-display: swap; src: url(../fonts/host-grotesk-latin-400-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122; }
+@font-face { font-family: "Host Grotesk"; font-weight: 500; font-display: swap; src: url(../fonts/host-grotesk-latin-500-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2122; }
+@font-face { font-family: "Host Grotesk"; font-weight: 400; font-display: swap; src: url(../fonts/host-grotesk-latin-ext-400-normal.woff2) format("woff2"); unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: "Host Grotesk"; font-weight: 500; font-display: swap; src: url(../fonts/host-grotesk-latin-ext-500-normal.woff2) format("woff2"); unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: "Inter Tight"; font-weight: 400; font-display: swap; src: url(../fonts/inter-tight-latin-400-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: "Inter Tight"; font-weight: 500; font-display: swap; src: url(../fonts/inter-tight-latin-500-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: "Inter Tight"; font-weight: 400; font-display: swap; src: url(../fonts/inter-tight-latin-ext-400-normal.woff2) format("woff2"); unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: "Inter Tight"; font-weight: 500; font-display: swap; src: url(../fonts/inter-tight-latin-ext-500-normal.woff2) format("woff2"); unicode-range: U+0100-024F, U+1E00-1EFF; }
+@font-face { font-family: "Geist Mono"; font-weight: 400; font-display: swap; src: url(../fonts/geist-mono-latin-400-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: "Geist Mono"; font-weight: 500; font-display: swap; src: url(../fonts/geist-mono-latin-500-normal.woff2) format("woff2"); unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: "Geist Mono"; font-weight: 400; font-display: swap; src: url(../fonts/geist-mono-latin-ext-400-normal.woff2) format("woff2"); unicode-range: U+0100-024F; }
+
+:root {
+  --coal: #121213; --coal-2: #19191b; --coal-3: #222225; --coal-4: #2c2c30;
+  --paper: #f4f3f1; --paper-2: #eae9e5; --paper-3: #dcdad5;
+  --ink: #141415; --ink-2: #3a3a3d;
+  --on-dark: #f4f3f1; --mute-dark: #a2a19d; --line-dark: rgba(244, 243, 241, .12);
+  --mute-light: #66655f; --line-light: rgba(20, 20, 21, .12);
+  --orange: #ff5a1f; --orange-2: #ff7a47; --orange-ink: #141415; --danger: #ff6b5a; --ok: #6fdc9a;
+  --r-s: 10px; --r-m: 14px; --r-l: 22px; --r-pill: 999px;
+  --ease: cubic-bezier(.16, 1, .3, 1); --ease-in: cubic-bezier(.7, 0, .84, 0); --sheet: cubic-bezier(.32, .72, 0, 1);
+  --fd: "Inter Tight", "Host Grotesk", system-ui, sans-serif; --ft: "Host Grotesk", system-ui, sans-serif; --fm: "Geist Mono", ui-monospace, monospace;
+  --gut: clamp(18px, 3vw, 40px);
+  color-scheme: dark;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--coal); -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 400 16px/1.5 var(--ft); color: var(--on-dark); background: var(--coal); -webkit-font-smoothing: antialiased; letter-spacing: -.005em; }
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure, blockquote { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: inherit; }
+img, svg { display: block; max-width: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 2px solid var(--orange); outline-offset: 3px; border-radius: 4px; }
+::selection { background: var(--orange); color: var(--ink); }
+.skip { position: fixed; left: 12px; top: -60px; z-index: 100; padding: 10px 16px; border-radius: var(--r-pill); background: var(--orange); color: var(--ink); text-decoration: none; transition: top .3s var(--ease); }
+.skip:focus { top: 12px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Buttons: pills, normal weight. Press answers at once, hover settles slowly when released. */
+.btn { --bg: var(--orange); --fg: var(--orange-ink); display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 44px; padding: 0 20px; border: 0; border-radius: var(--r-pill);
+  background: var(--bg); color: var(--fg); font-size: 15px; font-weight: 400; text-decoration: none; white-space: nowrap; cursor: pointer; position: relative;
+  transition: transform .5s var(--ease), background-color .5s var(--ease), color .5s var(--ease), box-shadow .5s var(--ease); }
+.btn:hover { transition-duration: .2s; }
+.btn:active { transform: scale(.97); transition-duration: .08s; }
+.btn--primary:hover { --bg: var(--orange-2); }
+.btn--dark { --bg: var(--ink); --fg: var(--paper); } .btn--dark:hover { --bg: #000; }
+.btn--light { --bg: var(--paper); --fg: var(--ink); } .btn--light:hover { --bg: #fff; }
+.btn--ghost { --bg: transparent; --fg: currentColor; box-shadow: inset 0 0 0 1.5px currentColor; }
+.btn--ghost:hover { --bg: color-mix(in srgb, currentColor 8%, transparent); }
+.btn--quiet { --bg: color-mix(in srgb, currentColor 8%, transparent); --fg: currentColor; }
+.btn--quiet:hover { --bg: color-mix(in srgb, currentColor 14%, transparent); }
+.btn--sm { min-height: 36px; padding: 0 14px; font-size: 14px; }
+.btn .chip { display: grid; place-items: center; width: 28px; height: 28px; margin-right: -12px; border-radius: 50%; background: var(--ink); color: var(--paper); transition: transform .6s var(--ease); }
+.btn:hover .chip { transform: translateX(3px) rotate(-45deg); transition-duration: .3s; }
+.btn[disabled], .btn[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+.btn.is-busy { pointer-events: none; }
+.icon { width: 18px; height: 18px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+
+/* language toggle */
+.lang { display: inline-flex; padding: 3px; border-radius: var(--r-pill); background: color-mix(in srgb, currentColor 8%, transparent); }
+.lang button { min-width: 36px; height: 30px; padding: 0 10px; border: 0; border-radius: var(--r-pill); background: transparent; color: inherit; font-size: 13px; opacity: .7; transition: background-color .4s var(--ease), color .4s var(--ease), opacity .4s var(--ease); }
+.lang button:hover { opacity: 1; transition-duration: .2s; }
+.lang button[aria-pressed="true"] { background: var(--paper); color: var(--ink); opacity: 1; }
+
+/* A scaled invoice: the frame keeps A4 proportions and the sheet inside is scaled by JS to fit. */
+.sheet-frame { position: relative; aspect-ratio: 794 / 1123; overflow: hidden; border-radius: 6px; background: var(--coal-3); contain: layout paint; }
+.sheet-frame > .inv-sheet { position: absolute; left: 0; top: 0; transform-origin: 0 0; transform: scale(var(--s, .3)); }
+
+/* reveal on scroll */
+.rv { opacity: 0; transform: translateY(18px); transition: opacity 1s var(--ease), transform 1.1s var(--ease); transition-delay: calc(var(--d, 0) * 80ms); }
+.rv.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+  .rv { opacity: 1; transform: none; }
+}
+
+/* toast */
+.toasts { position: fixed; left: 50%; bottom: 24px; z-index: 90; display: grid; gap: 8px; transform: translateX(-50%); pointer-events: none; }
+.toast { display: flex; align-items: center; gap: 14px; padding: 12px 14px 12px 18px; border-radius: var(--r-pill); background: var(--paper); color: var(--ink); font-size: 14px; box-shadow: 0 18px 40px -18px rgba(0,0,0,.6);
+  pointer-events: auto; animation: toast-in .5s var(--ease) both; }
+.toast.out { animation: toast-out .35s var(--ease-in) both; }
+.toast button { border: 0; background: none; color: var(--ink); font-weight: 500; padding: 4px 6px; text-decoration: underline; text-underline-offset: 3px; }
+@keyframes toast-in { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+@keyframes toast-out { to { opacity: 0; transform: translateY(8px) scale(.98); } }

@@ -1,27 +1,75 @@
-# InvoBrand
+# InvoiceIt
 
-Invoices, business documents and business cards, ready to brand.
+Invoices that look like your work.
 
-The print and identity designs that left [BrandIt](https://github.com/denysovski/BrandIt) when it became a studio for posters and banners. Same editor, same engine, kept here for a future project.
+A browser app for designers, studios and frontend developers: pick an invoice design, fill it in, and export an A4 PDF with a QR Platba code that meets Czech invoicing rules. English and Czech. Everything stays in your browser.
 
-![InvoBrand library](docs/screens/invobrand-library.jpg)
+Live: https://denysovski.github.io/InvoiceIt/
+
+![InvoiceIt home page](docs/screens/home.jpg)
+
+---
 
 ## Inside
 
-- **7 invoices**: dark, paper, printed, mid sheet, services, glow and wave
-- **7 documents**: rate card, proposal, quote sheet, services guide and menu, portfolio index, silhouette sheet
-- **20 business cards**: pressed, museum, pixel, stencil, rings, swirls, envelope and more, front and back on one post
+| Part | What it does |
+| --- | --- |
+| **Home page** | What InvoiceIt is, how it works, the five designs, the legal check, the editor backdrops and questions. Modern Swiss layout on coal and paper with one orange, smooth Lenis scrolling. |
+| **Account** | Sign up and sign in before the app opens. Accounts live in this browser; passwords are kept only as a salted PBKDF2 hash. |
+| **Shell** | A top bar that never moves and a sidebar that is open by default and collapses to icons with tooltips. On phones it becomes a drawer with focus trap and Escape. |
+| **Templates** | Five invoice designs (Studio, Paper, Mid sheet, Services, Wave), each shown filled with sample content. Filter dark and light, preview large, save to My templates. |
+| **Editor** | Opens empty: every field is yours to fill. Document, supplier, client, dates, payment, items, notes. Totals and VAT per rate count themselves, the preview updates as you type, and drafts save on their own. |
+| **Backdrops** | Fifteen editor backgrounds from the ProUI palettes (Coal, Black and white, Night Blue, Deep Tide, Clay Studio and more). A contrast check picks the readable ink for the labels on each one and shows the ratio. |
+| **Legal check** | Lists what Czech law asks for and what is missing: § 435 Civil Code for every entrepreneur, § 29 VAT Act for VAT payers, reverse charge for EU business clients. IČO, DIČ, account number and IBAN are checked with their check digits. |
+| **QR Platba** | A payment code in the Czech banking standard (SPAYD) with the IBAN, amount, currency, due date and variable symbol. Czech account numbers are turned into an IBAN. |
+| **Clients** | Save the companies you invoice once, with a default design and due days. Each client keeps its invoice history; start a new invoice with the last design and bank details, or copy the last invoice whole. |
+| **Invoices** | Every invoice with search, status filters (draft, issued, overdue, paid), duplicate, mark as paid and delete with undo. |
+| **My templates** | Designs saved with your accent colour, backdrop, language and currency. |
+| **Profile** | Your supplier and bank details, numbering pattern, defaults, logo and signature. Download your data, import it on another device, delete the account. |
+| **Languages** | The app in English or Czech, and each invoice in English or Czech, independently. |
 
-Change the text, fonts and colours, add your logo, export PNG or SVG in any format.
+![Template library](docs/screens/lib.jpg)
+
+![Editor with the Deep Tide backdrop](docs/screens/ed.jpg)
+
+---
+
+## What it intentionally avoids
+
+- No server, no analytics, no cookies, no third-party scripts or fonts.
+- No sample text inside the editor: the previews show sample content, the editor starts empty.
+- No tax advice. The legal check covers the common cases and says so.
 
 ## Run it
 
 ```bash
-python3 -m http.server 8080
+python3 tests/serve.py 8811
 ```
 
-Open `http://localhost:8080/studio/`. Accounts are local to your browser.
+Open `http://127.0.0.1:8811/`. The server answers unknown paths with `404.html`, like GitHub Pages, so app links such as `/app/invoices` work on reload.
+
+## Tests
+
+```bash
+node --test tests/unit.test.mjs          # totals, VAT, IČO, DIČ, IBAN, QR Platba, numbering, contrast, translations, templates
+python3 tests/e2e.py http://127.0.0.1:8811/   # browser: sidebar, navigation, editor, clients, responsive widths, drawer, deep links
+```
+
+The browser tests check that the top bar and the sidebar icons do not move while the sidebar collapses, that its width animates without a jump, that every page fits at 360, 390, 768, 1024, 1440 and 1920 px, and that the console stays clean. GitHub Actions runs both before every deploy.
+
+## Structure
+
+| Path | Contents |
+| --- | --- |
+| `index.html`, `privacy/`, `terms/`, `404.html` | Home page, legal pages, not-found page and the app redirect |
+| `app/` | The app (one page; routes are clean URLs) |
+| `assets/js/invoice.js` | Pure logic: totals, identifiers, QR Platba, numbering, legal check, contrast |
+| `assets/js/templates.js` | The five invoice designs |
+| `assets/js/i18n.js` | English and Czech |
+| `assets/js/app.js`, `store.js` | App views and local storage |
+| `assets/css/` | Tokens, home page, app and invoice styles |
+| `tools/prerender.mjs` | Writes the English text into the static HTML |
 
 ## Licence
 
-Code MIT. Fonts under the SIL Open Font License, see `fonts/`.
+InvoiceIt Personal Use License, see `LICENSE`. You may use it to issue invoices for your own business. Fonts under the SIL Open Font License; Lenis and qrcode-generator under MIT.

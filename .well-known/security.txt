@@ -1,3 +1,3 @@
-Contact: https://github.com/denysovski/BrandIt/issues
+Contact: https://github.com/denysovski/InvoiceIt/issues
 Expires: 2027-12-31T23:00:00.000Z
 Preferred-Languages: en, cs
