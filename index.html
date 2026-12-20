@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>InvoiceIt: invoices for designers and developers</title>
 <meta name="description" content="Pick an invoice design, fill it in and export a PDF with QR payment that meets Czech invoicing rules. Built for designers, studios and developers.">
-<meta name="theme-color" content="#121213">
+<meta name="theme-color" content="#08080a">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <link rel="canonical" href="https://denysovski.github.io/InvoiceIt/">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
-<meta property="og:title" content="InvoiceIt: invoices that look like your work">
+<meta property="og:title" content="InvoiceIt: invoicing for the people who make things">
 <meta property="og:description" content="Invoice designs for designers and developers, with QR payment and the details Czech law asks for.">
 <meta property="og:image" content="https://denysovski.github.io/InvoiceIt/assets/img/og.jpg">
 <meta property="og:url" content="https://denysovski.github.io/InvoiceIt/">
@@ -19,11 +19,14 @@
 <link rel="preload" href="assets/fonts/inter-tight-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/host-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/js/vendor/lenis.css">
-<link rel="stylesheet" href="assets/css/base.css?v=1">
-<link rel="stylesheet" href="assets/css/invoice.css?v=1">
-<link rel="stylesheet" href="assets/css/site.css?v=1">
+<link rel="stylesheet" href="assets/css/base.css?v=2">
+<link rel="stylesheet" href="assets/css/invoice.css?v=2">
+<link rel="stylesheet" href="assets/css/site.css?v=2">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"InvoiceIt","url":"https://denysovski.github.io/InvoiceIt/","applicationCategory":"BusinessApplication","operatingSystem":"Web","inLanguage":["en","cs"],"offers":{"@type":"Offer","price":"0","priceCurrency":"CZK"},"author":{"@type":"Person","name":"Daniel Svoboda"}}</script>
-<script type="module" src="assets/js/site.js?v=1"></script>
+<script src="assets/js/vendor/gsap.min.js" defer></script>
+<script src="assets/js/vendor/ScrollTrigger.min.js" defer></script>
+<script src="assets/js/vendor/SplitText.min.js" defer></script>
+<script type="module" src="assets/js/site.js?v=2"></script>
 </head>
 <body class="site">
 <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
@@ -33,146 +36,171 @@
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
   <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></symbol>
+  <symbol id="g1" viewBox="0 0 24 24"><path d="M6 3.5h8l4 4V20.5H6z"/><path d="M14 3.5v4h4"/></symbol>
+  <symbol id="g2" viewBox="0 0 24 24"><path d="M4 20.5V8l6-4v16.5M10 9h10v11.5M3 20.5h18"/></symbol>
+  <symbol id="g3" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+  <symbol id="g4" viewBox="0 0 24 24"><path d="M12 3.5l7 3v5c0 4.4-3 7.7-7 9-4-1.3-7-4.6-7-9v-5z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="g5" viewBox="0 0 24 24"><path d="M4 8h13l-3-3M20 16H7l3 3"/></symbol>
+  <symbol id="g6" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5z"/></symbol>
+  <symbol id="g7" viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.3 0 1.8-1 1.4-2-.5-1.1.2-2.3 1.5-2.3H17a3.5 3.5 0 0 0 3.5-3.6C20.4 7.6 16.6 3.5 12 3.5z"/></symbol>
+  <symbol id="g8" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></symbol>
+  <symbol id="g9" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></symbol>
 </svg>
 
 <header class="nav" data-nav>
-  <a class="logo" href="./" aria-label="InvoiceIt"><span class="logo-mark" aria-hidden="true"></span><span>Invoice<em>It</em></span></a>
+  <a class="logo" href="./" aria-label="InvoiceIt"><svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><defs><mask id="lm" maskUnits="userSpaceOnUse"><rect width="32" height="32" fill="#fff"/><rect x="8.5" y="13.5" width="4" height="11" rx="2"/><circle cx="10.5" cy="8.8" r="2.3"/><rect x="15.5" y="20.5" width="8" height="4" rx="2"/><path d="M22.4 3.6v4.6a2.6 2.6 0 0 0 2.6 2.6h4.6" fill="none" stroke="#000" stroke-width="1.6"/></mask></defs><path d="M8 3h13.2a3 3 0 0 1 2.1.9l5.8 5.8a3 3 0 0 1 .9 2.1V24a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5z" fill="currentColor" mask="url(#lm)"/></svg><span>InvoiceIt</span></a>
   <nav class="nav-links" aria-label="Main">
-    <a href="#how" data-i18n="nav.how">How it works</a>
-    <a href="#templates" data-i18n="nav.templates">Templates</a>
-    <a href="#legal" data-i18n="nav.legal">Legal</a>
+    <a href="#features" data-i18n="nav.how">How it works</a>
+    <a href="#tour" data-i18n="nav.templates">Templates</a>
+    <a href="#pricing" data-i18n="nav.legal">Legal</a>
     <a href="#faq" data-i18n="nav.faq">FAQ</a>
   </nav>
   <div class="nav-end">
     <div class="lang" role="group" data-i18n-attr="aria-label:lang.label"><button type="button" data-lang-btn="en" aria-pressed="true">EN</button><button type="button" data-lang-btn="cs" aria-pressed="false">CZ</button></div>
     <a class="nav-signin" href="app/?r=signin" data-i18n="nav.signin">Sign in</a>
-    <a class="btn btn--primary btn--sm nav-cta" href="app/?r=signup" data-i18n="nav.start">Start invoicing</a>
+    <a class="btn btn--white btn--sm nav-cta" href="app/?r=signup" data-i18n="l.cta">Start invoicing</a>
     <button class="nav-burger" type="button" aria-expanded="false" aria-controls="mnav" data-burger data-i18n-attr="aria-label:nav.menu"><svg class="icon"><use href="#i-menu"/></svg></button>
   </div>
 </header>
 <div class="mnav" id="mnav" data-mnav hidden>
   <nav aria-label="Mobile">
-    <a href="#how" data-i18n="nav.how">How it works</a>
-    <a href="#templates" data-i18n="nav.templates">Templates</a>
-    <a href="#legal" data-i18n="nav.legal">Legal</a>
+    <a href="#features" data-i18n="nav.how">How it works</a>
+    <a href="#tour" data-i18n="nav.templates">Templates</a>
+    <a href="#pricing" data-i18n="nav.legal">Legal</a>
     <a href="#faq" data-i18n="nav.faq">FAQ</a>
     <a href="app/?r=signin" data-i18n="nav.signin">Sign in</a>
   </nav>
-  <a class="btn btn--primary" href="app/?r=signup"><span data-i18n="nav.start">Start invoicing</span><span class="chip"><svg class="icon"><use href="#i-arrow"/></svg></span></a>
+  <a class="btn btn--white" href="app/?r=signup" data-i18n="l.cta">Start invoicing</a>
 </div>
 
 <main id="main">
   <section class="hero" aria-labelledby="hero-t">
-    <div class="hero-meta" aria-hidden="true"><span data-i18n="hero.meta1">Prague</span><span data-i18n="hero.meta2">Invoices, 2026</span><span data-i18n="hero.meta3">Data stays in your browser</span></div>
-    <div class="hero-copy">
-      <h1 id="hero-t" class="hero-title"><span class="ln"><span data-i18n="hero.a">Invoices that look</span></span> <span class="ln mute"><span data-i18n="hero.b">like your work.</span></span></h1>
-      <p class="hero-sub rv" style="--d:3" data-i18n="hero.sub">For designers, studios and frontend developers. Pick a design, fill it in, export a PDF with QR payment that meets Czech invoicing rules.</p>
-      <div class="hero-cta rv" style="--d:4">
-        <a class="btn btn--primary" href="app/?r=signup"><span data-i18n="hero.cta">Start invoicing</span><span class="chip"><svg class="icon"><use href="#i-arrow"/></svg></span></a>
-        <a class="btn btn--ghost" href="#templates" data-i18n="hero.cta2">See the designs</a>
+    <canvas class="hero-bg" data-grain aria-hidden="true"></canvas>
+    <div class="hero-in">
+      <a class="pill" href="#features"><b data-i18n="l.pill">New</b><span data-i18n="l.pillText">Fifteen editor backdrops, with a contrast check</span><svg class="icon"><use href="#i-arrow"/></svg></a>
+      <p class="kicker" data-i18n="l.kicker">Meet InvoiceIt</p> <!-- proui-ignore SL-16: the Polar-style "Meet InvoiceIt" line the owner asked for -->
+      <h1 id="hero-t" class="hero-title" data-split data-i18n="l.h1">Invoicing for the people who make things</h1>
+      <p class="hero-sub" data-fade data-i18n="l.sub">Beautiful invoice designs for designers, studios and developers. Fill one in, check it against Czech rules and get paid by QR code.</p>
+      <div class="hero-cta" data-fade>
+        <a class="btn btn--white" href="app/?r=signup" data-i18n="l.cta">Start invoicing</a>
+        <a class="btn btn--glass" href="#tour" data-i18n="l.cta2">See the designs</a>
       </div>
     </div>
-    <div class="hero-stage" aria-hidden="true">
-      <div class="hero-sheet hs-1" data-sheet="paper"></div>
-      <div class="hero-sheet hs-2" data-sheet="studio"></div>
-      <div class="hero-sheet hs-3" data-sheet="wave"></div>
-      <div class="hero-card"><span class="hc-dot"></span><div><b data-i18n="hero.card">QR Platba on every invoice</b><span data-i18n="hero.card2">Your bank reads the amount, account and symbol.</span></div></div>
+    <figure class="shots" data-shots><div class="shots-in">
+      <img class="shot shot-l" src="assets/img/shot-library.jpg" width="1680" height="1050" alt="" loading="lazy" decoding="async">
+      <img class="shot shot-c" src="assets/img/shot-dashboard.jpg" width="1680" height="1050" data-i18n-attr="alt:l.shots.alt" alt="The InvoiceIt dashboard, editor and template library" decoding="async" fetchpriority="high">
+      <img class="shot shot-r" src="assets/img/shot-editor.jpg" width="1680" height="1050" alt="" loading="lazy" decoding="async">
+    </div></figure>
+  </section>
+
+  <section class="sec" id="features" aria-labelledby="f-t">
+    <div class="sec-head"><h2 id="f-t" class="sec-title" data-rise data-i18n="l.f.title">Fill in, check, get paid</h2><p class="sec-sub" data-rise data-i18n="l.f.sub">Three steps from an empty page to money on your account.</p></div>
+    <div class="trio">
+      <article class="tile hov" data-rise><div class="tile-art art-designs" data-art-designs aria-hidden="true"></div><h3 data-i18n="l.f1t">Pick a design</h3><p data-i18n="l.f1d">Five invoice designs, each shown with sample content so you see how it holds real numbers.</p></article>
+      <article class="tile hov" data-rise><div class="tile-art art-check" aria-hidden="true" data-art-check></div><h3 data-i18n="l.f2t">Let it check the law</h3><p data-i18n="l.f2d">IČO, DIČ, register entry and VAT, checked before you export. Missing details are listed plainly.</p></article>
+      <article class="tile hov" data-rise><div class="tile-art art-qr" aria-hidden="true" data-art-qr></div><h3 data-i18n="l.f3t">Paid by QR code</h3><p data-i18n="l.f3d">Every invoice carries a QR Platba code with the amount, account and variable symbol.</p></article>
     </div>
-    <p class="hero-word" aria-hidden="true" data-drift>InvoiceIt</p>
   </section>
 
-  <section class="light statement" aria-labelledby="st-t">
-    <h2 id="st-t" class="two-tone rv"><span data-i18n="st.a">One profile, every client.</span> <span class="mute" data-i18n="st.b">Each company keeps its own design, its own history and the bank details you used last time.</span></h2>
-  </section>
-
-  <section class="light how" id="how" aria-labelledby="how-t">
-    <h2 id="how-t" class="sec-title rv" data-i18n="how.title">How it works</h2>
-    <ul class="rows">
-      <li class="row rv"><h3 data-i18n="how.1t">Pick a design</h3><p data-i18n="how.1d">Every design is shown filled with sample content, so you see how it holds real numbers.</p><svg class="icon row-arrow"><use href="#i-arrow"/></svg></li>
-      <li class="row rv" style="--d:1"><h3 data-i18n="how.2t">Fill in what matters</h3><p data-i18n="how.2d">The editor opens empty. You type your details, your client and the work, and the totals count themselves.</p><svg class="icon row-arrow"><use href="#i-arrow"/></svg></li>
-      <li class="row rv" style="--d:2"><h3 data-i18n="how.3t">Export and send</h3><p data-i18n="how.3d">Save a PDF in A4, with the QR code your client scans to pay. The invoice stays in that client’s history.</p><svg class="icon row-arrow"><use href="#i-arrow"/></svg></li>
-    </ul>
-  </section>
-
-  <section class="tpl" id="templates" aria-labelledby="tpl-t">
-    <div class="sec-head">
-      <h2 id="tpl-t" class="sec-title rv" data-i18n="tpl.title">Five designs to start with</h2>
-      <p class="sec-sub rv" style="--d:1" data-i18n="tpl.sub">Dark sheets, warm paper, a card with a light arc. Each one prints on A4.</p>
-    </div>
-    <ul class="tpl-row" data-tpl-row data-lenis-prevent-horizontal></ul>
-    <a class="btn btn--light tpl-open rv" href="app/?r=library"><span data-i18n="tpl.open">Open the library</span><span class="chip"><svg class="icon"><use href="#i-arrow"/></svg></span></a>
-  </section>
-
-  <section class="light clients" aria-labelledby="cl-t">
-    <div class="clients-copy">
-      <h2 id="cl-t" class="sec-title rv" data-i18n="cl.title">Clients that remember</h2>
-      <p class="lead rv" style="--d:1" data-i18n="cl.body">Save the companies you work for once. Next month, open the client, copy last invoice’s design and bank details, and change only what changed.</p>
-      <ul class="ticks rv" style="--d:2">
-        <li><svg class="icon"><use href="#i-check"/></svg><span data-i18n="cl.l1">Invoice history per client</span></li>
-        <li><svg class="icon"><use href="#i-check"/></svg><span data-i18n="cl.l2">Copy a past invoice in one click</span></li>
-        <li><svg class="icon"><use href="#i-check"/></svg><span data-i18n="cl.l3">A default design for each company</span></li>
+  <section class="sec card-sec" aria-labelledby="c-t">
+    <div class="card-copy">
+      <h2 id="c-t" class="sec-title" data-rise data-i18n="l.card.title">Money in, paperwork out</h2>
+      <p class="lead" data-rise data-i18n="l.card.sub">Your client scans the code, the bank fills in everything, and the invoice moves to paid in your history.</p>
+      <ul class="ticks" data-rise>
+        <li><svg class="icon"><use href="#i-check"/></svg><span data-i18n="l.card.l1">QR Platba in the Czech banking standard</span></li>
+        <li><svg class="icon"><use href="#i-check"/></svg><span data-i18n="l.card.l2">IBAN worked out from your Czech account number</span></li>
+        <li><svg class="icon"><use href="#i-check"/></svg><span data-i18n="l.card.l3">Overdue invoices surface on your dashboard</span></li>
       </ul>
     </div>
-    <div class="clients-ui rv" style="--d:2" aria-hidden="true">
-      <div class="cu-card">
-        <div class="cu-top"><span class="cu-av">FD</span><div><b>Fernhill Digital s.r.o.</b><span>IČO 27082440 · Brno</span></div></div>
-        <div class="cu-rows" data-cu-rows></div>
+    <div class="stage3d" data-stage3d role="img" data-i18n-attr="aria-label:l.card.alt" aria-label="A matte black payment card on a pedestal, with invoices fanned behind it">
+      <div class="fan" data-fan><div class="fan-s f1" data-sheet="paper"></div><div class="fan-s f2" data-sheet="studio"></div><div class="fan-s f3" data-sheet="wave"></div></div>
+      <div class="pedestal"><i></i></div>
+      <div class="card3d" data-card3d>
+        <div class="cc">
+          <div class="cc-face">
+            <div class="cc-top"><svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><defs><mask id="lmf" maskUnits="userSpaceOnUse"><rect width="32" height="32" fill="#fff"/><rect x="8.5" y="13.5" width="4" height="11" rx="2"/><circle cx="10.5" cy="8.8" r="2.3"/><rect x="15.5" y="20.5" width="8" height="4" rx="2"/><path d="M22.4 3.6v4.6a2.6 2.6 0 0 0 2.6 2.6h4.6" fill="none" stroke="#000" stroke-width="1.6"/></mask></defs><path d="M8 3h13.2a3 3 0 0 1 2.1.9l5.8 5.8a3 3 0 0 1 .9 2.1V24a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5z" fill="currentColor" mask="url(#lmf)"/></svg><span class="cc-chip"></span></div>
+            <div class="cc-num"><span>••••</span><span>••••</span><span>••••</span><span>2047</span></div>
+            <div class="cc-bot"><span>HALVAR STUDIO</span><span>12/29</span></div>
+            <i class="cc-sheen"></i>
+          </div>
+          <div class="cc-edge"></div>
+        </div>
       </div>
-      <div class="cu-sheet" data-sheet="midsheet"></div>
     </div>
   </section>
 
-  <section class="legal-sec" id="legal" aria-labelledby="lg-t">
-    <div class="sec-head">
-      <h2 id="lg-t" class="sec-title rv" data-i18n="lg.title">The paperwork, handled</h2>
-      <p class="sec-sub rv" style="--d:1" data-i18n="lg.sub">InvoiceIt checks the details Czech law asks for before you export, and tells you plainly what is missing.</p>
-    </div>
-    <ul class="rows rows--dark">
-      <li class="row rv"><h3 data-i18n="lg.1t">Who issues it</h3><p data-i18n="lg.1d">Name, registered address, IČO and the register you are in (§ 435 Civil Code).</p><svg class="icon row-arrow"><use href="#i-check"/></svg></li>
-      <li class="row rv"><h3 data-i18n="lg.2t">VAT, if you pay it</h3><p data-i18n="lg.2d">DIČ, date of taxable supply, base, rate and tax per rate (§ 29 VAT Act).</p><svg class="icon row-arrow"><use href="#i-check"/></svg></li>
-      <li class="row rv"><h3 data-i18n="lg.3t">Not a VAT payer</h3><p data-i18n="lg.3d">No VAT on the invoice, and a clear line saying so.</p><svg class="icon row-arrow"><use href="#i-check"/></svg></li>
-      <li class="row rv"><h3 data-i18n="lg.4t">Clients abroad</h3><p data-i18n="lg.4d">Reverse charge with both VAT IDs and the wording “daň odvede zákazník”.</p><svg class="icon row-arrow"><use href="#i-check"/></svg></li>
-      <li class="row rv"><h3 data-i18n="lg.5t">Paid in seconds</h3><p data-i18n="lg.5d">A QR Platba code in the Czech banking standard, with the amount, due date and variable symbol.</p><svg class="icon row-arrow"><use href="#i-check"/></svg></li>
+  <section class="sec" aria-labelledby="g-t">
+    <div class="sec-head"><h2 id="g-t" class="sec-title" data-rise data-i18n="l.grid.title">Everything an invoice needs</h2><p class="sec-sub" data-rise data-i18n="l.grid.sub">And nothing you have to configure first.</p></div>
+    <ul class="grid9">
+      <li class="g hov" data-rise><svg class="icon"><use href="#g1"/></svg><h3 data-i18n="l.g1t">Five designs</h3><p data-i18n="l.g1d">Dark sheets, warm paper, a card with a light arc.</p></li>
+      <li class="g hov" data-rise><svg class="icon"><use href="#g2"/></svg><h3 data-i18n="l.g2t">Clients that remember</h3><p data-i18n="l.g2d">Details, default design and history per company.</p></li>
+      <li class="g hov" data-rise><svg class="icon"><use href="#g3"/></svg><h3 data-i18n="l.g3t">Copy last invoice</h3><p data-i18n="l.g3d">Same design, same bank details, new number.</p></li>
+      <li class="g hov" data-rise><svg class="icon"><use href="#g4"/></svg><h3 data-i18n="l.g4t">Legal check</h3><p data-i18n="l.g4d">§ 435 Civil Code and § 29 VAT Act, before export.</p></li>
+      <li class="g hov" data-rise><svg class="icon"><use href="#g5"/></svg><h3 data-i18n="l.g5t">Reverse charge</h3><p data-i18n="l.g5d">For business clients in the EU, with both VAT IDs.</p></li>
+      <li class="g hov" data-rise><svg class="icon"><use href="#g6"/></svg><h3 data-i18n="l.g6t">English and Czech</h3><p data-i18n="l.g6d">The app and each invoice, independently.</p></li>
+      <li class="g hov" data-rise><svg class="icon"><use href="#g7"/></svg><h3 data-i18n="l.g7t">Editor backdrops</h3><p data-i18n="l.g7d">Fifteen colours behind your work, labels kept readable.</p></li>
+      <li class="g hov" data-rise><svg class="icon"><use href="#g8"/></svg><h3 data-i18n="l.g8t">A4 PDF</h3><p data-i18n="l.g8d">Print-ready sheets with your logo and signature.</p></li>
+      <li class="g hov" data-rise><svg class="icon"><use href="#g9"/></svg><h3 data-i18n="l.g9t">Stays on your device</h3><p data-i18n="l.g9d">No server, no tracking. Export your data any time.</p></li>
     </ul>
-    <p class="legal-note rv" data-i18n="lg.note">InvoiceIt helps you get the details right. It is not tax advice: for your own situation, ask a tax adviser.</p>
   </section>
 
-  <section class="light backdrops" aria-labelledby="bd-t">
-    <div class="sec-head">
-      <h2 id="bd-t" class="sec-title rv" data-i18n="bd.title">Work in your own light</h2>
-      <p class="sec-sub rv" style="--d:1" data-i18n="bd.sub">Fifteen backdrops for the editor, from coal to deep blue. Labels switch to the readable colour on each one.</p>
+  <section class="sec" id="tour" aria-labelledby="t-t">
+    <div class="sec-head"><h2 id="t-t" class="sec-title" data-rise data-i18n="l.tabs.title">From draft to paid</h2></div>
+    <div class="tabs" data-tabs>
+      <div class="tab-list" role="tablist" data-rise>
+        <button role="tab" type="button" aria-selected="true" aria-controls="tp" data-tab="0"><span data-i18n="l.t1">Design</span></button>
+        <button role="tab" type="button" aria-selected="false" aria-controls="tp" data-tab="1" tabindex="-1"><span data-i18n="l.t2">Fill</span></button>
+        <button role="tab" type="button" aria-selected="false" aria-controls="tp" data-tab="2" tabindex="-1"><span data-i18n="l.t3">Check</span></button>
+        <button role="tab" type="button" aria-selected="false" aria-controls="tp" data-tab="3" tabindex="-1"><span data-i18n="l.t4">Track</span></button>
+      </div>
+      <div class="tab-panel" id="tp" role="tabpanel" data-rise>
+        <p class="tab-text" data-tab-text></p>
+        <div class="tab-view" data-tab-view></div>
+      </div>
     </div>
-    <ul class="bd-grid" data-bd-grid></ul>
   </section>
 
-  <section class="light faq" id="faq" aria-labelledby="faq-t">
-    <h2 id="faq-t" class="sec-title rv" data-i18n="faq.title">Questions</h2>
+  <section class="sec" id="pricing" aria-labelledby="p-t">
+    <div class="price hov" data-rise>
+      <div><h2 id="p-t" class="sec-title" data-i18n="l.price.title">Free, the whole thing</h2><p class="lead" data-i18n="l.price.sub">No plans, no card, no limits on invoices or clients.</p></div>
+      <div class="price-card">
+        <p class="price-name" data-i18n="l.price.name">InvoiceIt</p>
+        <p class="price-amt"><b data-i18n="l.price.amount">0 Kč</b> <span data-i18n="l.price.per">for every feature</span></p>
+        <ul class="ticks"><li><svg class="icon"><use href="#i-check"/></svg><span data-i18n="l.price.l1">Unlimited invoices and clients</span></li><li><svg class="icon"><use href="#i-check"/></svg><span data-i18n="l.price.l2">All five designs and backdrops</span></li><li><svg class="icon"><use href="#i-check"/></svg><span data-i18n="l.price.l3">QR Platba and legal check</span></li><li><svg class="icon"><use href="#i-check"/></svg><span data-i18n="l.price.l4">Data export and import</span></li></ul>
+        <a class="btn btn--white" href="app/?r=signup" data-i18n="l.cta">Start invoicing</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec faq" id="faq" aria-labelledby="faq-t">
+    <h2 id="faq-t" class="sec-title" data-rise data-i18n="faq.title">Questions</h2>
     <div class="faq-list" data-faq>
-      <details class="rv"><summary><span data-i18n="faq.q1">Where is my data stored?</span><svg class="icon"><use href="#i-plus"/></svg></summary><div class="faq-a"><p data-i18n="faq.a1">In your browser, on your device. Nothing is sent to a server. Export your data from your profile whenever you like.</p></div></details>
-      <details class="rv"><summary><span data-i18n="faq.q2">Is an invoice from InvoiceIt valid in the Czech Republic?</span><svg class="icon"><use href="#i-plus"/></svg></summary><div class="faq-a"><p data-i18n="faq.a2">Yes, when it carries the required details. The editor checks them for VAT payers and non-payers and lists anything missing before you export.</p></div></details>
-      <details class="rv"><summary><span data-i18n="faq.q3">Can I invoice clients abroad?</span><svg class="icon"><use href="#i-plus"/></svg></summary><div class="faq-a"><p data-i18n="faq.a3">Yes. Choose the currency, write the invoice in English or Czech and switch on reverse charge for business clients in the EU.</p></div></details>
-      <details class="rv"><summary><span data-i18n="faq.q4">How do I send the PDF?</span><svg class="icon"><use href="#i-plus"/></svg></summary><div class="faq-a"><p data-i18n="faq.a4">Export saves an A4 PDF through your browser’s print dialog. Attach it to your email as usual.</p></div></details>
-      <details class="rv"><summary><span data-i18n="faq.q5">What does it cost?</span><svg class="icon"><use href="#i-plus"/></svg></summary><div class="faq-a"><p data-i18n="faq.a5">Nothing. InvoiceIt is a free tool by Daniel Svoboda.</p></div></details>
+      <details data-rise><summary><span data-i18n="faq.q1">Where is my data stored?</span><svg class="icon"><use href="#i-plus"/></svg></summary><div class="faq-a"><p data-i18n="faq.a1">In your browser, on your device. Nothing is sent to a server. Export your data from your profile whenever you like.</p></div></details>
+      <details data-rise><summary><span data-i18n="faq.q2">Is an invoice from InvoiceIt valid in the Czech Republic?</span><svg class="icon"><use href="#i-plus"/></svg></summary><div class="faq-a"><p data-i18n="faq.a2">Yes, when it carries the required details. The editor checks them for VAT payers and non-payers and lists anything missing before you export.</p></div></details>
+      <details data-rise><summary><span data-i18n="faq.q3">Can I invoice clients abroad?</span><svg class="icon"><use href="#i-plus"/></svg></summary><div class="faq-a"><p data-i18n="faq.a3">Yes. Choose the currency, write the invoice in English or Czech and switch on reverse charge for business clients in the EU.</p></div></details>
+      <details data-rise><summary><span data-i18n="faq.q4">How do I send the PDF?</span><svg class="icon"><use href="#i-plus"/></svg></summary><div class="faq-a"><p data-i18n="faq.a4">Export saves an A4 PDF through your browser’s print dialog. Attach it to your email as usual.</p></div></details>
+      <details data-rise><summary><span data-i18n="faq.q5">What does it cost?</span><svg class="icon"><use href="#i-plus"/></svg></summary><div class="faq-a"><p data-i18n="faq.a5">Nothing. InvoiceIt is a free tool by Daniel Svoboda.</p></div></details>
     </div>
   </section>
 
   <section class="end" aria-labelledby="end-t">
-    <h2 id="end-t" class="end-title rv"><span data-i18n="end.a">Send the invoice.</span> <span class="mute" data-i18n="end.b">Get back to the work.</span></h2>
-    <a class="btn btn--primary rv" style="--d:2" href="app/?r=signup"><span data-i18n="end.cta">Create your account</span><span class="chip"><svg class="icon"><use href="#i-arrow"/></svg></span></a>
+    <canvas class="end-bg" data-grain2 aria-hidden="true"></canvas>
+    <div class="end-in">
+      <h2 id="end-t" class="end-title" data-rise data-i18n="l.end.title">Send your first invoice this afternoon</h2>
+      <p class="lead" data-rise data-i18n="l.end.sub">Create an account in this browser and start from a design.</p>
+      <div class="hero-cta" data-rise><a class="btn btn--white" href="app/?r=signup" data-i18n="l.cta">Start invoicing</a><a class="btn btn--glass" href="app/?r=signin" data-i18n="nav.signin">Sign in</a></div>
+    </div>
   </section>
 </main>
 
 <footer class="foot">
   <div class="foot-top">
-    <a class="logo" href="./"><span class="logo-mark" aria-hidden="true"></span><span>Invoice<em>It</em></span></a>
-    <p data-i18n="ft.tag">Invoices for designers and developers.</p>
+    <div class="foot-brand"><a class="logo" href="./"><svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><defs><mask id="lmf2" maskUnits="userSpaceOnUse"><rect width="32" height="32" fill="#fff"/><rect x="8.5" y="13.5" width="4" height="11" rx="2"/><circle cx="10.5" cy="8.8" r="2.3"/><rect x="15.5" y="20.5" width="8" height="4" rx="2"/><path d="M22.4 3.6v4.6a2.6 2.6 0 0 0 2.6 2.6h4.6" fill="none" stroke="#000" stroke-width="1.6"/></mask></defs><path d="M8 3h13.2a3 3 0 0 1 2.1.9l5.8 5.8a3 3 0 0 1 .9 2.1V24a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5z" fill="currentColor" mask="url(#lmf2)"/></svg><span>InvoiceIt</span></a><p data-i18n="ft.tag">Invoices for designers and developers.</p></div>
+    <nav aria-label="Product"><p data-i18n="l.foot.product">Product</p><a href="#features" data-i18n="nav.how">How it works</a><a href="#tour" data-i18n="nav.templates">Templates</a><a href="#pricing" data-i18n="nav.legal">Legal</a><a href="app/?r=signin" data-i18n="nav.signin">Sign in</a></nav>
+    <nav aria-label="Legal"><p data-i18n="l.foot.legal">Legal</p><a href="privacy/" data-i18n="ft.privacy">Privacy</a><a href="terms/" data-i18n="ft.terms">Terms</a></nav>
+    <nav aria-label="More"><p data-i18n="l.foot.more">More</p><a href="#faq" data-i18n="nav.faq">FAQ</a><a href="https://github.com/denysovski/InvoiceIt" data-i18n="ft.source">Source on GitHub</a></nav>
   </div>
-  <div class="foot-cols">
-    <nav aria-label="Product"><a href="#how" data-i18n="nav.how">How it works</a><a href="#templates" data-i18n="nav.templates">Templates</a><a href="#faq" data-i18n="nav.faq">FAQ</a><a href="app/?r=signin" data-i18n="nav.signin">Sign in</a></nav>
-    <nav data-i18n-attr="aria-label:lg.legalTitle" aria-label="Legal"><a href="privacy/" data-i18n="ft.privacy">Privacy</a><a href="terms/" data-i18n="ft.terms">Terms</a><a href="https://github.com/denysovski/InvoiceIt" data-i18n="ft.source">Source on GitHub</a></nav>
-    <p class="foot-data" data-i18n="ft.data">Your data stays in your browser.</p>
-  </div>
-  <div class="foot-base"><span>© 2026 InvoiceIt</span><span data-i18n="ft.made">Made by Daniel Svoboda</span></div>
+  <div class="foot-base"><span>© 2026 InvoiceIt · <span data-i18n="ft.made">Made by Daniel Svoboda</span></span><span data-i18n="ft.data">Your data stays in your browser.</span></div>
 </footer>
 <div class="toasts" aria-live="polite"></div>
 </body>

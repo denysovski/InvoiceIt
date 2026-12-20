@@ -12,10 +12,10 @@
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/fonts/host-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/js/vendor/lenis.css">
-<link rel="stylesheet" href="../assets/css/base.css?v=1">
-<link rel="stylesheet" href="../assets/css/invoice.css?v=1">
-<link rel="stylesheet" href="../assets/css/app.css?v=1">
-<script type="module" src="../assets/js/app.js?v=1"></script>
+<link rel="stylesheet" href="../assets/css/base.css?v=2">
+<link rel="stylesheet" href="../assets/css/invoice.css?v=2">
+<link rel="stylesheet" href="../assets/css/app.css?v=2">
+<script type="module" src="../assets/js/app.js?v=2"></script>
 </head>
 <body class="app">
 <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
@@ -45,19 +45,25 @@
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-logout" viewBox="0 0 24 24"><path d="M14 4.5h4.5v15H14M10 8l-4 4 4 4M6 12h10"/></symbol>
   <symbol id="i-home" viewBox="0 0 24 24"><path d="M4 11l8-6.5 8 6.5v9h-5.5v-5.5h-5V20H4z"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><path d="M7 14l5-5 5 5"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+  <symbol id="i-bank" viewBox="0 0 24 24"><path d="M4 9.5L12 5l8 4.5M5.5 10v7M10 10v7M14 10v7M18.5 10v7M4 19.5h16"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 7h11M9 12h11M9 17h11M4.5 7h.5M4.5 12h.5M4.5 17h.5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5l7 3v5c0 4.4-3 7.7-7 9-4-1.3-7-4.6-7-9v-5z"/><path d="M9 12l2 2 4-4"/></symbol>
   <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/></symbol>
 </svg>
 
-<div class="boot" data-boot aria-hidden="true"><span class="logo-mark"></span></div>
+<div class="boot" data-boot aria-hidden="true"><svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><defs><mask id="lm2" maskUnits="userSpaceOnUse"><rect width="32" height="32" fill="#fff"/><rect x="8.5" y="13.5" width="4" height="11" rx="2"/><circle cx="10.5" cy="8.8" r="2.3"/><rect x="15.5" y="20.5" width="8" height="4" rx="2"/><path d="M22.4 3.6v4.6a2.6 2.6 0 0 0 2.6 2.6h4.6" fill="none" stroke="#000" stroke-width="1.6"/></mask></defs><path d="M8 3h13.2a3 3 0 0 1 2.1.9l5.8 5.8a3 3 0 0 1 .9 2.1V24a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5z" fill="currentColor" mask="url(#lm2)"/></svg></div>
 
 <section class="auth" data-auth hidden></section>
 
 <div class="shell" data-shell hidden>
   <header class="topbar">
     <button class="tb-toggle" type="button" data-side-toggle aria-controls="side" aria-expanded="true"><svg class="icon"><use href="#i-panel"/></svg><span class="sr" data-side-label></span></button>
-    <a class="logo" href="./" data-route data-i18n-attr="aria-label:app.overview"><span class="logo-mark" aria-hidden="true"></span><span>Invoice<em>It</em></span></a>
-    <p class="tb-title" data-tb-title></p>
+    <a class="logo" href="./" data-route data-i18n-attr="aria-label:app.overview"><svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><defs><mask id="lm" maskUnits="userSpaceOnUse"><rect width="32" height="32" fill="#fff"/><rect x="8.5" y="13.5" width="4" height="11" rx="2"/><circle cx="10.5" cy="8.8" r="2.3"/><rect x="15.5" y="20.5" width="8" height="4" rx="2"/><path d="M22.4 3.6v4.6a2.6 2.6 0 0 0 2.6 2.6h4.6" fill="none" stroke="#000" stroke-width="1.6"/></mask></defs><path d="M8 3h13.2a3 3 0 0 1 2.1.9l5.8 5.8a3 3 0 0 1 .9 2.1V24a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5z" fill="currentColor" mask="url(#lm)"/></svg><span>InvoiceIt</span></a>
     <div class="tb-end">
+      <div class="tb-search" data-search><svg class="icon"><use href="#i-search"/></svg><input type="search" data-search-input data-i18n-attr="placeholder:tb.search;aria-label:tb.search" placeholder="Search invoices and clients" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="search-pop" aria-autocomplete="list"><kbd aria-hidden="true">/</kbd></div>
       <div class="lang" role="group" data-i18n-attr="aria-label:lang.label"><button type="button" data-lang-btn="en" aria-pressed="true">EN</button><button type="button" data-lang-btn="cs" aria-pressed="false">CZ</button></div>
       <a class="btn btn--primary btn--sm tb-new" href="library" data-route><svg class="icon"><use href="#i-plus"/></svg><span data-i18n="app.newInvoice">New invoice</span></a>
       <div class="acct">
@@ -73,12 +79,15 @@
   </header>
   <aside class="side" id="side" data-side>
     <nav class="side-nav" aria-label="App">
+      <p class="side-label" data-i18n="side.work">Work</p>
       <a href="./" data-route data-nav="overview"><svg class="icon"><use href="#i-overview"/></svg><span data-i18n="app.overview">Overview</span></a>
+      <a href="invoices" data-route data-nav="invoices"><svg class="icon"><use href="#i-invoices"/></svg><span data-i18n="app.invoices">Invoices</span><span class="count" data-overdue-count hidden></span></a>
+      <a href="clients" data-route data-nav="clients"><svg class="icon"><use href="#i-clients"/></svg><span data-i18n="app.clients">Clients</span></a>
+      <p class="side-label" data-i18n="side.design">Design</p>
       <a href="library" data-route data-nav="library"><svg class="icon"><use href="#i-library"/></svg><span data-i18n="app.library">Templates</span></a>
       <a href="editor" data-route data-nav="editor"><svg class="icon"><use href="#i-editor"/></svg><span data-i18n="app.editor">Editor</span></a>
-      <a href="invoices" data-route data-nav="invoices"><svg class="icon"><use href="#i-invoices"/></svg><span data-i18n="app.invoices">Invoices</span></a>
-      <a href="clients" data-route data-nav="clients"><svg class="icon"><use href="#i-clients"/></svg><span data-i18n="app.clients">Clients</span></a>
       <a href="templates" data-route data-nav="templates"><svg class="icon"><use href="#i-bookmark"/></svg><span data-i18n="app.mytemplates">My templates</span></a>
+      <p class="side-label" data-i18n="side.account">Account</p>
       <a href="profile" data-route data-nav="profile"><svg class="icon"><use href="#i-user"/></svg><span data-i18n="app.profile">My profile</span></a>
     </nav>
     <div class="side-foot"><span class="av" data-av></span><span class="side-who"><b data-acct-name></b><span data-acct-email></span></span></div>

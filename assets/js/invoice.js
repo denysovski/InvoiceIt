@@ -15,7 +15,7 @@ export { round2, num };
 // An empty invoice: every field the editor offers, none of them filled.
 export function blankInvoice(over = {}) {
   return {
-    id: '', number: '', type: 'invoice', lang: 'en', currency: 'CZK', template: 'studio', accent: '#ff5a1f',
+    id: '', number: '', type: 'invoice', lang: 'en', currency: 'CZK', template: 'studio', accent: '#ff7a45',
     status: 'draft', clientId: '', backdrop: 'coal',
     supplier: { name: '', ico: '', dic: '', street: '', city: '', zip: '', country: '', email: '', phone: '', web: '', registry: '', vat: 'non' },
     client: { name: '', ico: '', dic: '', street: '', city: '', zip: '', country: '', email: '' },

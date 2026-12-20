@@ -90,3 +90,136 @@ export function promptDialog(label, value = '') {
     input.select();
   });
 }
+
+// Cards with .hov get a soft light that follows the pointer (set as --mx / --my on the card).
+if (typeof document !== 'undefined') {
+  document.addEventListener('pointermove', (e) => {
+    const c = e.target.closest?.('.hov');
+    if (!c) return;
+    const r = c.getBoundingClientRect();
+    c.style.setProperty('--mx', `${e.clientX - r.left}px`); // proui-ignore SL-34: a light inside cards only, asked for by the owner (DB-36)
+    c.style.setProperty('--my', `${e.clientY - r.top}px`); // proui-ignore SL-34: same card light
+  }, { passive: true });
+}
+
+// ---- Custom select ----
+// The native <select> stays in the page (hidden) and keeps the value, so forms and listeners work as before.
+// A button shows the value; a listbox opens under it (or above, when there is no room) and stays inside the window.
+const chev = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg>';
+const tick = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+let selOpen = null;
+let selSeq = 0;
+export function enhanceSelects(root = document) {
+  root.querySelectorAll('select:not([data-enh])').forEach((sel) => {
+    sel.dataset.enh = '1';
+    sel.tabIndex = -1;
+    sel.setAttribute('aria-hidden', 'true');
+    const wrap = document.createElement('div');
+    wrap.className = 'sel' + (sel.dataset.chip != null ? ' sel--chip' : '');
+    sel.before(wrap);
+    wrap.append(sel);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'sel-btn';
+    btn.setAttribute('aria-haspopup', 'listbox');
+    btn.setAttribute('aria-expanded', 'false');
+    const label = sel.closest('label')?.querySelector('span')?.textContent?.trim() || sel.getAttribute('aria-label') || document.querySelector(`label[for="${sel.id}"]`)?.textContent?.trim() || '';
+    if (label) btn.setAttribute('aria-label', label);
+    if (sel.id) { btn.id = sel.id + '-btn'; document.querySelector(`label[for="${sel.id}"]`)?.setAttribute('for', btn.id); }
+    btn.innerHTML = `<span></span>${chev}`;
+    wrap.append(btn);
+    // a click on the surrounding <label> must open the list, not the hidden select
+    sel.closest('label')?.addEventListener('click', (e) => { if (!e.target.closest('.sel')) { e.preventDefault(); btn.focus(); } });
+    const sync = () => { btn.firstChild.textContent = sel.selectedOptions[0]?.textContent ?? ''; };
+    sel._sync = sync;
+    sync();
+    btn.addEventListener('click', () => (selOpen?.btn === btn ? closeSel() : openSel(sel, btn)));
+    btn.addEventListener('keydown', (e) => {
+      if (['ArrowDown', 'ArrowUp'].includes(e.key) && selOpen?.btn !== btn) { e.preventDefault(); openSel(sel, btn); }
+    });
+  });
+}
+export function setSelect(sel, value) { sel.value = value; sel._sync?.(); }
+export function syncSelects(root = document) { root.querySelectorAll('select[data-enh]').forEach((s) => s._sync?.()); }
+
+function openSel(sel, btn) {
+  closeSel(true);
+  const pop = document.createElement('div');
+  pop.className = 'sel-pop';
+  pop.setAttribute('role', 'listbox');
+  pop.id = 'sel-pop-' + ++selSeq;
+  pop.tabIndex = -1;
+  const opts = [...sel.options];
+  pop.innerHTML = opts.map((o, i) => `<div class="sel-opt" role="option" id="${pop.id}-${i}" data-i="${i}" aria-selected="${o.selected}"><span></span>${tick}</div>`).join('');
+  pop.querySelectorAll('.sel-opt span').forEach((s, i) => { s.textContent = opts[i].textContent; });
+  document.body.append(pop);
+  const r = btn.getBoundingClientRect();
+  const w = Math.max(r.width, Math.min(pop.scrollWidth + 4, 320));
+  const below = innerHeight - r.bottom - 12, above = r.top - 12;
+  const want = Math.min(pop.scrollHeight, 320);
+  const up = below < want && above > below;
+  pop.style.width = `${w}px`;
+  pop.style.left = `${Math.max(8, Math.min(r.left, innerWidth - w - 8))}px`;
+  pop.style.maxHeight = `${Math.max(120, Math.min(320, up ? above : below))}px`;
+  if (up) { pop.classList.add('up'); pop.style.bottom = `${innerHeight - r.top + 6}px`; } else pop.style.top = `${r.bottom + 6}px`;
+  btn.setAttribute('aria-expanded', 'true');
+  btn.setAttribute('aria-controls', pop.id);
+  let cur = Math.max(0, sel.selectedIndex);
+  const mark = (i) => {
+    cur = (i + opts.length) % opts.length;
+    pop.querySelectorAll('.sel-opt').forEach((o, k) => o.classList.toggle('on', k === cur));
+    const el = pop.children[cur];
+    // keep the active option visible without scrolling anything outside the list
+    if (el) { if (el.offsetTop < pop.scrollTop) pop.scrollTop = el.offsetTop - 6; else if (el.offsetTop + el.offsetHeight > pop.scrollTop + pop.clientHeight) pop.scrollTop = el.offsetTop + el.offsetHeight - pop.clientHeight + 6; }
+    pop.setAttribute('aria-activedescendant', el?.id || '');
+  };
+  const choose = (i) => {
+    if (sel.selectedIndex !== i) {
+      sel.selectedIndex = i;
+      sel._sync();
+      sel.dispatchEvent(new Event('input', { bubbles: true }));
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    closeSel();
+    btn.focus();
+  };
+  mark(cur);
+  pop.addEventListener('pointermove', (e) => { const o = e.target.closest('.sel-opt'); if (o) mark(+o.dataset.i); });
+  pop.addEventListener('click', (e) => { const o = e.target.closest('.sel-opt'); if (o) choose(+o.dataset.i); });
+  let typed = '', typedAt = 0;
+  const onKey = (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeSel(); btn.focus(); return; }
+    if (e.key === 'ArrowDown') { e.preventDefault(); mark(cur + 1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); mark(cur - 1); }
+    else if (e.key === 'Home') { e.preventDefault(); mark(0); }
+    else if (e.key === 'End') { e.preventDefault(); mark(opts.length - 1); }
+    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(cur); }
+    else if (e.key === 'Tab') closeSel();
+    else if (e.key.length === 1) {
+      const now = Date.now();
+      typed = (now - typedAt < 600 ? typed : '') + e.key.toLowerCase();
+      typedAt = now;
+      const i = opts.findIndex((o) => o.textContent.toLowerCase().startsWith(typed));
+      if (i >= 0) mark(i);
+    }
+  };
+  const onDoc = (e) => { if (!e.target.closest('.sel-pop') && !btn.contains(e.target)) closeSel(); };
+  const openedAt = performance.now();
+  // a scroll that was already on its way when the list opened (focus scrolling) does not close it
+  const onScroll = (e) => { if (performance.now() - openedAt > 250 && !pop.contains(e.target)) closeSel(); };
+  btn.addEventListener('keydown', onKey);
+  setTimeout(() => document.addEventListener('pointerdown', onDoc), 0);
+  addEventListener('scroll', onScroll, true);
+  addEventListener('resize', closeSel);
+  selOpen = { pop, btn, cleanup: () => { btn.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onDoc); removeEventListener('scroll', onScroll, true); removeEventListener('resize', closeSel); } };
+}
+export function closeSel(now = false) {
+  if (!selOpen) return;
+  const { pop, btn, cleanup } = selOpen;
+  selOpen = null;
+  cleanup();
+  btn.setAttribute('aria-expanded', 'false');
+  if (now) { pop.remove(); return; }
+  pop.classList.add('out');
+  setTimeout(() => pop.remove(), 130);
+}

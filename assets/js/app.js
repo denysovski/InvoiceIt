@@ -4,7 +4,7 @@ import { store, uid, validEmail } from './store.js';
 import { TEMPLATES, renderInvoice, sampleInvoice } from './templates.js';
 import { BACKDROPS, backdropById } from './backdrops.js';
 import { blankInvoice, totals, money, fmtDate, addDays, nextNumber, legalCheck, bestInk, esc, num, VAT_RATES, CURRENCIES, czIban, groupIban } from './invoice.js';
-import { $, $$, sheetFrame, smoothScroll, getLenis, toast, confirmDialog, promptDialog, reduceMotion } from './ui.js';
+import { $, $$, sheetFrame, smoothScroll, getLenis, toast, confirmDialog, promptDialog, reduceMotion, enhanceSelects, setSelect, syncSelects, closeSel } from './ui.js';
 
 let lang = getLang();
 const t = (k, v) => tr(k, v, lang);
@@ -74,13 +74,17 @@ function render() {
   const fn = routes[name] ?? drawNotFound;
   const navKey = name === '' ? 'overview' : name;
   $$('[data-nav]').forEach((a) => (a.dataset.nav === navKey ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+  const od = (store.data()?.invoices || []).filter((i) => statusOf(i) === 'overdue').length;
+  const odEl = $('[data-overdue-count]');
+  odEl.hidden = !od; odEl.textContent = od || '';
   const titleKey = { '': 'app.overview', library: 'app.library', editor: 'app.editor', invoices: 'app.invoices', clients: 'app.clients', templates: 'app.mytemplates', profile: 'app.profile' }[name];
-  $('[data-tb-title]').textContent = titleKey ? t(titleKey) : '';
   document.title = (titleKey ? t(titleKey) + ' · ' : '') + 'InvoiceIt';
   const changed = path !== current;
   current = path;
   edTeardown();
+  closeSel(true);
   fn(id);
+  enhanceSelects(view());
   if (changed) {
     // every new page opens at its top (NV-15)
     getLenis()?.scrollTo(0, { immediate: true });
@@ -94,9 +98,9 @@ function drawAuth(mode) {
   const el = $('[data-auth]');
   el.innerHTML = `
     <div class="auth-form">
-      <a class="logo" href="../"><span class="logo-mark" aria-hidden="true"></span><span>Invoice<em>It</em></span></a>
+      <a class="logo" href="../"><svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><defs><mask id="lm3" maskUnits="userSpaceOnUse"><rect width="32" height="32" fill="#fff"/><rect x="8.5" y="13.5" width="4" height="11" rx="2"/><circle cx="10.5" cy="8.8" r="2.3"/><rect x="15.5" y="20.5" width="8" height="4" rx="2"/><path d="M22.4 3.6v4.6a2.6 2.6 0 0 0 2.6 2.6h4.6" fill="none" stroke="#000" stroke-width="1.6"/></mask></defs><path d="M8 3h13.2a3 3 0 0 1 2.1.9l5.8 5.8a3 3 0 0 1 .9 2.1V24a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5z" fill="currentColor" mask="url(#lm3)"/></svg><span>InvoiceIt</span></a>
       <div><h1>${t('auth.title')}</h1><p class="auth-lead" style="margin-top:14px">${t('auth.lead')}</p></div>
-      <div class="seg" role="tablist" data-mode="${mode}"><span class="seg-ind" aria-hidden="true"></span>
+      <div class="segc" role="tablist" data-mode="${mode}"><span class="seg-ind" aria-hidden="true"></span>
         <button type="button" role="tab" aria-selected="${mode === 'signin'}" data-mode-btn="signin">${t('auth.signin')}</button>
         <button type="button" role="tab" aria-selected="${mode === 'signup'}" data-mode-btn="signup">${t('auth.signup')}</button></div>
       <form class="auth-fields" novalidate data-auth-form>
@@ -117,7 +121,7 @@ function drawAuth(mode) {
   $$('[data-mode-btn]', el).forEach((b) => b.addEventListener('click', () => {
     m = b.dataset.modeBtn;
     history.replaceState(null, '', base() + m);
-    $('.seg', el).dataset.mode = m;
+    $('.segc', el).dataset.mode = m;
     $$('[data-mode-btn]', el).forEach((x) => x.setAttribute('aria-selected', String(x === b)));
     $('.auth-name', el).classList.toggle('is-hidden', m !== 'signup');
     form.name.tabIndex = m === 'signup' ? 0 : -1;
@@ -207,6 +211,39 @@ function shellOnce() {
   });
   $('[data-signout]').addEventListener('click', () => { store.signOut(); go('signin', { replace: true }); });
   bindLang(document.querySelector('.topbar'));
+  searchBox();
+}
+// Quick search over invoices and clients; "/" focuses it from anywhere.
+function searchBox() {
+  const wrap = $('[data-search]'), input = $('[data-search-input]');
+  let pop = null, sel = 0, results = [];
+  const close = () => { pop?.remove(); pop = null; input.setAttribute('aria-expanded', 'false'); };
+  const draw = () => {
+    const q = input.value.trim().toLowerCase();
+    if (!q) { close(); return; }
+    const d = data();
+    results = [
+      ...d.clients.filter((c) => [c.name, c.ico, c.city].some((v) => (v || '').toLowerCase().includes(q))).slice(0, 4).map((c) => ({ href: 'clients/' + c.id, title: c.name, sub: t('app.clients'), right: '' })),
+      ...sortByDate(d.invoices).filter((i) => [i.number, i.client?.name].some((v) => (v || '').toLowerCase().includes(q))).slice(0, 6).map((i) => ({ href: 'editor/' + i.id, title: `${i.number || t('inv.noNumber')} · ${i.client?.name || '—'}`, sub: t('inv.' + statusOf(i)), right: money(invTotal(i), i.currency, lang) })),
+    ];
+    if (!pop) { pop = document.createElement('div'); pop.className = 'search-pop'; pop.id = 'search-pop'; pop.setAttribute('role', 'listbox'); wrap.append(pop); }
+    sel = 0;
+    pop.innerHTML = results.length ? results.map((r, i) => `<a href="${esc(r.href)}" data-route role="option" class="${i === 0 ? 'on' : ''}"><b style="font-weight:400">${esc(r.title)}</b><small>${esc(r.sub)}</small><span>${esc(r.right)}</span></a>`).join('') : `<p>${t('tb.noResults')}</p>`;
+    input.setAttribute('aria-expanded', 'true');
+  };
+  input.addEventListener('input', draw);
+  input.addEventListener('focus', draw);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { input.value = ''; close(); input.blur(); }
+    if (!pop || !results.length) return;
+    const links = $$('a', pop);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); sel = (sel + (e.key === 'ArrowDown' ? 1 : -1) + links.length) % links.length; links.forEach((l, i) => l.classList.toggle('on', i === sel)); }
+    if (e.key === 'Enter') { e.preventDefault(); input.value = ''; close(); go(results[sel].href); input.blur(); }
+  });
+  document.addEventListener('click', (e) => { if (!e.target.closest('[data-search]')) close(); else if (e.target.closest('.search-pop a')) { input.value = ''; close(); } });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && !e.target.closest('input, textarea, select, [contenteditable]')) { e.preventDefault(); input.focus(); }
+  });
 }
 function hideTip() { $('.side-tip')?.classList.remove('on'); }
 function syncToggle() {
@@ -300,38 +337,189 @@ function duplicate(inv, { keepItems = true } = {}) {
 }
 
 // ---------- overview ----------
+// A dashboard that answers "where does my invoicing stand?": four numbers with context, the trend,
+// the status split, recent invoices and what needs attention. Five widgets, key numbers top left.
+let ovRange = 6;
 function drawOverview() {
   const d = data(), u = store.session();
-  const year = String(new Date().getFullYear());
-  const thisYear = d.invoices.filter((i) => (i.dates?.issued || i.created || '').startsWith(year) && i.status !== 'draft');
-  const unpaid = d.invoices.filter((i) => ['issued'].includes(i.status));
   const cur = d.profile.currency || 'CZK';
-  // totals in the main currency only; invoices in other currencies are not converted
-  const sum = (list) => list.filter((i) => (i.currency || 'CZK') === cur).reduce((s, i) => s + invTotal(i), 0);
-  const recent = sortByDate(d.invoices).slice(0, 6);
+  const inCur = (list) => list.filter((i) => (i.currency || 'CZK') === cur);
+  const sum = (list) => inCur(list).reduce((s, i) => s + invTotal(i), 0);
+  const m = (n) => `<span title="${esc(money(n, cur, lang))}" data-count="${Math.round(n || 0)}" data-fmt="money" data-cur="${cur}">${esc(new Intl.NumberFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', { style: 'currency', currency: cur, maximumFractionDigits: 0 }).format(n || 0))}</span>`;
+  const now = new Date(), y = String(now.getFullYear()), ym = now.toISOString().slice(0, 7);
+  const lastYm = new Date(now.getFullYear(), now.getMonth() - 1, 15).toISOString().slice(0, 7);
+  const issuedAll = d.invoices.filter((i) => i.status !== 'draft');
+  const open = d.invoices.filter((i) => i.status === 'issued');
+  const overdue = open.filter((i) => statusOf(i) === 'overdue');
+  const paidIn = (prefix) => d.invoices.filter((i) => i.status === 'paid' && (i.paidAt || i.dates?.due || i.dates?.issued || '').startsWith(prefix));
+  const paidNow = sum(paidIn(ym)), paidLast = sum(paidIn(lastYm));
+  const delta = paidLast ? Math.round(((paidNow - paidLast) / paidLast) * 100) : null;
+  const year = issuedAll.filter((i) => (i.dates?.issued || '').startsWith(y));
+  const yearPaidShare = year.length ? Math.round((year.filter((i) => i.status === 'paid').length / year.length) * 100) : 0;
+  const withPay = d.invoices.filter((i) => i.status === 'paid' && i.paidAt && i.dates?.issued);
+  const avg = withPay.length ? Math.round(withPay.reduce((s, i) => s + Math.max(0, (new Date(i.paidAt) - new Date(i.dates.issued)) / 864e5), 0) / withPay.length) : null;
+  const deltaHtml = delta == null ? '' : `<span class="delta ${delta >= 0 ? 'up' : 'down'}">${icon(delta >= 0 ? 'up' : 'down')}${Math.abs(delta)} %</span> ${t('ov.vsLast')}`;
+  const cells = 20, on = Math.round((yearPaidShare / 100) * cells);
+  const months8 = Array.from({ length: 8 }, (_, k) => new Date(now.getFullYear(), now.getMonth() - (7 - k), 15).toISOString().slice(0, 7));
+  const sparkPaid = months8.map((k) => sum(paidIn(k)));
+  const sparkInv = months8.map((k) => sum(issuedAll.filter((i) => (i.dates?.issued || '').startsWith(k))));
+  const hasData = d.invoices.length > 0;
   const profileEmpty = !d.profile.supplier.ico && !d.profile.supplier.street;
+  const stamp = new Intl.DateTimeFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', { hour: '2-digit', minute: '2-digit' }).format(now);
   view().innerHTML = `<div class="view">
-    <div class="view-head"><div><h1>${esc(t('ov.hello', { name: u.name.split(' ')[0] }))}</h1><p>${t('ov.lead')}</p></div></div>
-    ${profileEmpty ? `<div class="hint"><p>${t('ov.profileHint')}</p><a class="btn btn--light btn--sm" href="profile" data-route>${t('ov.profileGo')}</a></div>` : ''}
-    <div class="stats">
-      <div class="stat accent"><span>${t('ov.unpaid')}</span><b>${money(sum(unpaid), cur, lang)}</b></div>
-      <div class="stat"><span>${t('ov.paid')}</span><b>${money(sum(thisYear.filter((i) => i.status === 'paid')), cur, lang)}</b></div>
-      <div class="stat"><span>${t('ov.count')}</span><b>${thisYear.length}</b></div>
-      <div class="stat"><span>${t('ov.clients')}</span><b>${d.clients.length}</b></div>
-    </div>
-    <div class="sec-h"><h2>${t('ov.recent')}</h2>${recent.length ? `<a href="invoices" data-route>${t('ov.all')}</a>` : ''}</div>
-    ${recent.length ? invoiceTable(recent, { compact: true }) : `<div class="empty"><p>${t('ov.empty')}</p><a class="btn btn--primary btn--sm" href="library" data-route>${t('ov.pick')}</a></div>`}
-  </div>`;
+    <div class="view-head"><div><h1>${esc(t('ov.hello', { name: u.name.split(' ')[0] }))}</h1><p>${t('ov.lead')}</p></div>
+      <p class="mute" style="font-size:13px;margin:0">${t('ov.updated', { t: stamp })} · ${t('ov.mainCur', { c: cur })}</p></div>
+    ${profileEmpty ? `<div class="card hov" style="margin-bottom:14px;grid-template-columns:1fr auto;align-items:center"><p class="sub" style="margin:0">${t('ov.profileHint')}</p><a class="btn btn--light btn--sm" href="profile" data-route>${t('ov.profileGo')}</a></div>` : ''}
+    <div class="bento">
+      <section class="card hov kpi accent c3"><div class="kpi-top"><span class="kpi-ic">${icon('invoices')}</span>${t('ov.outstanding')}</div><b>${m(sum(open))}</b>
+        <div class="kpi-bar" aria-hidden="true">${Array.from({ length: cells }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</div>
+        <div class="kpi-foot">${t('ov.outFoot', { n: open.length, o: overdue.length })} · ${t('ov.paidShare', { p: yearPaidShare })}</div></section>
+      <section class="card hov kpi c3"><div class="kpi-top"><span class="kpi-ic">${icon('check')}</span>${t('ov.paidMonth')}</div><b>${m(paidNow)}</b><div class="kpi-foot">${deltaHtml || t('ov.noCompare')}</div>${spark(sparkPaid)}</section>
+      <section class="card hov kpi c3"><div class="kpi-top"><span class="kpi-ic">${icon('library')}</span>${t('ov.invYear')}</div><b>${m(sum(year))}</b><div class="kpi-foot">${t('ov.invYearFoot', { n: year.length })}</div>${spark(sparkInv)}</section>
+      <section class="card hov kpi c3"><div class="kpi-top"><span class="kpi-ic">${icon('clock')}</span>${t('ov.avgPay')}</div><b>${avg == null ? '—' : `<span data-count="${avg}" data-fmt="days">${t('ov.days', { n: avg })}</span>`}</b><div class="kpi-foot">${avg == null ? t('ov.noPaid') : t('ov.avgFoot', { n: withPay.length })}</div></section>
+
+      <section class="card hov c8"><div class="card-h"><h2>${t('ov.chart')}</h2><div class="toggle" role="group" aria-label="${t('ov.chart')}">${[6, 12].map((n) => `<button type="button" data-range="${n}" aria-pressed="${ovRange === n}">${t('ov.m' + n)}</button>`).join('')}</div></div>
+        <div class="chart" data-chart></div>
+        <div class="legend"><span><i style="background:var(--orange)"></i>${t('ov.legPaid')}</span><span><i style="background:var(--coal-4)"></i>${t('ov.legOpen')}</span></div></section>
+      <section class="card hov c4">${statusCard(d, cur)}</section>
+
+      <section class="card hov c8"><div class="card-h"><h2>${t('ov.recent')}</h2>${hasData ? `<a href="invoices" data-route>${t('ov.all')} →</a>` : ''}</div>
+        ${hasData ? `<div class="tbl-wrap">${invoiceTable(sortByDate(d.invoices).slice(0, 6))}</div>` : `<div class="empty"><p>${t('ov.empty')}</p><a class="btn btn--primary btn--sm" href="library" data-route>${t('ov.pick')}</a></div>`}</section>
+      <section class="card hov c4">${attentionCard(d, cur)}</section>
+    </div></div>`;
+  drawChart(d, cur);
+  countUp();
+  $$('[data-range]').forEach((b) => b.addEventListener('click', () => { ovRange = +b.dataset.range; $$('[data-range]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); drawChart(d, cur); }));
   bindInvoiceTable();
+}
+// Numbers count up from a smaller value on the first visit after a page load; moving between pages
+// later shows them at once.
+let countedOnce = false;
+function countUp() {
+  const els = $$('[data-count]', view());
+  if (countedOnce || reduceMotion()) { countedOnce = true; return; }
+  countedOnce = true;
+  const dur = 700, start = performance.now();
+  const items = els.map((el) => ({ el, to: +el.dataset.count, fmt: el.dataset.fmt, cur: el.dataset.cur }));
+  const show = (it, v) => {
+    it.el.textContent = it.fmt === 'money' ? new Intl.NumberFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', { style: 'currency', currency: it.cur, maximumFractionDigits: 0 }).format(v)
+      : it.fmt === 'days' ? t('ov.days', { n: Math.round(v) }) : String(Math.round(v));
+  };
+  items.forEach((it) => show(it, it.to * 0.35));
+  const step = (now) => {
+    const k = Math.min(1, (now - start) / dur), e = 1 - Math.pow(1 - k, 3);
+    items.forEach((it) => show(it, it.to * (0.35 + 0.65 * e)));
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+// A small trend line under a KPI: eight months, the last point marked.
+let sparkId = 0;
+function spark(vals) {
+  const w = 220, h = 40, max = Math.max(1, ...vals), id = 'sp' + ++sparkId;
+  const pts = vals.map((v, i) => [i * (w / (vals.length - 1)), h - 4 - (v / max) * (h - 8)]);
+  const line = pts.map((p, i) => {
+    if (!i) return `M${p[0]},${p[1]}`;
+    const q = pts[i - 1], cx = (q[0] + p[0]) / 2;
+    return `C${cx},${q[1]} ${cx},${p[1]} ${p[0]},${p[1]}`;
+  }).join(' ');
+  const last = pts[pts.length - 1];
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8552" stop-opacity=".35"/><stop offset="1" stop-color="#ff8552" stop-opacity="0"/></linearGradient></defs>
+    <path d="${line} L${w},${h} L0,${h} Z" fill="url(#${id})"/><path d="${line}" fill="none" stroke="#ff8552" stroke-width="2" vector-effect="non-scaling-stroke"/><circle cx="${last[0]}" cy="${last[1]}" r="3.5" fill="#ffb592"/></svg>`;
+}
+function statusCard(d, cur) {
+  const groups = ['paid', 'issued', 'overdue', 'draft'].map((k) => {
+    const list = d.invoices.filter((i) => statusOf(i) === k);
+    return { k, n: list.length, v: list.filter((i) => (i.currency || 'CZK') === cur).reduce((s, i) => s + invTotal(i), 0) };
+  });
+  const colors = { paid: 'var(--ok)', issued: '#7da0ff', overdue: 'var(--danger)', draft: 'var(--coal-4)' };
+  const total = groups.reduce((s, g) => s + g.n, 0);
+  return `<div class="card-h"><h2>${t('ov.status')}</h2><a href="invoices" data-route>${t('ov.all')} →</a></div>
+    <div class="segbar" role="img" aria-label="${groups.map((g) => `${t('inv.' + g.k)} ${g.n}`).join(', ')}">${total ? groups.filter((g) => g.n).map((g) => `<i style="flex-grow:${g.n};background:${colors[g.k]}"></i>`).join('') : '<i style="flex-grow:1;background:var(--coal-3)"></i>'}</div>
+    <div class="stat-list">${groups.map((g) => `<div><span class="dot" style="background:${colors[g.k]}"></span><span>${t('inv.' + g.k)}</span><span class="n">${g.n}</span><span class="v">${money(g.v, cur, lang)}</span></div>`).join('')}</div>`;
+}
+function attentionCard(d, cur) {
+  const open = d.invoices.filter((i) => i.status === 'issued' && i.dates?.due).sort((a, b) => a.dates.due.localeCompare(b.dates.due));
+  const days = (iso) => Math.round((new Date(iso + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 864e5);
+  const items = open.filter((i) => days(i.dates.due) <= 7).slice(0, 3);
+  let body;
+  if (items.length) {
+    body = `<div class="alert-list">${items.map((i) => {
+      const n = days(i.dates.due);
+      const late = n < 0;
+      return `<a class="alert" href="editor/${esc(i.id)}" data-route><b>${esc(i.client?.name) || t('inv.noNumber')} · ${esc(i.number)}</b><span class="risk ${late ? '' : 'mid'}">${late ? t('ov.high') : t('ov.soon')}</span>
+        <span class="amt">${money(invTotal(i), i.currency, lang)}</span><small>${icon('clock')}${late ? t('ov.daysOver', { n: -n }) : n === 0 ? t('ov.dueToday') : t('ov.dueIn', { n })}</small></a>`;
+    }).join('')}</div>`;
+  } else {
+    const year = String(new Date().getFullYear());
+    const by = new Map();
+    for (const i of d.invoices) if (i.status !== 'draft' && (i.dates?.issued || '').startsWith(year) && (i.currency || 'CZK') === cur) by.set(i.clientId || i.client?.name, { name: i.client?.name, id: i.clientId, v: (by.get(i.clientId || i.client?.name)?.v || 0) + invTotal(i) });
+    const top = [...by.values()].sort((a, b) => b.v - a.v).slice(0, 4);
+    const max = top[0]?.v || 1;
+    return `<div class="card-h"><h2>${t('ov.topClients')}</h2><a href="clients" data-route>${t('app.clients')} →</a></div>
+      <p class="sub" style="margin-top:-6px">${t('ov.allClear')}</p>
+      ${top.length ? `<div class="top-clients">${top.map((c) => `<a href="${c.id ? 'clients/' + esc(c.id) : 'invoices'}" data-route><span class="cl-av">${esc(initials(c.name))}</span><b>${esc(c.name || '—')}</b><span class="v">${money(c.v, cur, lang)}</span><span class="bar-mini"><i style="width:${Math.max(6, (c.v / max) * 100)}%"></i></span></a>`).join('')}</div>` : ''}`;
+  }
+  return `<div class="card-h"><h2>${t('ov.attention')}</h2><a href="invoices?status=overdue" data-route>${t('ov.all')} →</a></div>${body}`;
+}
+// Bars per month: the paid part in orange, the rest in grey. Time on the x axis, bars start at zero (DB-08).
+function drawChart(d, cur) {
+  const box = $('[data-chart]');
+  if (!box) return;
+  const n = ovRange, now = new Date();
+  const months = Array.from({ length: n }, (_, k) => { const dt = new Date(now.getFullYear(), now.getMonth() - (n - 1 - k), 15); return { key: dt.toISOString().slice(0, 7), dt }; });
+  const fmtM = new Intl.DateTimeFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', { month: 'short' });
+  const fmtL = new Intl.DateTimeFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', { month: 'long', year: 'numeric' });
+  for (const mo of months) {
+    const list = d.invoices.filter((i) => i.status !== 'draft' && (i.currency || 'CZK') === cur && (i.dates?.issued || '').startsWith(mo.key));
+    mo.total = list.reduce((s, i) => s + invTotal(i), 0);
+    mo.paid = list.filter((i) => i.status === 'paid').reduce((s, i) => s + invTotal(i), 0);
+    mo.n = list.length;
+  }
+  const W = box.clientWidth || 600, H = box.clientHeight || 250, padL = 44, padB = 28, padT = 10;
+  const max = Math.max(1, ...months.map((x) => x.total));
+  const step = niceStep(max / 4);
+  const top = Math.ceil(max / step) * step;
+  const cw = (W - padL) / n, bw = Math.min(46, cw * 0.56);
+  const yv = (v) => padT + (H - padB - padT) * (1 - v / top);
+  const short = (v) => (v >= 1e6 ? (v / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : v >= 1e3 ? Math.round(v / 1e3) + 'k' : String(v));
+  let g = '';
+  for (let v = 0; v <= top + 0.1; v += step) g += `<line class="grid-l" x1="${padL}" x2="${W}" y1="${yv(v)}" y2="${yv(v)}"/><text class="ax-y" x="${padL - 10}" y="${yv(v) + 4}" text-anchor="end">${short(v)}</text>`;
+  const cols = months.map((mo, i) => {
+    const x = padL + cw * i + (cw - bw) / 2;
+    const hT = Math.max(mo.total ? 3 : 0, yv(0) - yv(mo.total)), hP = mo.paid ? Math.max(3, yv(0) - yv(mo.paid)) : 0;
+    const r = Math.min(8, bw / 2);
+    return `<g class="col${i === n - 1 ? ' now' : ''}" data-i="${i}"><rect class="bar" x="${x}" y="${yv(0) - hT}" width="${bw}" height="${hT}" rx="${r}"/>${hP ? `<rect class="bar paid" x="${x}" y="${yv(0) - hP}" width="${bw}" height="${hP}" rx="${r}"/>` : ''}
+      <text class="ax" x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${fmtM.format(mo.dt)}</text><rect class="bar-hit" x="${padL + cw * i}" y="0" width="${cw}" height="${H}"/></g>`;
+  }).join('');
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('ov.chartSummary', { n }))}"><defs><linearGradient id="bar-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb592"/><stop offset="1" stop-color="#ff8552"/></linearGradient></defs>${g}${cols}</svg><div class="chart-tip" aria-hidden="true"></div>
+    <table class="sr"><caption>${esc(t('ov.chart'))}</caption><tbody>${months.map((mo) => `<tr><th>${fmtL.format(mo.dt)}</th><td>${money(mo.total, cur, lang)}</td><td>${money(mo.paid, cur, lang)}</td></tr>`).join('')}</tbody></table>`;
+  const tip = $('.chart-tip', box);
+  box.querySelectorAll('g.col').forEach((gEl) => {
+    gEl.addEventListener('pointerenter', () => {
+      const mo = months[+gEl.dataset.i];
+      const r = gEl.querySelector('.bar').getBBox();
+      const sx = box.clientWidth / W;
+      tip.innerHTML = `${fmtL.format(mo.dt)}<b>${money(mo.total, cur, lang)}</b>${t('ov.legPaid')}: ${money(mo.paid, cur, lang)}`;
+      tip.style.left = `${(r.x + r.width / 2) * sx}px`;
+      tip.style.top = `${Math.min(r.y, yv(0) - 4) * (box.clientHeight / H)}px`;
+      tip.classList.add('on');
+    });
+    gEl.addEventListener('pointerleave', () => tip.classList.remove('on'));
+  });
+}
+function niceStep(raw) {
+  const p = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1))));
+  const f = raw / p;
+  return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p;
 }
 
 // ---------- invoice table ----------
-function invoiceTable(list, { compact = false } = {}) {
-  const d = data();
+function invoiceTable(list) {
   return `<table class="tbl"><thead><tr><th>${t('inv.number')}</th><th>${t('inv.client')}</th><th>${t('inv.date')}</th><th>${t('inv.due')}</th><th class="amt">${t('inv.total')}</th><th>${t('inv.status')}</th><th class="act"><span class="sr">${t('inv.actions')}</span></th></tr></thead><tbody>
     ${list.map((i) => `<tr data-id="${esc(i.id)}">
       <td data-c="number" class="num"><a class="rowlink" href="editor/${esc(i.id)}" data-route>${esc(i.number) || `<span class="mute">${t('inv.noNumber')}</span>`}</a></td>
-      <td data-c="client">${esc(i.client?.name) || '<span class="mute">—</span>'}</td>
+      <td data-c="client"><span class="cli"><i aria-hidden="true">${esc(initials(i.client?.name))}</i><span>${esc(i.client?.name) || '<span class="mute">—</span>'}</span></span></td>
       <td data-c="date">${fmtDate(i.dates?.issued, lang)}</td>
       <td data-c="due">${fmtDate(i.dates?.due, lang)}</td>
       <td data-c="total" class="amt">${money(invTotal(i), i.currency, lang)}</td>
@@ -340,6 +528,8 @@ function invoiceTable(list, { compact = false } = {}) {
   </tbody></table>`;
 }
 function bindInvoiceTable(after = () => current && render()) {
+  // the whole row opens the invoice; the link inside stays for keyboard and screen readers
+  $$('.tbl tbody tr', view()).forEach((tr) => tr.addEventListener('click', (e) => { if (e.target.closest('a, button')) return; go('editor/' + tr.dataset.id); }));
   $$('[data-row-menu]', view()).forEach((b) => b.addEventListener('click', (e) => {
     e.stopPropagation();
     const id = b.closest('tr').dataset.id;
@@ -348,11 +538,12 @@ function bindInvoiceTable(after = () => current && render()) {
     openMenu(b, [
       { label: t('inv.open'), icon: 'eye', run: () => go('editor/' + id) },
       { label: t('inv.duplicate'), icon: 'copy', run: () => { const c = duplicate(inv); saveInvoice(c); go('editor/' + c.id); } },
-      ...(inv.status !== 'paid' ? [{ label: t('inv.markPaid'), icon: 'check', run: () => { inv.status = 'paid'; saveInvoice(inv); after(); } }] : []),
+      ...(inv.status !== 'paid' ? [{ label: t('inv.markPaid'), icon: 'check', run: () => { markPaid(inv); saveInvoice(inv); after(); } }] : []),
       { label: t('inv.delete'), icon: 'trash', danger: true, run: () => deleteInvoice(inv, after) },
     ]);
   }));
 }
+function markPaid(inv) { inv.status = 'paid'; inv.paidAt = today(); }
 async function deleteInvoice(inv, after) {
   if (!(await confirmDialog(t('inv.deleteQ', { n: inv.number || t('inv.noNumber') }), { ok: t('c.delete'), danger: true }))) return;
   store.update((d) => { d.invoices = d.invoices.filter((x) => x.id !== inv.id); });
@@ -406,7 +597,7 @@ function drawLibrary() {
   const draw = (f) => {
     grid.replaceChildren(...TEMPLATES.filter((x) => f === 'all' || x.tone === f).map((tp, i) => {
       const li = document.createElement('li');
-      li.className = 'lib-card';
+      li.className = 'lib-card card hov';
       li.style.setProperty('--i', i);
       li.innerHTML = `<div style="position:relative"><button class="lib-thumb" type="button" data-preview="${tp.id}" aria-label="${esc(t('lib.preview', { name: tp.name }))}"></button>
         <div class="lib-hover"><a class="btn btn--primary btn--sm" href="editor?t=${tp.id}" data-route>${t('lib.use')}</a><button class="btn btn--light btn--sm" type="button" data-save="${tp.id}" aria-label="${t('lib.save')}" title="${t('lib.save')}">${icon('bookmark')}</button></div></div>
@@ -459,7 +650,7 @@ function drawInvoices() {
     <div class="view-head"><div><h1>${t('inv.title')}</h1><p>${t('inv.lead')}</p></div></div>
     <div class="view-head" style="margin-bottom:20px;align-items:center">
       <label class="search">${icon('search')}<span class="sr">${t('inv.search')}</span><input type="search" placeholder="${t('inv.search')}" value="${esc(search)}" data-q></label>
-      <div class="chips" role="group">${['all', 'draft', 'issued', 'overdue', 'paid'].map((s) => `<button class="chip-btn" type="button" data-st="${s}" aria-pressed="${s === status}">${t('inv.' + s)}</button>`).join('')}</div></div>
+      <div class="chips" role="group">${['all', 'draft', 'issued', 'overdue', 'paid'].map((s) => `<button class="chip-btn" type="button" data-st="${s}" aria-pressed="${s === status}">${t('inv.' + s)}<span class="n">${s === 'all' ? data().invoices.length : data().invoices.filter((i) => statusOf(i) === s).length}</span></button>`).join('')}</div></div>
     <div data-list></div></div>`;
   const list = $('[data-list]');
   const draw = () => {
@@ -467,7 +658,7 @@ function drawInvoices() {
     if (!all.length) { list.innerHTML = `<div class="empty"><p>${t('inv.none')}</p><a class="btn btn--primary btn--sm" href="library" data-route>${t('ov.pick')}</a></div>`; return; }
     const s = search.toLowerCase();
     const rows = sortByDate(all).filter((i) => (status === 'all' || statusOf(i) === status) && (!s || (i.number || '').toLowerCase().includes(s) || (i.client?.name || '').toLowerCase().includes(s)));
-    list.innerHTML = rows.length ? invoiceTable(rows) : `<div class="empty"><p>${t('inv.empty')}</p></div>`;
+    list.innerHTML = rows.length ? `<section class="card"><div class="tbl-wrap">${invoiceTable(rows)}</div></section>` : `<div class="empty"><p>${t('inv.empty')}</p></div>`;
     bindInvoiceTable(draw);
   };
   const sync = () => { const p = new URLSearchParams(); if (status !== 'all') p.set('status', status); if (search) p.set('q', search); history.replaceState(null, '', base() + 'invoices' + (p.toString() ? '?' + p : '')); };
@@ -485,13 +676,20 @@ function drawClients(id) {
     <div class="view-head"><div><h1>${t('cl.title2')}</h1><p>${t('cl.lead')}</p></div><div class="actions"><button class="btn btn--primary" type="button" data-add>${icon('plus')}<span>${t('cl.add')}</span></button></div></div>
     ${d.clients.length ? `<div class="cl-grid">${d.clients.map((c, i) => {
       const inv = clientInvoices(c);
-      const byCur = {};
-      for (const x of inv) if (x.status !== 'draft') byCur[x.currency || 'CZK'] = (byCur[x.currency || 'CZK'] || 0) + invTotal(x);
-      const billed = Object.entries(byCur).map(([k, v]) => money(v, k, lang)).join(' + ') || money(0, d.profile.currency, lang);
+      const byCur = {}, openCur = {};
+      for (const x of inv) {
+        if (x.status === 'draft') continue;
+        const k = x.currency || 'CZK';
+        byCur[k] = (byCur[k] || 0) + invTotal(x);
+        if (x.status === 'issued') openCur[k] = (openCur[k] || 0) + invTotal(x);
+      }
+      const fmt = (o) => Object.entries(o).map(([k, v]) => money(v, k, lang)).join(' + ') || money(0, d.profile.currency, lang);
       const n = inv.length;
-      return `<a class="cl-card" style="--i:${i}" href="clients/${esc(c.id)}" data-route><div class="cl-top"><span class="cl-av">${esc(initials(c.name))}</span><div style="min-width:0"><b>${esc(c.name)}</b><span>${[c.ico && 'IČO ' + esc(c.ico), esc(c.city)].filter(Boolean).join(' · ')}</span></div></div>
-        <div class="cl-nums"><span>${n === 0 ? t('cl.invoices0') : n === 1 ? t('cl.invoices1') : t('cl.invoices', { n })}</span><span>${t('cl.billed')} <b>${billed}</b></span></div></a>`;
-    }).join('')}</div>` : `<div class="empty"><p>${t('cl.empty')}</p><button class="btn btn--primary btn--sm" type="button" data-add>${t('cl.add')}</button></div>`}
+      const last = sortByDate(inv)[0];
+      return `<a class="cl-card card hov" style="--i:${i}" href="clients/${esc(c.id)}" data-route><div class="cl-top"><span class="cl-av">${esc(initials(c.name))}</span><div style="min-width:0"><b>${esc(c.name)}</b><span>${[c.ico && 'IČO ' + esc(c.ico), esc(c.city)].filter(Boolean).join(' · ') || '&nbsp;'}</span></div></div>
+        <div class="cl-nums"><div><span>${t('cl.billed')}</span><b>${fmt(byCur)}</b></div><div><span>${t('cl.open')}</span><b>${fmt(openCur)}</b></div></div>
+        <p class="sub" style="font-size:13px">${n === 0 ? t('cl.invoices0') : n === 1 ? t('cl.invoices1') : t('cl.invoices', { n })}${last ? ` · ${t('cl.lastInv')} ${fmtDate(last.dates?.issued, lang)}` : ''}</p></a>`;
+    }).join('')}<button class="cl-add" type="button" data-add>${icon('plus')}<span>${t('cl.add')}</span></button></div>` : `<div class="empty"><h3>${t('cl.title2')}</h3><p>${t('cl.empty')}</p><button class="btn btn--primary btn--sm" type="button" data-add>${t('cl.add')}</button></div>`}
   </div>`;
   $$('[data-add]').forEach((b) => b.addEventListener('click', () => clientDialog()));
 }
@@ -505,8 +703,8 @@ function drawClient(id) {
     <a class="back" href="clients" data-route>${icon('back')}<span>${t('cl.back')}</span></a>
     <div class="view-head"><div style="display:flex;gap:16px;align-items:center"><span class="cl-av" style="width:56px;height:56px;font-size:17px">${esc(initials(c.name))}</span><h1>${esc(c.name)}</h1></div>
       <div class="actions"><button class="btn btn--primary" type="button" data-new>${icon('plus')}<span>${t('cl.newFor')}</span></button>${list.length ? `<button class="btn btn--quiet" type="button" data-copy>${icon('copy')}<span>${t('cl.copyLast')}</span></button>` : ''}<button class="btn btn--quiet" type="button" data-edit>${t('cl.edit')}</button></div></div>
-    <div class="cl-detail"><div><div class="sec-h"><h2>${t('cl.history')}</h2></div>${list.length ? invoiceTable(list) : `<div class="empty"><p>${t('cl.noHistory')}</p></div>`}</div>
-      <aside class="cl-info"><dl>
+    <div class="cl-detail"><section class="card"><div class="card-h"><h2>${t('cl.history')}</h2></div>${list.length ? `<div class="tbl-wrap">${invoiceTable(list)}</div>` : `<div class="empty"><p>${t('cl.noHistory')}</p></div>`}</section>
+      <aside class="cl-info card"><dl>
         ${[['ed.ico', c.ico], ['ed.dic', c.dic], ['ed.street', [c.street, [c.zip, c.city].filter(Boolean).join(' '), c.country].filter(Boolean).join(', ')], ['ed.email', c.email], ['cl.defaultTpl', tp?.name], ['cl.defaultDue', c.dueDays], ['cl.notes', c.notes]].filter(([, v]) => v).map(([k, v]) => `<div><dt>${t(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}
       </dl><button class="btn btn--danger btn--sm" type="button" data-del style="justify-self:start">${icon('trash')}<span>${t('cl.delete')}</span></button></aside></div></div>`;
   bindInvoiceTable();
@@ -546,7 +744,8 @@ function clientDialog(c = null, onSave) {
     <label class="field"><span>${t('cl.notes')}</span><textarea name="notes">${esc(x.notes || '')}</textarea></label>
     <div class="dlg-actions"><button class="btn btn--quiet btn--sm" type="button" data-x>${t('c.cancel')}</button><button class="btn btn--primary btn--sm" type="submit">${t('cl.save')}</button></div></form>`;
   document.body.append(d);
-  const close = () => { d.classList.add('out'); setTimeout(() => { d.close(); d.remove(); }, 200); };
+  enhanceSelects(d);
+  const close = () => { closeSel(true); d.classList.add('out'); setTimeout(() => { d.close(); d.remove(); }, 200); };
   $$('[data-x]', d).forEach((b) => b.addEventListener('click', close));
   d.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
   $('[data-f]', d).addEventListener('submit', (e) => {
@@ -573,7 +772,7 @@ function drawPresets() {
   if (!grid) return;
   d.presets.forEach((p, i) => {
     const li = document.createElement('li');
-    li.className = 'mt-card';
+    li.className = 'mt-card card hov';
     li.style.setProperty('--i', i);
     const inv = sampleInvoice(p.template, p.lang || lang);
     inv.accent = p.accent;
@@ -748,7 +947,8 @@ function drawEditor(id) {
   addEventListener('resize', ed.onResize);
   requestAnimationFrame(edFit);
 }
-const sec = (key, body, open = true, small = '') => `<section class="sec ${open ? '' : 'is-closed'}" data-sec="${key}"><h2 style="margin:0"><button class="sec-btn" type="button" aria-expanded="${open}" data-sec-btn><span>${t(key)}</span>${small ? `<small data-sec-small="${key}">${small}</small>` : ''}${icon('chev')}</button></h2><div class="sec-body"><div><div class="sec-in">${body}</div></div></div></section>`;
+const SEC_ICONS = { 'ed.secDoc': 'invoices', 'ed.secSupplier': 'user', 'ed.secClient': 'clients', 'ed.secDates': 'clock', 'ed.secPayment': 'bank', 'ed.secItems': 'list', 'ed.secNotes': 'editor', 'ed.secCheck': 'shield' };
+const sec = (key, body, open = false) => `<section class="sec ${open ? '' : 'is-closed'}" data-sec="${key}"><h2 style="margin:0"><button class="sec-btn" type="button" aria-expanded="${open}" data-sec-btn><span class="sec-ic" data-sec-ic>${icon(SEC_ICONS[key] || 'editor')}</span><span class="sec-t">${t(key)}<small data-sec-sum></small></span>${icon('chev')}</button></h2><div class="sec-body"><div><div class="sec-in">${body}</div></div></div></section>`;
 function edField(path, label, { type = 'text', help = '', extra = '', opt = false } = {}) {
   const v = path.split('.').reduce((o, k) => o?.[k], ed.inv) ?? '';
   return `<label class="field"><span><span>${t(label)}</span>${opt ? `<span class="opt">${t('c.optional')}</span>` : ''}</span><input data-k="${path}" type="${type}" value="${esc(v)}" ${extra}>${help ? `<span class="help">${help}</span>` : ''}</label>`;
@@ -757,16 +957,19 @@ function edMarkup(inv) {
   const p = (k, l, o) => edField(k, l, o);
   const vatOpts = ['non', 'payer', 'identified'].map((v) => `<option value="${v}" ${inv.supplier.vat === v ? 'selected' : ''}>${t('ed.vat' + v[0].toUpperCase() + v.slice(1))}</option>`).join('');
   return `<div class="ed" data-tab="form">
-    <div class="ed-tabs"><div class="seg" role="tablist" data-mode="signin"><span class="seg-ind" aria-hidden="true"></span><button type="button" role="tab" aria-selected="true" data-tab-btn="form">${t('ed.showForm')}</button><button type="button" role="tab" aria-selected="false" data-tab-btn="preview">${t('ed.showPreview')}</button></div></div>
+    <div class="ed-tabs"><div class="segc" role="tablist" data-mode="signin"><span class="seg-ind" aria-hidden="true"></span><button type="button" role="tab" aria-selected="true" data-tab-btn="form">${t('ed.showForm')}</button><button type="button" role="tab" aria-selected="false" data-tab-btn="preview">${t('ed.showPreview')}</button></div></div>
     <div class="ed-form" data-lenis-prevent aria-label="${t('ed.form')}">
-      <div class="ed-top"><h1 data-ed-title>${esc(inv.number) || t('ed.untitled')}</h1><span class="ed-status" data-ed-status aria-live="polite">${persisted() ? t('ed.saved') : ''}</span></div>
+      <div class="ed-top"><a class="back" href="invoices" data-route>${icon('back')}<span>${t('ed.back')}</span></a>
+        <div class="ed-top-row"><h1 data-ed-title>${esc(inv.number) || t('ed.untitled')}</h1><span class="ed-status" data-ed-status aria-live="polite">${persisted() ? t('ed.saved') : ''}</span></div>
+        <p class="ed-note">${icon('alert')}<span>${t('ed.autosave')}</span></p></div>
+      <div class="secs">
       ${sec('ed.secDoc', `
         <div class="grid2"><label class="field"><span>${t('ed.type')}</span><select data-k="type"><option value="invoice" ${inv.type === 'invoice' ? 'selected' : ''}>${t('ed.typeInvoice')}</option><option value="proforma" ${inv.type === 'proforma' ? 'selected' : ''}>${t('ed.typeProforma')}</option></select></label>
         <label class="field"><span>${t('ed.number')}</span><input data-k="number" value="${esc(inv.number)}" autocomplete="off"></label></div>
         <div class="quick"><button type="button" data-next-num></button></div>
         <div class="grid3"><label class="field"><span>${t('ed.docLang')}</span><select data-k="lang"><option value="en" ${inv.lang === 'en' ? 'selected' : ''}>English</option><option value="cs" ${inv.lang === 'cs' ? 'selected' : ''}>Čeština</option></select></label>
         <label class="field"><span>${t('ed.currency')}</span><select data-k="currency">${CURRENCIES.map((c) => `<option ${inv.currency === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
-        <label class="field"><span>${t('ed.accent')}</span><input type="color" data-k="accent" value="${esc(inv.accent)}"></label></div>`)}
+        <label class="field"><span>${t('ed.accent')}</span><input type="color" data-k="accent" value="${esc(inv.accent)}"></label></div>`, true)}
       ${sec('ed.secSupplier', `
         <div class="quick"><button type="button" data-fill-profile>${t('ed.fillProfile')}</button></div>
         ${p('supplier.name', 'ed.name', { extra: 'autocomplete="organization"' })}
@@ -797,15 +1000,17 @@ function edMarkup(inv) {
         </div>
         <div class="grid2">${p('payment.vs', 'ed.vs', { extra: 'inputmode="numeric"' })}${p('payment.ks', 'ed.ks', { extra: 'inputmode="numeric"', opt: true })}</div>`)}
       ${sec('ed.secItems', `<div class="items" data-items></div><div class="quick"><button type="button" data-add-item>${icon('plus')} ${t('ed.addItem')}</button></div><dl class="sum" data-sum></dl>`)}
-      ${sec('ed.secNotes', `<label class="field"><span>${t('ed.note')}</span><textarea data-k="note">${esc(inv.note)}</textarea></label>${fileField('logo', t('ed.logo'), inv.logo)}${fileField('signature', t('ed.signature'), inv.signature)}`, false)}
-      ${sec('ed.secCheck', `<div data-check></div>`, true)}
+      ${sec('ed.secNotes', `<label class="field"><span>${t('ed.note')}</span><textarea data-k="note">${esc(inv.note)}</textarea></label>${fileField('logo', t('ed.logo'), inv.logo)}${fileField('signature', t('ed.signature'), inv.signature)}`)}
+      ${sec('ed.secCheck', `<div data-check></div>`)}
+      </div>
       <div class="quick" style="margin-top:18px"><button type="button" data-save-tpl>${icon('bookmark')} ${t('ed.saveTpl')}</button></div>
     </div>
     <div class="stage" data-stage aria-label="${t('ed.preview')}">
       <div class="stage-bar">
+        <h2>${t('ed.preview')}</h2>
         <label class="sr" for="ed-tpl">${t('ed.design')}</label>
-        <div class="sb-group"><select id="ed-tpl" class="sb-btn" data-k="template" style="appearance:none;padding-right:14px;cursor:pointer">${TEMPLATES.map((tp) => `<option value="${tp.id}" ${inv.template === tp.id ? 'selected' : ''}>${tp.name}</option>`).join('')}</select></div>
-        <div class="sb-group"><button class="sb-btn" type="button" data-bd-btn aria-haspopup="dialog" aria-expanded="false"><span class="sb-swatch" data-bd-sw></span><span>${t('ed.backdrop')}</span></button></div>
+        <div class="sb-group"><select id="ed-tpl" data-chip data-k="template" aria-label="${t('ed.design')}">${TEMPLATES.map((tp) => `<option value="${tp.id}" ${inv.template === tp.id ? 'selected' : ''}>${tp.name}</option>`).join('')}</select></div>
+        <div class="sb-group"><button class="sb-btn" type="button" data-bd-btn aria-haspopup="dialog" aria-expanded="false"><span class="sb-swatch" data-bd-sw></span><span class="sb-label">${t('ed.backdrop')}</span></button></div>
         <div class="sb-group" role="group" aria-label="${t('ed.zoom')}"><button class="sb-btn icon-only" type="button" data-zoom="-" aria-label="−">${icon('minus')}</button><button class="sb-btn sb-zoom" type="button" data-zoom="fit" title="${t('ed.fit')}"></button><button class="sb-btn icon-only" type="button" data-zoom="+" aria-label="+">${icon('plus')}</button></div>
         <span class="grow"></span>
         <div class="sb-group" data-status-group></div>
@@ -896,9 +1101,9 @@ function edBind() {
     if (e.target.closest('[data-export]')) { edExport(); return; }
     if (e.target.closest('[data-save-tpl]')) { promptDialog(t('ed.tplName'), TEMPLATES.find((x) => x.id === ed.inv.template)?.name).then((n) => n && savePreset({ template: ed.inv.template, accent: ed.inv.accent, backdrop: ed.inv.backdrop, lang: ed.inv.lang, currency: ed.inv.currency }, n)); return; }
     const tab = e.target.closest('[data-tab-btn]');
-    if (tab) { const v = tab.dataset.tabBtn; $('.ed').dataset.tab = v; $('.ed-tabs .seg').dataset.mode = v === 'form' ? 'signin' : 'signup'; $$('[data-tab-btn]').forEach((b) => b.setAttribute('aria-selected', String(b === tab))); if (v === 'preview') requestAnimationFrame(edFit); return; }
+    if (tab) { const v = tab.dataset.tabBtn; $('.ed').dataset.tab = v; $('.ed-tabs .segc').dataset.mode = v === 'form' ? 'signin' : 'signup'; $$('[data-tab-btn]').forEach((b) => b.setAttribute('aria-selected', String(b === tab))); if (v === 'preview') requestAnimationFrame(edFit); return; }
     const sbtn = e.target.closest('[data-status-btn]');
-    if (sbtn) { ed.inv.status = sbtn.dataset.statusBtn; edChanged(); edStatus(); }
+    if (sbtn) { ed.inv.status = sbtn.dataset.statusBtn; if (ed.inv.status === 'paid') ed.inv.paidAt = today(); edChanged(); edStatus(); }
   });
   // items have their own inputs
   root.addEventListener('input', (e) => {
@@ -943,16 +1148,36 @@ function edSum() {
   const s = totals(ed.inv), m = (n) => money(n, ed.inv.currency, lang);
   $('[data-sum]').innerHTML = `<div><dt>${t('ed.subtotal')}</dt><dd>${m(s.base)}</dd></div>${s.summary.map((r) => `<div><dt>${t('ed.vatTotal')} ${r.rate} %</dt><dd>${m(r.tax)}</dd></div>`).join('')}<div class="grand"><dt>${t('ed.total')}</dt><dd>${m(s.total)}</dd></div>`;
 }
+function edSummaries(r) {
+  const i = ed.inv, s = i.supplier, c = i.client, p = i.payment, T = totals(i);
+  const has = (v) => String(v ?? '').trim() !== '';
+  const items = i.items.filter((x) => has(x.desc) && num(x.qty) * num(x.price) !== 0);
+  const rows = {
+    'ed.secDoc': [[t(i.type === 'proforma' ? 'ed.typeProforma' : 'ed.typeInvoice'), i.number || '', i.lang.toUpperCase(), i.currency].filter(Boolean).join(' · '), has(i.number)],
+    'ed.secSupplier': [[s.name, s.ico && 'IČO ' + s.ico].filter(has).join(' · '), has(s.name) && has(s.street) && has(s.city) && has(s.registry)],
+    'ed.secClient': [[c.name, c.city].filter(has).join(' · '), has(c.name)],
+    'ed.secDates': [[fmtDate(i.dates.issued, lang), i.dates.due && '→ ' + fmtDate(i.dates.due, lang)].filter(has).join(' '), has(i.dates.issued) && has(i.dates.due)],
+    'ed.secPayment': [p.method === 'transfer' ? [t('ed.transfer'), p.account || p.iban].filter(has).join(' · ') : t('ed.' + p.method), p.method !== 'transfer' || has(p.account) || has(p.iban)],
+    'ed.secItems': [items.length ? t('ed.itemsN', { n: items.length, t: money(T.total, i.currency, lang) }) : '', items.length > 0],
+    'ed.secNotes': [i.note ? i.note.slice(0, 60) : '', has(i.note) || has(i.logo)],
+    'ed.secCheck': [r.missing ? (r.missing === 1 ? t('ed.checkMissing1') : t('ed.checkMissing', { n: r.missing })) : t('ed.checkOk'), r.missing === 0],
+  };
+  for (const [k, [text, ok]] of Object.entries(rows)) {
+    const sec = $(`[data-sec="${k}"]`);
+    if (!sec) continue;
+    $('[data-sec-sum]', sec).textContent = text || t('ed.sumEmpty');
+    $('[data-sec-ic]', sec).classList.toggle('ok', !!ok);
+  }
+}
 function edCheck() {
   const r = legalCheck(ed.inv);
+  edSummaries(r);
   const box = $('[data-check]');
   const sum = r.missing === 0 ? `<p class="ck-sum">${t('ed.checkOk')}</p>` : `<p class="ck-sum bad">${r.missing === 1 ? t('ed.checkMissing1') : t('ed.checkMissing', { n: r.missing })}</p>`;
   box.innerHTML = sum + `<div class="checks">${r.list.map((c) => `<div class="ck ${c.ok ? 'ok' : c.level === 'required' ? 'bad' : 'warn'}">${icon(c.ok ? 'check' : 'alert')}<span>${t('chk.' + c.key)}</span><small>${t(c.level === 'required' ? 'ed.required' : 'ed.recommended')}</small></div>`).join('')}</div>`;
   const badge = $('[data-ck-badge]');
   badge.textContent = r.missing ? String(r.missing) : '';
   badge.hidden = !r.missing;
-  const small = $('[data-sec="ed.secCheck"] .sec-btn small');
-  if (small) small.remove();
   ed.missing = r.missing;
 }
 function edStatus() {
@@ -961,7 +1186,7 @@ function edStatus() {
   const s = ed.inv.status || 'draft';
   if (!ed.persisted) { g.hidden = true; return; }
   g.hidden = false;
-  g.innerHTML = s === 'draft' ? `<button class="sb-btn" type="button" data-status-btn="issued">${icon('check')}<span>${t('ed.issue')}</span></button>`
+  g.innerHTML = s === 'draft' ? `<button class="sb-btn" type="button" data-status-btn="issued" aria-label="${t('ed.issue')}" title="${t('ed.issue')}">${icon('check')}<span>${t('ed.issue')}</span></button>`
     : s === 'issued' ? `<span class="sb-btn" style="cursor:default">${pill(ed.inv)}</span><button class="sb-btn" type="button" data-status-btn="paid">${t('ed.paid')}</button>`
       : `<span class="sb-btn" style="cursor:default">${pill(ed.inv)}</span>`;
 }
@@ -1040,6 +1265,7 @@ function edFillProfile() {
   if (P.logo) ed.inv.logo = P.logo;
   if (P.signature) ed.inv.signature = P.signature;
   for (const [k, v] of Object.entries(ed.inv.supplier)) { const el = $(`[data-k="supplier.${k}"]`); if (el) el.value = v; }
+  syncSelects($('.ed-form'));
   for (const k of ['account', 'iban', 'swift']) { const el = $(`[data-k="payment.${k}"]`); if (el) el.value = ed.inv.payment[k]; }
   edToggleVat();
   edChanged({ redrawItems: true });

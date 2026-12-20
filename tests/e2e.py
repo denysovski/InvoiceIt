@@ -17,6 +17,11 @@ def check(name, cond, detail=''):
 def rect(pg, sel):
     return pg.evaluate("s => { const r = document.querySelector(s).getBoundingClientRect(); return {x:r.x, y:r.y, w:r.width, h:r.height}; }", sel)
 
+def open_sec(pg, key):
+    sec = pg.locator(f'[data-sec="{key}"]')
+    if 'is-closed' in (sec.get_attribute('class') or ''):
+        sec.locator('[data-sec-btn]').click(); pg.wait_for_timeout(320)
+
 def no_overflow(pg):
     return pg.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1")
 
@@ -32,10 +37,14 @@ with sync_playwright() as p:
     # landing
     pg.goto(BASE); pg.wait_for_timeout(1200)
     check('landing has one h1', pg.locator('h1').count() == 1)
-    check('landing renders template previews', pg.locator('.tpl-card .inv-sheet').count() == 5)
-    check('landing renders 15 backdrops', pg.locator('.bd-tile').count() == 15)
+    check('landing renders the five designs in the tour', pg.locator('.tv-sheets .inv-sheet').count() == 5)
+    check('landing shows nine feature tiles', pg.locator('.grid9 .g').count() == 9)
+    check('landing draws the 3D card', pg.locator('[data-card3d] .cc-face').count() == 1)
+    pg.click('[data-tab="3"]'); pg.wait_for_timeout(300)
+    check('landing tabs switch', pg.get_attribute('[data-tab="3"]', 'aria-selected') == 'true')
+    pg.mouse.wheel(0, -30000); pg.wait_for_timeout(1500)
     pg.click('[data-lang-btn="cs"]'); pg.wait_for_timeout(300)
-    check('landing switches to Czech', pg.evaluate("document.documentElement.lang") == 'cs' and 'Faktury' in pg.inner_text('h1'))
+    check('landing switches to Czech', pg.evaluate("document.documentElement.lang") == 'cs' and 'Fakturace' in pg.inner_text('h1'))
     pg.click('[data-lang-btn="en"]'); pg.wait_for_timeout(200)
     # FAQ opens and closes
     pg.locator('[data-faq] summary').first.click(); pg.wait_for_timeout(700)
@@ -54,6 +63,7 @@ with sync_playwright() as p:
     pg.fill('input[name=password]', 'longpassword'); pg.click('[data-auth-submit]'); pg.wait_for_timeout(1500)
     check('sign-up lands on the overview', pg.locator('.view h1').inner_text().startswith('Hello'))
 
+    check('top bar shows no page title', pg.locator('[data-tb-title]').count() == 0)
     # sidebar: the top bar must not move and the icons must not jump when it collapses
     tb0 = rect(pg, '.topbar'); ic0 = rect(pg, '.side-nav a[data-nav="invoices"] .icon'); m0 = rect(pg, '.main')
     check('sidebar open by default', rect(pg, '.side')['w'] > 200)
@@ -101,6 +111,7 @@ with sync_playwright() as p:
     pg.locator('.lib-card').nth(4).locator('text=Use this design').click(); pg.wait_for_timeout(900)
     empty = pg.evaluate("[...document.querySelectorAll('.ed-form input[data-k]:not([type=checkbox]):not([type=color]), .ed-form [data-f]')].filter(i => i.tagName === 'INPUT' && i.value.trim() !== '').map(i => i.dataset.k || i.dataset.f)")
     check('editor opens with every field empty', empty == [], empty)
+    for k in ['ed.secSupplier', 'ed.secClient', 'ed.secDates', 'ed.secItems', 'ed.secCheck']: open_sec(pg, k)
     pg.click('[data-fill-profile]'); pg.wait_for_timeout(300)
     check('fill from profile', pg.input_value('[data-k="supplier.name"]') == 'Test Studio')
     pg.click('[data-next-num]'); pg.click('[data-due="14"]')
@@ -114,6 +125,17 @@ with sync_playwright() as p:
     check('preview draws a QR code', pg.locator('[data-sheet] .inv-qr').count() == 1)
     check('legal check passes', pg.locator('.ck-sum.bad').count() == 0, pg.inner_text('[data-check]'))
     check('autosave gives the invoice its own URL', '/editor/' in pg.url)
+    # custom select: opens a listbox, picks with the keyboard, keeps the native value
+    open_sec(pg, 'ed.secDoc')
+    pg.click('[data-sec="ed.secDoc"] .sel-btn >> nth=0'); pg.wait_for_timeout(300)
+    check('custom select opens a listbox', pg.locator('.sel-pop[role=listbox] .sel-opt').count() == 2)
+    box = pg.evaluate("(() => { const r = document.querySelector('.sel-pop').getBoundingClientRect(); return r.bottom <= innerHeight && r.right <= innerWidth && r.left >= 0 && r.top >= 0; })()")
+    check('custom select stays inside the window', box)
+    pg.keyboard.press('ArrowDown'); pg.keyboard.press('Enter'); pg.wait_for_timeout(250)
+    check('custom select sets the value', pg.evaluate("document.querySelector('[data-k=type]').value") == 'proforma' and 'Proforma' in pg.inner_text('[data-sec="ed.secDoc"] .sel-btn >> nth=0'))
+    pg.click('[data-sec="ed.secDoc"] .sel-btn >> nth=0'); pg.wait_for_timeout(250); pg.keyboard.press('Escape'); pg.wait_for_timeout(250)
+    check('custom select closes with Escape', pg.locator('.sel-pop').count() == 0)
+    pg.click('[data-sec="ed.secDoc"] .sel-btn >> nth=0'); pg.wait_for_timeout(250); pg.click('.sel-opt >> nth=0'); pg.wait_for_timeout(250)
     # backdrop picker with contrast
     pg.click('[data-bd-btn]'); pg.wait_for_timeout(400)
     check('backdrop picker lists 15', pg.locator('.bd-opt').count() == 15)
@@ -125,6 +147,12 @@ with sync_playwright() as p:
     pg.click('[data-save-client]'); pg.wait_for_timeout(400); pg.click('dialog [type=submit]'); pg.wait_for_timeout(500)
     pg.click('[data-status-btn="issued"]'); pg.wait_for_timeout(700)
 
+    # dashboard numbers count up on the first visit only
+    pg.click('.side-nav a[data-nav="overview"]'); pg.wait_for_timeout(1000)
+    pg.click('.side-nav a[data-nav="invoices"]'); pg.wait_for_timeout(300)
+    pg.click('.side-nav a[data-nav="overview"]'); pg.wait_for_timeout(60)
+    v = pg.inner_text('.kpi.accent b')
+    check('second visit shows numbers at once', '3,500' in v, v)
     # invoices list and client history
     pg.click('.side-nav a[data-nav="invoices"]'); pg.wait_for_timeout(500)
     check('invoice is in the list', pg.locator('.tbl tbody tr').count() == 1)

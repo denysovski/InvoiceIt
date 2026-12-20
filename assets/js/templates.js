@@ -225,7 +225,7 @@ export function renderInvoice(inv) {
   if (!Array.isArray(full.items) || !full.items.length) full.items = blankInvoice().items;
   const id = RENDER[full.template] ? full.template : 'studio';
   const d = prep(full);
-  const accent = /^#[0-9a-f]{3,8}$/i.test(full.accent) ? full.accent : '#ff5a1f';
+  const accent = /^#[0-9a-f]{3,8}$/i.test(full.accent) ? full.accent : '#ff7a45';
   return `<article class="inv-sheet inv-${id}${d.t.payer ? ' is-payer' : ''}" style="--acc:${accent}" lang="${full.lang === 'cs' ? 'cs' : 'en'}">${RENDER[id](d)}</article>`;
 }
 
@@ -233,9 +233,9 @@ export function renderInvoice(inv) {
 // number passes the check digit so the QR code shows how a real one looks.
 export function sampleInvoice(template, lang = 'en') {
   const cs = lang === 'cs';
-  const accents = { studio: '#ff5a1f', paper: '#e8401c', midsheet: '#ff5a1f', services: '#ff8b76', wave: '#3b6dff' };
+  const accents = { studio: '#ff7a45', paper: '#e8401c', midsheet: '#ff7a45', services: '#ff8b76', wave: '#3b6dff' };
   return blankInvoice({
-    template, lang, accent: accents[template] || '#ff5a1f', number: '2026047', currency: 'CZK',
+    template, lang, accent: accents[template] || '#ff7a45', number: '2026047', currency: 'CZK',
     supplier: { name: 'Halvar Studio', ico: '12345679', dic: '', street: cs ? 'Dlouhá 14' : '14 Dlouhá', city: cs ? 'Praha 1' : 'Prague 1', zip: '110 00', country: cs ? 'Česká republika' : 'Czech Republic', email: 'hello@halvar.studio', phone: '', web: '', registry: cs ? 'Fyzická osoba zapsaná v živnostenském rejstříku.' : 'Sole trader registered in the Trade Register.', vat: 'non' },
     client: { name: 'Fernhill Digital s.r.o.', ico: '27082440', dic: 'CZ27082440', street: cs ? 'Údolní 8' : '8 Údolní', city: 'Brno', zip: '602 00', country: '', email: '' },
     dates: { issued: '2026-12-01', taxable: '', due: '2026-12-15' },

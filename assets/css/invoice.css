@@ -2,7 +2,7 @@
    Sizes are print sizes: 10 px on the sheet prints at 7.5 pt, the usual size for invoice details (TY-06 does not apply). */
 .inv-sheet {
   --fd: "Inter Tight", "Host Grotesk", system-ui, sans-serif; --ft: "Host Grotesk", system-ui, sans-serif; --fm: "Geist Mono", ui-monospace, monospace;
-  --acc: #ff5a1f; --bg: #0e0e0f; --fg: #f2f2f0; --mute: rgba(242, 242, 240, .56); --rule: rgba(242, 242, 240, .18);
+  --acc: #ff7a45; --bg: #0e0e0f; --fg: #f2f2f0; --mute: rgba(242, 242, 240, .56); --rule: rgba(242, 242, 240, .18);
   position: relative; width: 794px; height: 1123px; overflow: hidden; display: flex; flex-direction: column;
   padding: 46px 48px 40px; background: var(--bg); color: var(--fg); font: 400 10.5px/1.45 var(--ft); letter-spacing: -.003em;
   -webkit-print-color-adjust: exact; print-color-adjust: exact; text-align: left;

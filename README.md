@@ -14,11 +14,12 @@ Live: https://denysovski.github.io/InvoiceIt/
 
 | Part | What it does |
 | --- | --- |
-| **Home page** | What InvoiceIt is, how it works, the five designs, the legal check, the editor backdrops and questions. Modern Swiss layout on coal and paper with one orange, smooth Lenis scrolling. |
+| **Home page** | Black, white and orange. A WebGL background of glowing orange glass strips with film grain, the dashboard turned in 3D perspective that straightens as you scroll, a 3D payment card on a pedestal that follows the pointer, feature tiles, a tour, pricing and questions. GSAP (ScrollTrigger, SplitText) and Lenis. |
 | **Account** | Sign up and sign in before the app opens. Accounts live in this browser; passwords are kept only as a salted PBKDF2 hash. |
-| **Shell** | A top bar that never moves and a sidebar that is open by default and collapses to icons with tooltips. On phones it becomes a drawer with focus trap and Escape. |
+| **Shell** | A top bar with quick search (press `/`) that never moves, and a grouped sidebar that is open by default and collapses to icons with tooltips. On phones it becomes a drawer with focus trap and Escape. |
+| **Dashboard** | Grid cards: outstanding, paid this month with the change against last month, invoiced this year and average time to pay, with orange trend lines; invoiced by month, status split, recent invoices and what needs attention. Numbers count up once per page load. |
 | **Templates** | Five invoice designs (Studio, Paper, Mid sheet, Services, Wave), each shown filled with sample content. Filter dark and light, preview large, save to My templates. |
-| **Editor** | Opens empty: every field is yours to fill. Document, supplier, client, dates, payment, items, notes. Totals and VAT per rate count themselves, the preview updates as you type, and drafts save on their own. |
+| **Editor** | Opens empty: every field is yours to fill. Collapsible cards for document, supplier, client, dates, payment, items, notes and the legal check, each with a one-line summary. Rounded fields, custom dropdowns with keyboard support, totals and VAT per rate that count themselves, a live preview and drafts that save on their own. |
 | **Backdrops** | Fifteen editor backgrounds from the ProUI palettes (Coal, Black and white, Night Blue, Deep Tide, Clay Studio and more). A contrast check picks the readable ink for the labels on each one and shows the ratio. |
 | **Legal check** | Lists what Czech law asks for and what is missing: § 435 Civil Code for every entrepreneur, § 29 VAT Act for VAT payers, reverse charge for EU business clients. IČO, DIČ, account number and IBAN are checked with their check digits. |
 | **QR Platba** | A payment code in the Czech banking standard (SPAYD) with the IBAN, amount, currency, due date and variable symbol. Czech account numbers are turned into an IBAN. |
