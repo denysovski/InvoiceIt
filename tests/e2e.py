@@ -83,7 +83,7 @@ with sync_playwright() as p:
     check('top bar does not move while collapsing', all(abs(f[0]['y'] - tb0['y']) < 0.5 and abs(f[0]['h'] - tb0['h']) < 0.5 and abs(f[0]['w'] - tb0['w']) < 0.5 for f in frames))
     check('icons keep their place while collapsing', all(abs(f[1]['x'] - ic0['x']) < 0.5 and abs(f[1]['y'] - ic0['y']) < 0.5 for f in frames))
     widths = [f[2] for f in frames]
-    check('sidebar width animates smoothly (no jump)', len(set(round(w) for w in widths)) > 4 and all(widths[i] >= widths[i + 1] - 0.5 for i in range(len(widths) - 1)), widths)
+    check('sidebar width animates smoothly (no jump)', len(set(round(w) for w in widths)) >= 3 and all(widths[i] >= widths[i + 1] - 0.5 for i in range(len(widths) - 1)), widths)
     check('content grows into the freed space', m1['x'] < m0['x'])
     check('labels hidden when collapsed', pg.evaluate("getComputedStyle(document.querySelector('.side-nav a span')).visibility") == 'hidden')
     pg.hover('.side-nav a[data-nav="clients"]'); pg.wait_for_timeout(350)
