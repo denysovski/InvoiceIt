@@ -4,7 +4,8 @@ import { store, uid, validEmail } from './store.js';
 import { TEMPLATES, renderInvoice, sampleInvoice } from './templates.js';
 import { BACKDROPS, backdropById } from './backdrops.js';
 import { blankInvoice, totals, money, fmtDate, addDays, nextNumber, legalCheck, bestInk, esc, num, VAT_RATES, CURRENCIES, czIban, groupIban } from './invoice.js';
-import { $, $$, sheetFrame, smoothScroll, getLenis, toast, confirmDialog, promptDialog, reduceMotion, enhanceSelects, setSelect, syncSelects, closeSel } from './ui.js';
+import { convert, refreshRates, onRates, ratesInfo, DISPLAY_CURRENCIES } from './rates.js';
+import { $, $$, sheetFrame, smoothScroll, getLenis, toast, confirmDialog, promptDialog, reduceMotion, enhanceSelects, setSelect, syncSelects, closeSel, helpTips } from './ui.js';
 
 let lang = getLang();
 const t = (k, v) => tr(k, v, lang);
@@ -68,16 +69,17 @@ function render() {
   $('[data-shell]').hidden = false;
   shellOnce();
   drawShellUser(user);
+  applyTheme(store.data()?.settings.theme);
   closeSideMobile(false);
   const [name, id] = path.split('/');
-  const routes = { '': drawOverview, library: drawLibrary, editor: drawEditor, invoices: drawInvoices, clients: drawClients, templates: drawPresets, profile: drawProfile };
+  const routes = { '': drawOverview, library: drawLibrary, editor: drawEditor, invoices: drawInvoices, clients: drawClients, templates: drawPresets, profile: drawProfile, settings: drawSettings };
   const fn = routes[name] ?? drawNotFound;
   const navKey = name === '' ? 'overview' : name;
   $$('[data-nav]').forEach((a) => (a.dataset.nav === navKey ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   const od = (store.data()?.invoices || []).filter((i) => statusOf(i) === 'overdue').length;
   const odEl = $('[data-overdue-count]');
   odEl.hidden = !od; odEl.textContent = od || '';
-  const titleKey = { '': 'app.overview', library: 'app.library', editor: 'app.editor', invoices: 'app.invoices', clients: 'app.clients', templates: 'app.mytemplates', profile: 'app.profile' }[name];
+  const titleKey = { '': 'app.overview', library: 'app.library', editor: 'app.editor', invoices: 'app.invoices', clients: 'app.clients', templates: 'app.mytemplates', profile: 'app.profile', settings: 'app.settings' }[name];
   document.title = (titleKey ? t(titleKey) + ' · ' : '') + 'InvoiceIt';
   const changed = path !== current;
   current = path;
@@ -85,6 +87,8 @@ function render() {
   closeSel(true);
   fn(id);
   enhanceSelects(view());
+  helpTips(view());
+  if (!tipObs) { let q = 0; tipObs = new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; helpTips(view()); }); }); tipObs.observe(view(), { childList: true, subtree: true }); }
   if (changed) {
     // every new page opens at its top (NV-15)
     getLenis()?.scrollTo(0, { immediate: true });
@@ -98,7 +102,7 @@ function drawAuth(mode) {
   const el = $('[data-auth]');
   el.innerHTML = `
     <div class="auth-form">
-      <a class="logo" href="../"><svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><defs><mask id="lm3" maskUnits="userSpaceOnUse"><rect width="32" height="32" fill="#fff"/><rect x="8.5" y="13.5" width="4" height="11" rx="2"/><circle cx="10.5" cy="8.8" r="2.3"/><rect x="15.5" y="20.5" width="8" height="4" rx="2"/><path d="M22.4 3.6v4.6a2.6 2.6 0 0 0 2.6 2.6h4.6" fill="none" stroke="#000" stroke-width="1.6"/></mask></defs><path d="M8 3h13.2a3 3 0 0 1 2.1.9l5.8 5.8a3 3 0 0 1 .9 2.1V24a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5z" fill="currentColor" mask="url(#lm3)"/></svg><span>InvoiceIt</span></a>
+      <a class="logo" href="../"><svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><defs><mask id="lm3" maskUnits="userSpaceOnUse"><rect width="32" height="32" fill="#fff"/><circle cx="23.4" cy="8.6" r="7.4"/></mask></defs><circle cx="14.5" cy="17.5" r="12.5" fill="currentColor" mask="url(#lm3)"/><circle cx="23.4" cy="8.6" r="3.9" fill="currentColor"/></svg><span>InvoiceIt</span></a>
       <div><h1>${t('auth.title')}</h1><p class="auth-lead" style="margin-top:14px">${t('auth.lead')}</p></div>
       <div class="segc" role="tablist" data-mode="${mode}"><span class="seg-ind" aria-hidden="true"></span>
         <button type="button" role="tab" aria-selected="${mode === 'signin'}" data-mode-btn="signin">${t('auth.signin')}</button>
@@ -200,17 +204,19 @@ function shellOnce() {
   // account menu
   const btn = $('[data-acct]'), menu = $('[data-acct-menu]');
   const close = () => { if (menu.hidden) return; menu.classList.add('out'); btn.setAttribute('aria-expanded', 'false'); setTimeout(() => { menu.hidden = true; menu.classList.remove('out'); }, 170); };
-  btn.addEventListener('click', (e) => { e.stopPropagation(); if (menu.hidden) { menu.hidden = false; btn.setAttribute('aria-expanded', 'true'); menu.querySelector('a,button').focus(); } else close(); });
+  const place = () => { const r = btn.getBoundingClientRect(); menu.style.left = `${Math.max(8, r.left)}px`; menu.style.bottom = `${innerHeight - r.top + 8}px`; };
+  btn.addEventListener('click', (e) => { e.stopPropagation(); if (menu.hidden) { place(); menu.hidden = false; btn.setAttribute('aria-expanded', 'true'); menu.querySelector('a,button').focus(); } else close(); });
+  addEventListener('resize', close);
   document.addEventListener('click', (e) => { if (!e.target.closest('.acct')) close(); });
-  menu.addEventListener('click', (e) => { if (e.target.closest('a,button')) close(); });
+  menu.addEventListener('click', (e) => { if (e.target.closest('a,button') && !e.target.closest('[data-lang-btn]')) close(); });
   menu.addEventListener('keydown', (e) => {
-    const items = $$('a,button', menu); const i = items.indexOf(document.activeElement);
+    const items = $$('a,button', menu).filter((b) => !b.matches('[data-lang-btn]') || b.getAttribute('aria-pressed') !== 'true'); const i = items.indexOf(document.activeElement);
     if (e.key === 'Escape') { close(); btn.focus(); }
     if (e.key === 'ArrowDown') { e.preventDefault(); items[(i + 1) % items.length].focus(); }
     if (e.key === 'ArrowUp') { e.preventDefault(); items[(i - 1 + items.length) % items.length].focus(); }
   });
   $('[data-signout]').addEventListener('click', () => { store.signOut(); go('signin', { replace: true }); });
-  bindLang(document.querySelector('.topbar'));
+  bindLang(menu);
   searchBox();
 }
 // Quick search over invoices and clients; "/" focuses it from anywhere.
@@ -245,6 +251,7 @@ function searchBox() {
     if (e.key === '/' && !e.target.closest('input, textarea, select, [contenteditable]')) { e.preventDefault(); input.focus(); }
   });
 }
+let tipObs = null;
 function hideTip() { $('.side-tip')?.classList.remove('on'); }
 function syncToggle() {
   const b = $('[data-side-toggle]');
@@ -311,6 +318,8 @@ function newInvoiceFrom(over = {}) {
   const d = data();
   const inv = blankInvoice({ lang: d.profile.lang || lang, currency: d.profile.currency || 'CZK', ...over });
   inv.id = uid();
+  inv.autoNumber = d.profile.autoNumber !== false;
+  if (inv.autoNumber) inv.number = nextNumber(d.profile.numbering, d.invoices.map((x) => x.number));
   inv.created = new Date().toISOString();
   inv.updated = inv.created;
   return inv;
@@ -340,11 +349,13 @@ function duplicate(inv, { keepItems = true } = {}) {
 // A dashboard that answers "where does my invoicing stand?": four numbers with context, the trend,
 // the status split, recent invoices and what needs attention. Five widgets, key numbers top left.
 let ovRange = 6;
+// every total on the overview is shown in one currency, converted at the latest rate
+const showCur = (d) => d.settings.displayCurrency || d.profile.currency || 'CZK';
+const conv = (i, cur) => convert(invTotal(i), i.currency || 'CZK', cur);
 function drawOverview() {
   const d = data(), u = store.session();
-  const cur = d.profile.currency || 'CZK';
-  const inCur = (list) => list.filter((i) => (i.currency || 'CZK') === cur);
-  const sum = (list) => inCur(list).reduce((s, i) => s + invTotal(i), 0);
+  const cur = showCur(d);
+  const sum = (list) => list.reduce((s, i) => s + (conv(i, cur) ?? 0), 0);
   const m = (n) => `<span title="${esc(money(n, cur, lang))}" data-count="${Math.round(n || 0)}" data-fmt="money" data-cur="${cur}">${esc(new Intl.NumberFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', { style: 'currency', currency: cur, maximumFractionDigits: 0 }).format(n || 0))}</span>`;
   const now = new Date(), y = String(now.getFullYear()), ym = now.toISOString().slice(0, 7);
   const lastYm = new Date(now.getFullYear(), now.getMonth() - 1, 15).toISOString().slice(0, 7);
@@ -365,10 +376,9 @@ function drawOverview() {
   const sparkInv = months8.map((k) => sum(issuedAll.filter((i) => (i.dates?.issued || '').startsWith(k))));
   const hasData = d.invoices.length > 0;
   const profileEmpty = !d.profile.supplier.ico && !d.profile.supplier.street;
-  const stamp = new Intl.DateTimeFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', { hour: '2-digit', minute: '2-digit' }).format(now);
   view().innerHTML = `<div class="view">
     <div class="view-head"><div><h1>${esc(t('ov.hello', { name: u.name.split(' ')[0] }))}</h1><p>${t('ov.lead')}</p></div>
-      <p class="mute" style="font-size:13px;margin:0">${t('ov.updated', { t: stamp })} · ${t('ov.mainCur', { c: cur })}</p></div>
+</div>
     ${profileEmpty ? `<div class="card hov" style="margin-bottom:14px;grid-template-columns:1fr auto;align-items:center"><p class="sub" style="margin:0">${t('ov.profileHint')}</p><a class="btn btn--light btn--sm" href="profile" data-route>${t('ov.profileGo')}</a></div>` : ''}
     <div class="bento">
       <section class="card hov kpi accent c3"><div class="kpi-top"><span class="kpi-ic">${icon('invoices')}</span>${t('ov.outstanding')}</div><b>${m(sum(open))}</b>
@@ -424,13 +434,13 @@ function spark(vals) {
     return `C${cx},${q[1]} ${cx},${p[1]} ${p[0]},${p[1]}`;
   }).join(' ');
   const last = pts[pts.length - 1];
-  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff8552" stop-opacity=".35"/><stop offset="1" stop-color="#ff8552" stop-opacity="0"/></linearGradient></defs>
-    <path d="${line} L${w},${h} L0,${h} Z" fill="url(#${id})"/><path d="${line}" fill="none" stroke="#ff8552" stroke-width="2" vector-effect="non-scaling-stroke"/><circle cx="${last[0]}" cy="${last[1]}" r="3.5" fill="#ffb592"/></svg>`;
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--orange)" stop-opacity=".35"/><stop offset="1" style="stop-color:var(--orange)" stop-opacity="0"/></linearGradient></defs>
+    <path d="${line} L${w},${h} L0,${h} Z" fill="url(#${id})"/><path d="${line}" fill="none" style="stroke:var(--orange)" stroke-width="2" vector-effect="non-scaling-stroke"/><circle cx="${last[0]}" cy="${last[1]}" r="3.5" fill="#ffb592"/></svg>`;
 }
 function statusCard(d, cur) {
   const groups = ['paid', 'issued', 'overdue', 'draft'].map((k) => {
     const list = d.invoices.filter((i) => statusOf(i) === k);
-    return { k, n: list.length, v: list.filter((i) => (i.currency || 'CZK') === cur).reduce((s, i) => s + invTotal(i), 0) };
+    return { k, n: list.length, v: list.reduce((s, i) => s + (conv(i, cur) ?? 0), 0) };
   });
   const colors = { paid: 'var(--ok)', issued: '#7da0ff', overdue: 'var(--danger)', draft: 'var(--coal-4)' };
   const total = groups.reduce((s, g) => s + g.n, 0);
@@ -453,7 +463,7 @@ function attentionCard(d, cur) {
   } else {
     const year = String(new Date().getFullYear());
     const by = new Map();
-    for (const i of d.invoices) if (i.status !== 'draft' && (i.dates?.issued || '').startsWith(year) && (i.currency || 'CZK') === cur) by.set(i.clientId || i.client?.name, { name: i.client?.name, id: i.clientId, v: (by.get(i.clientId || i.client?.name)?.v || 0) + invTotal(i) });
+    for (const i of d.invoices) if (i.status !== 'draft' && (i.dates?.issued || '').startsWith(year) && conv(i, cur) != null) by.set(i.clientId || i.client?.name, { name: i.client?.name, id: i.clientId, v: (by.get(i.clientId || i.client?.name)?.v || 0) + conv(i, cur) });
     const top = [...by.values()].sort((a, b) => b.v - a.v).slice(0, 4);
     const max = top[0]?.v || 1;
     return `<div class="card-h"><h2>${t('ov.topClients')}</h2><a href="clients" data-route>${t('app.clients')} →</a></div>
@@ -471,9 +481,9 @@ function drawChart(d, cur) {
   const fmtM = new Intl.DateTimeFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', { month: 'short' });
   const fmtL = new Intl.DateTimeFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', { month: 'long', year: 'numeric' });
   for (const mo of months) {
-    const list = d.invoices.filter((i) => i.status !== 'draft' && (i.currency || 'CZK') === cur && (i.dates?.issued || '').startsWith(mo.key));
-    mo.total = list.reduce((s, i) => s + invTotal(i), 0);
-    mo.paid = list.filter((i) => i.status === 'paid').reduce((s, i) => s + invTotal(i), 0);
+    const list = d.invoices.filter((i) => i.status !== 'draft' && conv(i, cur) != null && (i.dates?.issued || '').startsWith(mo.key));
+    mo.total = list.reduce((s, i) => s + conv(i, cur), 0);
+    mo.paid = list.filter((i) => i.status === 'paid').reduce((s, i) => s + conv(i, cur), 0);
     mo.n = list.length;
   }
   const W = box.clientWidth || 600, H = box.clientHeight || 250, padL = 44, padB = 28, padT = 10;
@@ -492,17 +502,17 @@ function drawChart(d, cur) {
     return `<g class="col${i === n - 1 ? ' now' : ''}" data-i="${i}"><rect class="bar" x="${x}" y="${yv(0) - hT}" width="${bw}" height="${hT}" rx="${r}"/>${hP ? `<rect class="bar paid" x="${x}" y="${yv(0) - hP}" width="${bw}" height="${hP}" rx="${r}"/>` : ''}
       <text class="ax" x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${fmtM.format(mo.dt)}</text><rect class="bar-hit" x="${padL + cw * i}" y="0" width="${cw}" height="${H}"/></g>`;
   }).join('');
-  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('ov.chartSummary', { n }))}"><defs><linearGradient id="bar-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb592"/><stop offset="1" stop-color="#ff8552"/></linearGradient></defs>${g}${cols}</svg><div class="chart-tip" aria-hidden="true"></div>
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('ov.chartSummary', { n }))}"><defs><linearGradient id="bar-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--orange-3)"/><stop offset="1" style="stop-color:var(--orange)"/></linearGradient></defs>${g}${cols}</svg><div class="chart-tip" aria-hidden="true"></div>
     <table class="sr"><caption>${esc(t('ov.chart'))}</caption><tbody>${months.map((mo) => `<tr><th>${fmtL.format(mo.dt)}</th><td>${money(mo.total, cur, lang)}</td><td>${money(mo.paid, cur, lang)}</td></tr>`).join('')}</tbody></table>`;
   const tip = $('.chart-tip', box);
   box.querySelectorAll('g.col').forEach((gEl) => {
     gEl.addEventListener('pointerenter', () => {
       const mo = months[+gEl.dataset.i];
-      const r = gEl.querySelector('.bar').getBBox();
-      const sx = box.clientWidth / W;
+      const b = box.getBoundingClientRect(), bar = gEl.querySelector('.bar').getBoundingClientRect(), hit = gEl.querySelector('.bar-hit').getBoundingClientRect();
       tip.innerHTML = `${fmtL.format(mo.dt)}<b>${money(mo.total, cur, lang)}</b>${t('ov.legPaid')}: ${money(mo.paid, cur, lang)}`;
-      tip.style.left = `${(r.x + r.width / 2) * sx}px`;
-      tip.style.top = `${Math.min(r.y, yv(0) - 4) * (box.clientHeight / H)}px`;
+      const half = tip.offsetWidth / 2 + 4;
+      tip.style.left = `${Math.min(b.width - half, Math.max(half, hit.left - b.left + hit.width / 2))}px`;
+      tip.style.top = `${Math.max(tip.offsetHeight + 12, (bar.height ? bar.top : bar.bottom) - b.top)}px`;
       tip.classList.add('on');
     });
     gEl.addEventListener('pointerleave', () => tip.classList.remove('on'));
@@ -814,7 +824,8 @@ function drawProfile() {
         <div class="grid2">${f('p.iban', 'ed.iban', p.payment.iban)}${f('p.swift', 'ed.swift', p.payment.swift)}</div>
       </section>
       <section class="card"><h2>${t('pf.defaults')}</h2>
-        <label class="field"><span>${t('pf.numbering')}</span><input name="numbering" value="${esc(p.numbering)}"><span class="help" data-next></span></label>
+        <label class="check"><input type="checkbox" name="autoNumber" ${p.autoNumber !== false ? 'checked' : ''}><span>${t('ed.autoNum')}</span></label>
+        <label class="field" data-num-fmt ${p.autoNumber !== false ? '' : 'hidden'}><span>${t('pf.numbering')}</span><input name="numbering" value="${esc(p.numbering)}"><span class="help" data-next></span></label>
         <div class="grid3">${f('dueDays', 'pf.dueDays', p.dueDays, 'number', 'min="0" max="365"')}
           <label class="field"><span>${t('pf.docLang')}</span><select name="lang"><option value="en" ${p.lang === 'en' ? 'selected' : ''}>English</option><option value="cs" ${p.lang === 'cs' ? 'selected' : ''}>Čeština</option></select></label>
           <label class="field"><span>${t('ed.currency')}</span><select name="currency">${CURRENCIES.map((c) => `<option ${p.currency === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label></div>
@@ -825,16 +836,13 @@ function drawProfile() {
     </form>
     <aside class="pf-side">
       <section class="card"><h2>${t('pf.account')}</h2><p><b style="color:var(--on-dark);font-weight:500">${esc(u.name)}</b><br>${esc(u.email)}</p><button class="btn btn--quiet btn--sm" type="button" data-signout2 style="justify-self:start">${icon('logout')}<span>${t('app.signout')}</span></button></section>
-      <section class="card"><h2>${t('pf.dataTitle')}</h2><p>${t('pf.dataBody')}</p>
-        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn--light btn--sm" type="button" data-export>${icon('download')}<span>${t('pf.export')}</span></button>
-        <label class="btn btn--quiet btn--sm" style="cursor:pointer"><span>${t('pf.import')}</span><input type="file" accept="application/json,.json" data-import class="sr"></label></div>
-        <button class="btn btn--danger btn--sm" type="button" data-delacct style="justify-self:start">${icon('trash')}<span>${t('pf.deleteAccount')}</span></button></section>
     </aside></div></div>`;
   const form = $('[data-pf]');
   const nextEl = $('[data-next]');
   const showNext = () => { nextEl.textContent = t('pf.numberingHelp', { next: nextNumber(form.numbering.value || '{YYYY}NNN', data().invoices.map((x) => x.number)) }); };
   showNext();
   form.numbering.addEventListener('input', showNext);
+  form.autoNumber.addEventListener('change', () => { $('[data-num-fmt]').hidden = !form.autoNumber.checked; });
   const files = { logo: p.logo, signature: p.signature };
   bindFiles(form, files, () => {});
   form.addEventListener('submit', (e) => {
@@ -847,6 +855,7 @@ function drawProfile() {
         if (key && grp === 's') P.supplier[key] = el.value.trim();
         else if (key && grp === 'p') P.payment[key] = el.value.trim();
         else if (['numbering', 'lang', 'currency'].includes(el.name)) P[el.name] = el.value.trim() || P[el.name];
+        else if (el.name === 'autoNumber') P.autoNumber = el.checked;
         else if (el.name === 'dueDays') P.dueDays = Math.max(0, Math.min(365, parseInt(el.value, 10) || 14));
       }
       P.logo = files.logo; P.signature = files.signature;
@@ -854,6 +863,63 @@ function drawProfile() {
     toast(t('pf.saved'));
   });
   $('[data-signout2]').addEventListener('click', () => { store.signOut(); go('signin', { replace: true }); });
+}
+// ---------- settings: theme, language, currency and your data ----------
+const THEMES = [['ember', '#ff8552'], ['ocean', '#5b8cff'], ['lime', '#c3f05c'], ['violet', '#a78bfa'], ['rose', '#ff6f9c'], ['mono', '#e9e8e4']];
+function applyTheme(id) {
+  if (id && id !== 'ember') document.documentElement.dataset.theme = id;
+  else delete document.documentElement.dataset.theme;
+}
+let offRates = null;
+function drawSettings() {
+  const d = data();
+  const cur = showCur(d);
+  const th = d.settings.theme || 'ember';
+  view().innerHTML = `<div class="view">
+    <div class="view-head"><div><h1>${t('app.settings')}</h1><p>${t('set.lead')}</p></div></div>
+    <div class="set-grid">
+      <section class="card"><h2>${t('set.theme')}</h2><p class="sub">${t('set.themeSub')}</p>
+        <div class="themes" role="radiogroup" aria-label="${t('set.theme')}">${THEMES.map(([id, c]) => `<button class="theme" type="button" role="radio" aria-checked="${id === th}" data-theme-pick="${id}" style="--sw:${c}"><span class="theme-sw" aria-hidden="true"><i style="height:40%"></i><i style="height:75%"></i><i style="height:55%"></i><i style="height:100%"></i></span>${t('set.th.' + id)}</button>`).join('')}</div></section>
+      <section class="card"><h2>${t('set.prefs')}</h2>
+        <div class="set-row"><span>${t('lang.label')}</span><div class="lang" role="group" aria-label="${t('lang.label')}"><button type="button" data-lang-btn="en" aria-pressed="${lang === 'en'}">EN</button><button type="button" data-lang-btn="cs" aria-pressed="${lang === 'cs'}">CZ</button></div></div>
+        <label class="field"><span>${t('set.currency')}</span><select data-show-cur>${DISPLAY_CURRENCIES.map((c) => `<option ${c === cur ? 'selected' : ''}>${c}</option>`).join('')}</select><span class="help">${t('set.currencyHelp')}</span></label>
+        <div data-rates></div></section>
+      <section class="card"><h2>${t('pf.dataTitle')}</h2><p>${t('pf.dataBody')}</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn--light btn--sm" type="button" data-export>${icon('download')}<span>${t('pf.export')}</span></button>
+        <label class="btn btn--quiet btn--sm" style="cursor:pointer"><span>${t('pf.import')}</span><input type="file" accept="application/json,.json" data-import class="sr"></label></div>
+        <div class="danger-zone"><button class="btn btn--danger btn--sm" type="button" data-delacct style="justify-self:start">${icon('trash')}<span>${t('pf.deleteAccount')}</span></button></div></section>
+    </div></div>`;
+  const drawRates = () => {
+    const box = $('[data-rates]');
+    if (!box) return;
+    const info = ratesInfo();
+    const c = $('[data-show-cur]').value;
+    const others = DISPLAY_CURRENCIES.filter((x) => x !== c).slice(0, 4);
+    const loc = lang === 'cs' ? 'cs-CZ' : 'en-GB';
+    const fmt = new Intl.NumberFormat(loc, { maximumFractionDigits: 4, minimumFractionDigits: 2 });
+    const refresh = `<button class="btn btn--quiet btn--sm" type="button" data-rates-refresh>${t('set.refresh')}</button>`;
+    if (!info) { box.innerHTML = `<p class="rate-meta">${t('set.rateNone')}${refresh}</p>`; return; }
+    const at = new Intl.DateTimeFormat(loc, { hour: '2-digit', minute: '2-digit' }).format(info.at);
+    box.innerHTML = `<div class="rate-list">${others.map((o) => { const v = convert(1, o, c); return v == null ? '' : `<div><span>1 ${o}</span><span>${fmt.format(v)} ${c}</span></div>`; }).join('')}</div>
+      <p class="rate-meta">${esc(t('set.rateSrc', { src: info.source, date: info.date || '', at }))}${refresh}</p>`;
+  };
+  drawRates();
+  offRates?.();
+  offRates = onRates(() => { if (current === 'settings') drawRates(); });
+  refreshRates();
+  view().addEventListener('click', async (e) => {
+    const pick = e.target.closest('[data-theme-pick]');
+    if (pick) {
+      store.update((dd) => { dd.settings.theme = pick.dataset.themePick; });
+      applyTheme(pick.dataset.themePick);
+      $$('[data-theme-pick]').forEach((b) => b.setAttribute('aria-checked', String(b === pick)));
+      return;
+    }
+    const rb = e.target.closest('[data-rates-refresh]');
+    if (rb) { rb.disabled = true; await refreshRates(true); drawRates(); toast(ratesInfo() ? t('set.rateOk') : t('set.rateNone')); }
+  });
+  $('[data-show-cur]').addEventListener('change', (e) => { store.update((dd) => { dd.settings.displayCurrency = e.target.value; }); drawRates(); toast(t('set.saved')); });
+  bindLang(view());
   $('[data-export]').addEventListener('click', () => {
     const blob = new Blob([JSON.stringify(store.exportData(), null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
@@ -965,8 +1031,8 @@ function edMarkup(inv) {
       <div class="secs">
       ${sec('ed.secDoc', `
         <div class="grid2"><label class="field"><span>${t('ed.type')}</span><select data-k="type"><option value="invoice" ${inv.type === 'invoice' ? 'selected' : ''}>${t('ed.typeInvoice')}</option><option value="proforma" ${inv.type === 'proforma' ? 'selected' : ''}>${t('ed.typeProforma')}</option></select></label>
-        <label class="field"><span>${t('ed.number')}</span><input data-k="number" value="${esc(inv.number)}" autocomplete="off"></label></div>
-        <div class="quick"><button type="button" data-next-num></button></div>
+        <label class="field"><span>${t('ed.number')}</span><input data-k="number" value="${inv.autoNumber !== false ? '' : esc(inv.number)}" placeholder="${inv.autoNumber !== false ? esc(inv.number) : ''}" ${inv.autoNumber !== false ? 'disabled' : ''} maxlength="10" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label></div>
+        <label class="check"><input type="checkbox" data-auto-num ${inv.autoNumber !== false ? 'checked' : ''}><span>${t('ed.autoNum')}</span></label>
         <div class="grid3"><label class="field"><span>${t('ed.docLang')}</span><select data-k="lang"><option value="en" ${inv.lang === 'en' ? 'selected' : ''}>English</option><option value="cs" ${inv.lang === 'cs' ? 'selected' : ''}>Čeština</option></select></label>
         <label class="field"><span>${t('ed.currency')}</span><select data-k="currency">${CURRENCIES.map((c) => `<option ${inv.currency === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
         <label class="field"><span>${t('ed.accent')}</span><input type="color" data-k="accent" value="${esc(inv.accent)}"></label></div>`, true)}
@@ -1073,13 +1139,6 @@ function edBind() {
   root.addEventListener('click', (e) => {
     const sb = e.target.closest('[data-sec-btn]');
     if (sb) { const s = sb.closest('.sec'); const open = s.classList.toggle('is-closed') === false; sb.setAttribute('aria-expanded', String(open)); return; }
-    if (e.target.closest('[data-next-num]')) {
-      const n = nextNumber(d.profile.numbering, data().invoices.filter((x) => x.id !== ed.inv.id).map((x) => x.number));
-      edSet('number', n); $('[data-k="number"]').value = n;
-      if (!ed.inv.payment.vs) { edSet('payment.vs', n.replace(/\D/g, '').slice(0, 10)); $('[data-k="payment.vs"]').value = ed.inv.payment.vs; }
-      e.target.closest('.quick').hidden = true;
-      edChanged(); return;
-    }
     if (e.target.closest('[data-today]')) { edSetDate('dates.issued', today()); if (ed.inv.supplier.vat === 'payer') edSetDate('dates.taxable', today()); edChanged(); return; }
     const due = e.target.closest('[data-due]');
     if (due) { if (!ed.inv.dates.issued) edSetDate('dates.issued', today()); edSetDate('dates.due', addDays(ed.inv.dates.issued, +due.dataset.due)); edChanged(); return; }
@@ -1120,9 +1179,20 @@ function edBind() {
   edToggleVat();
   edToggleBank();
   edStatus();
-  const nn = $('[data-next-num]');
-  nn.textContent = `${t('ed.number')}: ${nextNumber(d.profile.numbering, d.invoices.filter((x) => x.id !== ed.inv.id).map((x) => x.number))}`;
-  nn.parentElement.hidden = !!ed.inv.number;
+  // invoice number: generated from the profile format, or typed by hand (digits, at most 10)
+  const numEl = $('[data-k="number"]');
+  const autoNum = () => nextNumber(d.profile.numbering, data().invoices.filter((x) => x.id !== ed.inv.id).map((x) => x.number));
+  const applyAuto = (on, typed) => {
+    ed.inv.autoNumber = on;
+    numEl.disabled = on;
+    if (on) { const n = autoNum(); edSet('number', n); numEl.value = ''; numEl.placeholder = n; }
+    else { numEl.placeholder = ''; numEl.value = typed ?? ''; edSet('number', numEl.value); numEl.focus(); }
+    if (on || !ed.inv.payment.vs) { edSet('payment.vs', (ed.inv.number || '').replace(/\D/g, '').slice(0, 10)); const vs = $('[data-k="payment.vs"]'); if (vs) vs.value = ed.inv.payment.vs; }
+    edChanged();
+  };
+  if (ed.inv.autoNumber !== false && !ed.inv.number) applyAuto(true);
+  $('[data-auto-num]').addEventListener('change', (e) => applyAuto(e.target.checked, e.target.checked ? undefined : ''));
+  numEl.addEventListener('input', () => { const v = numEl.value.replace(/\D/g, '').slice(0, 10); if (v !== numEl.value) { numEl.value = v; edSet('number', v); } });
 }
 function edSetDate(k, v) { edSet(k, v); const el = $(`[data-k="${k}"]`); if (el) el.value = v; }
 function edToggleVat() {

@@ -37,15 +37,20 @@ with sync_playwright() as p:
     # landing
     pg.goto(BASE); pg.wait_for_timeout(1200)
     check('landing has one h1', pg.locator('h1').count() == 1)
-    check('landing renders the five designs in the tour', pg.locator('.tv-sheets .inv-sheet').count() == 5)
-    check('landing shows nine feature tiles', pg.locator('.grid9 .g').count() == 9)
-    check('landing draws the 3D card', pg.locator('[data-card3d] .cc-face').count() == 1)
-    pg.click('[data-tab="3"]'); pg.wait_for_timeout(300)
-    check('landing tabs switch', pg.get_attribute('[data-tab="3"]', 'aria-selected') == 'true')
+    check('landing nav has three links and one call to action', pg.locator('.nav-links a').count() == 3 and pg.locator('.nav-end a.btn').count() == 1)
+    check('landing draws the dashboard mock', pg.locator('[data-dash] .dm-card').count() >= 7)
+    check('landing tour has three slides and a loop copy', pg.locator('[data-track] .slide').count() == 4)
+    check('landing lists five things', pg.locator('.list5-rows .l5').count() == 5)
+    check('landing phone has a screen', pg.locator('.ph-screen img').count() == 1)
+    check('closing card has no moving canvas', pg.locator('.end canvas').count() == 0)
+    check('footer has newsletter and back to top', pg.locator('[data-news]').count() == 1 and pg.locator('[data-top]').count() == 1)
+    pg.evaluate("document.querySelector('#tour').scrollIntoView()"); pg.wait_for_timeout(600)
+    pg.click('[data-tab="2"]'); pg.wait_for_timeout(300)
+    check('landing tabs switch', pg.get_attribute('[data-tab="2"]', 'aria-selected') == 'true')
     pg.mouse.wheel(0, -30000); pg.wait_for_timeout(1500)
-    pg.click('[data-lang-btn="cs"]'); pg.wait_for_timeout(300)
+    pg.click('[data-lang-btn="cs"]'); pg.wait_for_timeout(700)
     check('landing switches to Czech', pg.evaluate("document.documentElement.lang") == 'cs' and 'Fakturace' in pg.inner_text('h1'))
-    pg.click('[data-lang-btn="en"]'); pg.wait_for_timeout(200)
+    pg.click('[data-lang-btn="en"]'); pg.wait_for_timeout(700)
     # FAQ opens and closes
     pg.locator('[data-faq] summary').first.click(); pg.wait_for_timeout(700)
     check('faq opens', pg.locator('[data-faq] details').first.get_attribute('open') is not None)
@@ -90,7 +95,7 @@ with sync_playwright() as p:
     check('sidebar opens again', rect(pg, '.side')['w'] > 200)
 
     # navigation marks the current page
-    for key in ['library', 'invoices', 'clients', 'templates', 'profile', 'overview']:
+    for key in ['library', 'invoices', 'clients', 'templates', 'profile', 'settings', 'overview']:
         pg.click(f'.side-nav a[data-nav="{key}"]'); pg.wait_for_timeout(400)
         check(f'nav marks {key}', pg.get_attribute(f'.side-nav a[data-nav="{key}"]', 'aria-current') == 'page')
     check('top bar stays at the top after navigation', abs(rect(pg, '.topbar')['y']) < 0.5)
@@ -114,7 +119,8 @@ with sync_playwright() as p:
     for k in ['ed.secSupplier', 'ed.secClient', 'ed.secDates', 'ed.secItems', 'ed.secCheck']: open_sec(pg, k)
     pg.click('[data-fill-profile]'); pg.wait_for_timeout(300)
     check('fill from profile', pg.input_value('[data-k="supplier.name"]') == 'Test Studio')
-    pg.click('[data-next-num]'); pg.click('[data-due="14"]')
+    check('invoice number is generated automatically', pg.is_disabled('[data-k="number"]') and pg.get_attribute('[data-k="number"]', 'placeholder') != '')
+    pg.click('[data-due="14"]')
     pg.fill('[data-k="client.name"]', 'Fernhill Digital s.r.o.'); pg.fill('[data-k="client.street"]', 'Údolní 8'); pg.fill('[data-k="client.city"]', 'Brno')
     pg.fill('[data-item="0"] [data-f="desc"]', 'Website design'); pg.fill('[data-item="0"] [data-f="qty"]', '2'); pg.fill('[data-item="0"] [data-f="price"]', '1500')
     pg.click('[data-add-item]'); pg.wait_for_timeout(200)

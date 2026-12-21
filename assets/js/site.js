@@ -1,105 +1,211 @@
-// Landing page: language, header, menu, FAQ, the drawn visuals and GSAP motion.
+// Landing page: language, header, menu, FAQ, the dashboard showcase, the phone, the tour and GSAP motion.
 import { applyI18n, getLang, setLang, t } from './i18n.js';
 import { TEMPLATES, sampleInvoice, qrSvg } from './templates.js';
 import { spayd } from './invoice.js';
 import { $, $$, sheetFrame, smoothScroll, reduceMotion } from './ui.js';
 import { grainBackground } from './grain-bg.js';
+import { footer } from './footer.js';
 
 let lang = getLang();
 const G = window.gsap;
 const motion = !!G && !reduceMotion();
 if (motion) { document.documentElement.classList.add('js-motion'); G.registerPlugin(window.ScrollTrigger, window.SplitText); }
 
-const ICON_CHECK = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-const ICON_ALERT = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16.5v.5"/></svg>';
+const ic = (n, c = 'icon') => `<svg class="${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
+const cs = () => lang === 'cs';
 
 function drawVisuals() {
-  $$('[data-sheet]').forEach((el) => el.replaceChildren(sheetFrame(sampleInvoice(el.dataset.sheet, lang))));
   const designs = $('[data-art-designs]');
   designs?.replaceChildren(...['paper', 'studio', 'wave'].map((id) => sheetFrame(sampleInvoice(id, lang))));
   const check = $('[data-art-check]');
   if (check) {
-    const rows = lang === 'cs'
+    const rows = cs()
       ? [['IČO 12345679', 'platné', 1], ['Zápis v rejstříku', '§ 435', 1], ['DIČ odběratele', 'platné', 1], ['Datum splatnosti', 'doporučené', 0]]
       : [['IČO 12345679', 'valid', 1], ['Register entry', '§ 435', 1], ['Client VAT ID', 'valid', 1], ['Due date', 'recommended', 0]];
-    check.innerHTML = `<div class="ckcard"><div class="ckbar"><i></i></div>${rows.map(([a, b, ok]) => `<div class="ckrow ${ok ? '' : 'bad'}">${ok ? ICON_CHECK : ICON_ALERT}<span>${a}</span><small>${b}</small></div>`).join('')}</div>`;
+    check.innerHTML = `<div class="ckcard"><div class="ckbar"><i></i></div>${rows.map(([a, b, ok]) => `<div class="ckrow ${ok ? '' : 'bad'}">${ic(ok ? 'check' : 'alert')}<span>${a}</span><small>${b}</small></div>`).join('')}</div>`;
   }
   const qr = $('[data-art-qr]');
   if (qr) {
     const inv = sampleInvoice('studio', lang);
-    qr.innerHTML = `<div class="qrbox">${qrSvg(spayd(inv))}<span>${lang === 'cs' ? 'QR platba · 138 000 Kč' : 'QR Platba · CZK 138,000'}</span></div>
-      <div class="notif"><i>${ICON_CHECK}</i><div><b>${lang === 'cs' ? 'Zaplaceno' : 'Paid'}</b>${lang === 'cs' ? 'Faktura 2026047' : 'Invoice 2026047'}</div></div>`;
+    qr.innerHTML = `<div class="qrbox">${qrSvg(spayd(inv))}<span>${cs() ? 'QR platba · 138 000 Kč' : 'QR Platba · CZK 138,000'}</span></div>
+      <div class="notif"><i>${ic('check')}</i><div><b>${cs() ? 'Zaplaceno' : 'Paid'}</b>${cs() ? 'Faktura 2026047' : 'Invoice 2026047'}</div></div>`;
   }
+  drawDash();
+  drawSlides();
 }
 
-// ---- tabs: Design, Fill, Check, Track ----
-let tab = 0;
-function drawTab(i, animate = true) {
-  tab = i;
-  const list = $('.tab-list');
-  $$('[data-tab]').forEach((b, k) => { b.setAttribute('aria-selected', String(k === i)); b.tabIndex = k === i ? 0 : -1; });
-  let ind = $('.tab-ind', list);
-  if (!ind) { ind = document.createElement('span'); ind.className = 'tab-ind'; list.prepend(ind); }
-  const b = $(`[data-tab="${i}"]`);
-  ind.style.left = `${b.offsetLeft}px`;
-  ind.style.width = `${b.offsetWidth}px`;
-  $('[data-tab-text]').textContent = t(`l.t${i + 1}d`, {}, lang);
-  const view = $('[data-tab-view]');
-  const pane = document.createElement('div');
-  pane.className = 'tv-pane';
-  if (!animate) pane.style.animation = 'none';
-  if (i === 0) {
-    const row = document.createElement('div');
-    row.className = 'tv-sheets';
-    TEMPLATES.forEach((tp, k) => { const f = sheetFrame(sampleInvoice(tp.id, lang)); if (k === 2) f.classList.add('sel'); row.append(f); });
-    pane.append(row);
-  } else {
-    const img = document.createElement('img');
-    img.className = 'tv-shot';
-    img.width = 1680; img.height = 1050; img.alt = ''; img.decoding = 'async';
-    img.src = ['', 'assets/img/shot-editor.jpg', 'assets/img/shot-editor.jpg', 'assets/img/shot-dashboard.jpg'][i];
-    if (i === 2) img.style.objectPosition = 'left';
-    pane.append(img);
-  }
-  view.replaceChildren(pane);
+// ---- the dashboard: a still copy of the app built in HTML, so every part can be hovered ----
+const BARS = [[62, 48], [74, 70], [55, 40], [88, 80], [70, 52], [96, 64]];
+function drawDash() {
+  const host = $('[data-dash]');
+  if (!host) return;
+  const c = cs();
+  const months = c ? ['čvc', 'srp', 'zář', 'říj', 'lis', 'pro'] : ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const nav = [[null, c ? 'Práce' : 'Work'], ['overview', c ? 'Přehled' : 'Overview', 1], ['invoices', c ? 'Faktury' : 'Invoices'], ['clients', c ? 'Klienti' : 'Clients'], [null, 'Design'], ['editor', 'Editor'], ['library', c ? 'Šablony' : 'Templates'], ['bookmark', c ? 'Moje šablony' : 'My Templates'], [null, c ? 'Účet' : 'Account'], ['user', c ? 'Můj profil' : 'My profile'], ['settings', c ? 'Nastavení' : 'Settings']];
+  const kpi = (icn, k, v, f, extra = '', acc = false) => `<div class="dm-card dm-hov ${acc ? 'dm-acc' : ''}" data-tip="${k}"><div class="dm-k"><i>${ic(icn)}</i>${k}</div><div class="dm-v">${v}</div>${extra}<div class="dm-f">${f}</div></div>`;
+  const spark = (pts) => `<svg class="dm-spark" viewBox="0 0 100 26" preserveAspectRatio="none"><polyline fill="none" stroke="#ff8552" stroke-width="1.6" points="${pts}"/></svg>`;
+  const rows = [['2026051', 'Fernhill Digital', '98 000 Kč', c ? 'Zaplaceno' : 'Paid', '#9fe0b4', 'rgba(110,210,140,.12)'], ['2026052', 'Atelier Ostrov', '42 500 Kč', c ? 'Vystaveno' : 'Issued', '#ffc8ae', 'rgba(255,133,82,.14)'], ['2026053', 'Northbeam s.r.o.', '61 200 Kč', c ? 'Po splatnosti' : 'Overdue', '#ffb4a8', 'rgba(255,107,90,.14)']];
+  host.innerHTML = `<div class="dm">
+    <div class="dm-top"><span class="logo">${$('.nav .logo-mark').outerHTML.replace(/id="lm"/, 'id="lmd"').replace('url(#lm)', 'url(#lmd)')}<span>InvoiceIt</span></span>
+      <span class="dm-search">${ic('search')}${c ? 'Hledat faktury a klienty' : 'Search invoices and clients'}</span><span class="dm-new">${ic('plus')}${c ? 'Nová faktura' : 'New invoice'}</span></div>
+    <div class="dm-side">${nav.map(([i, l, on]) => (i ? `<a class="dm-hov ${on ? 'on' : ''}">${ic(i)}${l}</a>` : `<p>${l}</p>`)).join('')}
+      <a class="dm-hov dm-me"><span class="dm-av">DS</span>Daniel Svoboda</a></div>
+    <div class="dm-main">
+      <div class="dm-h"><h3>${c ? 'Přehled' : 'Overview'}</h3></div>
+      <div class="dm-row dm-kpis" data-part="kpi">
+        ${kpi('bank', c ? 'Neuhrazeno' : 'Outstanding', '103 700 Kč', c ? '2 faktury · 1 po splatnosti' : '2 invoices · 1 overdue', `<div class="dm-cells">${'<b class="on"></b>'.repeat(9)}${'<b></b>'.repeat(5)}</div>`, true)}
+        ${kpi('check', c ? 'Zaplaceno v prosinci' : 'Paid in December', '98 000 Kč', c ? '+18 % proti listopadu' : '+18% vs November', spark('0,22 18,18 34,20 52,12 70,14 86,6 100,4'))}
+        ${kpi('invoices', c ? 'Faktur letos' : 'Invoices this year', '53', c ? '4,4 měsíčně' : '4.4 a month', spark('0,20 16,16 34,18 50,10 68,12 84,8 100,6'))}
+        ${kpi('clock', c ? 'Průměrná úhrada' : 'Average payment', c ? '9 dní' : '9 days', c ? 'Splatnost 14 dní' : 'Due in 14 days', spark('0,6 18,10 34,8 52,14 70,12 86,16 100,18'))}
+      </div>
+      <div class="dm-row dm-mid">
+        <div class="dm-card dm-hov" data-part="chart"><h4>${c ? 'Vyfakturováno po měsících' : 'Invoiced by month'}<small>${c ? '6 měsíců' : '6 months'}</small></h4>
+          <div class="dm-bars">${BARS.map(([a, b], k) => `<b style="height:${a}%" data-tip="${months[k]} · ${(a * 1.4).toFixed(0)} 000 Kč"><i style="height:${Math.round((b / a) * 100)}%"></i></b>`).join('')}</div>
+          <div class="dm-axis">${months.map((m) => `<span>${m}</span>`).join('')}</div></div>
+        <div class="dm-card dm-hov" data-part="status"><h4>${c ? 'Podle stavu' : 'By status'}<small>${c ? 'letos' : 'this year'}</small></h4>
+          <div class="dm-seg"><b style="flex:38;background:#ff8552"></b><b style="flex:8;background:#ffc8ae"></b><b style="flex:3;background:#ff6b5a"></b><b style="flex:4;background:#4a4a50"></b></div>
+          ${[['#ff8552', c ? 'Zaplacené' : 'Paid', '38'], ['#ffc8ae', c ? 'Vystavené' : 'Issued', '8'], ['#ff6b5a', c ? 'Po splatnosti' : 'Overdue', '3'], ['#4a4a50', c ? 'Koncepty' : 'Drafts', '4']].map(([col, l, n]) => `<div class="dm-stat"><i style="background:${col}"></i>${l}<span>${n}</span></div>`).join('')}</div>
+      </div>
+      <div class="dm-row dm-bot">
+        <div class="dm-card dm-hov" data-part="table"><h4>${c ? 'Poslední faktury' : 'Recent invoices'}<small>${c ? 'Vše' : 'All'}</small></h4>
+          ${rows.map(([n, cl, a, st, col, bg]) => `<div class="dm-tr dm-hov"><span class="n">${n}</span><span>${cl}</span><span>${a}</span><span class="dm-pill" style="color:${col};background:${bg}">${st}</span></div>`).join('')}</div>
+        <div class="dm-card dm-hov" data-part="attention"><h4>${c ? 'Vyžaduje pozornost' : 'Needs attention'}</h4>
+          <div class="dm-alert"><b>Northbeam s.r.o.</b><span class="r">${c ? '6 dní po splatnosti' : '6 days late'}</span><small>61 200 Kč · 2026053</small></div>
+          <div class="dm-alert"><b>Atelier Ostrov</b><span class="r" style="background:rgba(255,133,82,.14);color:#ffc8ae">${c ? 'za 3 dny' : 'due in 3 days'}</span><small style="color:#a2a19d">42 500 Kč · 2026052</small></div></div>
+      </div>
+    </div></div>`;
+  fitDash();
+  drawCallouts();
 }
-function tabs() {
-  const list = $('.tab-list');
-  if (!list) return;
-  list.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) drawTab(+b.dataset.tab); });
+function fitDash() {
+  const f = $('[data-dash-frame]');
+  if (f) f.style.setProperty('--ds', f.clientWidth / 1280);
+}
+// callouts: x/y of the point on the dashboard (in %), and which side the bubble sits
+const CALLOUTS = [[10, 64, 'down', 'l.c1'], [34, 22, 'up', 'l.c2'], [55, 50, 'left', 'l.c3'], [84, 60, 'down', 'l.c4'], [84, 86, 'left', 'l.c5']];
+function drawCallouts() {
+  const host = $('[data-callouts]');
+  if (!host) return;
+  host.innerHTML = CALLOUTS.map(([x, y, dir, k]) => {
+    const tx = dir === 'left' ? 'calc(-100% - 22px)' : dir === 'right' ? '22px' : '-50%';
+    const ty = dir === 'up' ? 'calc(-100% - 22px)' : dir === 'down' ? '22px' : '-50%';
+    return `<i class="dot" style="left:calc(${x}% - 5px);top:calc(${y}% - 5px)"></i><div class="co" data-dir="${dir}" style="left:${x}%;top:${y}%;--tx:${tx};--ty:${ty}">${ic('arrow')}<div><b>${t(k + 't', {}, lang)}</b><span>${t(k + 'd', {}, lang)}</span></div></div>`;
+  }).join('');
+  const list = $('[data-show-list]');
+  if (list) list.innerHTML = CALLOUTS.map(([, , , k]) => `<li><b>${t(k + 't', {}, lang)}</b><span>${t(k + 'd', {}, lang)}</span></li>`).join('');
+  showCallouts(lastShown);
+}
+let lastShown = 0;
+function showCallouts(n) {
+  lastShown = n;
+  const cos = $$('.co'), dots = $$('.callouts .dot');
+  cos.forEach((c, i) => { c.classList.toggle('on', i < n); dots[i].style.opacity = i < n ? 1 : 0; });
+}
+function dashHover() {
+  const host = $('[data-dash]');
+  if (!host) return;
+  const tip = document.createElement('div');
+  tip.className = 'dm-tip';
+  $('[data-dash-frame]').append(tip);
+  host.addEventListener('pointerover', (e) => {
+    const el = e.target.closest('.dm-bars b');
+    if (!el) { tip.classList.remove('on'); return; }
+    const f = $('[data-dash-frame]').getBoundingClientRect(), r = el.getBoundingClientRect();
+    tip.textContent = el.dataset.tip;
+    tip.style.left = `${r.left - f.left + r.width / 2}px`;
+    tip.style.top = `${r.top - f.top}px`;
+    tip.classList.add('on');
+  });
+  host.addEventListener('pointerleave', () => tip.classList.remove('on'));
+}
+function showcase() {
+  const stage = $('[data-show-stage]');
+  if (!stage) return;
+  addEventListener('resize', fitDash);
+  if (!motion || matchMedia('(max-width: 900px)').matches) { stage.style.setProperty('--tilt', 0.35); showCallouts(0); return; }
+  const tl = G.timeline({ scrollTrigger: { trigger: '[data-show-pin]', start: 'top top', end: '+=170%', pin: true, scrub: 0.6,
+    onUpdate: (st) => showCallouts(Math.max(0, Math.min(5, Math.floor((st.progress - 0.42) / 0.1) + 1))) } });
+  tl.fromTo(stage, { '--tilt': 1, '--zoom': 0.9 }, { '--tilt': 0, '--zoom': 1, ease: 'power2.inOut', duration: 0.42 })
+    .to({}, { duration: 0.58 });
+}
+
+// ---- the phone: turns with the scroll and leans towards the pointer ----
+function phone() {
+  const stage = $('[data-phone-stage]'), ph = $('[data-phone]');
+  if (!stage) return;
+  $('.ph-layers', ph).innerHTML = Array.from({ length: 13 }, (_, i) => `<i style="transform:translateZ(${i - 6}px)"></i>`).join('');
+  if (!motion) { ph.style.setProperty('--ry', '-18deg'); return; }
+  let sr = -34, px = 0, py = 0, cx = 0, cy = 0, run = false;
+  const st = window.ScrollTrigger.create({ trigger: stage, start: 'top bottom', end: 'bottom top', onUpdate: (s) => { sr = -38 + s.progress * 58; kick(); } });
+  const loop = () => {
+    cx += (px - cx) * 0.1; cy += (py - cy) * 0.1;
+    ph.style.setProperty('--ry', `${(sr + cx * 14).toFixed(2)}deg`);
+    ph.style.setProperty('--rx', `${(6 - cy * 10).toFixed(2)}deg`);
+    if (Math.abs(px - cx) + Math.abs(py - cy) > 0.002) requestAnimationFrame(loop); else run = false;
+  };
+  const kick = () => { if (!run) { run = true; requestAnimationFrame(loop); } };
+  stage.addEventListener('pointermove', (e) => { const r = stage.getBoundingClientRect(); px = (e.clientX - r.left) / r.width - 0.5; py = (e.clientY - r.top) / r.height - 0.5; kick(); });
+  stage.addEventListener('pointerleave', () => { px = 0; py = 0; kick(); });
+  sr = -38 + st.progress * 58; kick();
+}
+
+// ---- tour: Design, Fill, Send move on their own, right to left; pause on hover ----
+let tab = 0, wrapping = false;
+function drawSlides() {
+  const track = $('[data-track]');
+  if (!track) return;
+  const sheets = `<div class="sl-sheets">${['paper', 'midsheet', 'wave'].map(() => '<span></span>').join('')}</div>`;
+  const send = `<div class="sl-send">
+    <div class="sl-mail"><div class="to">${cs() ? 'Komu' : 'To'}: <span>finance@fernhill.cz</span></div><b>${cs() ? 'Faktura 2026051 · Fernhill Digital' : 'Invoice 2026051 · Fernhill Digital'}</b><span class="line"></span><span class="line s"></span>
+      <div class="sl-pdf"><i>PDF</i><div>2026051.pdf<br><small style="color:#8f8f96">A4 · 182 kB</small></div></div><span class="sl-send-btn">${ic('send')}${cs() ? 'Odeslat' : 'Send'}</span></div>
+    <div class="sl-qr">${qrSvg(spayd(sampleInvoice('studio', lang)))}<span>${cs() ? 'QR platba' : 'QR Platba'}</span></div>
+    <div class="sl-paid"><i>${ic('check')}</i><div><b>${cs() ? 'Zaplaceno' : 'Paid'}</b>98 000 Kč · ${cs() ? 'za 6 dní' : 'in 6 days'}</div></div></div>`;
+  const fill = '<img class="sl-shot" src="assets/img/shot-editor.jpg" width="1680" height="1050" alt="" decoding="async" loading="lazy" draggable="false">';
+  const slides = [sheets, fill, send];
+  track.innerHTML = [...slides, slides[0]].map((h, i) => `<div class="slide" ${i === 3 ? 'aria-hidden="true"' : ''}>${h}</div>`).join('');
+  $$('.sl-sheets', track).forEach((row) => row.replaceChildren(...['paper', 'midsheet', 'wave'].map((id) => sheetFrame(sampleInvoice(id, lang)))));
+  goTab(tab, false);
+}
+function goTab(i, animate = true) {
+  const track = $('[data-track]');
+  const wrap = i === 0 && tab === 2 && animate;
+  tab = i;
+  $$('[data-tab]').forEach((b, k) => { b.setAttribute('aria-selected', String(k === i)); b.tabIndex = k === i ? 0 : -1; });
+  const text = $('[data-tab-text]');
+  text.textContent = t(`l.t${i + 1}d`, {}, lang);
+  track.style.transition = animate ? '' : 'none';
+  if (wrap) {
+    // slide on to the copy of the first slide, then jump back without anyone seeing
+    wrapping = true;
+    track.style.transform = 'translateX(-300%)';
+    track.addEventListener('transitionend', () => { track.style.transition = 'none'; track.style.transform = 'translateX(0)'; wrapping = false; }, { once: true });
+  } else {
+    track.style.transform = `translateX(${-i * 100}%)`;
+  }
+}
+function tour() {
+  const el = $('[data-tour]');
+  if (!el) return;
+  const list = $('.tab-list', el);
+  list.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) goTab(+b.dataset.tab); });
   list.addEventListener('keydown', (e) => {
     if (!['ArrowRight', 'ArrowLeft'].includes(e.key)) return;
-    const n = (tab + (e.key === 'ArrowRight' ? 1 : 3)) % 4;
-    drawTab(n); $(`[data-tab="${n}"]`).focus();
+    const n = (tab + (e.key === 'ArrowRight' ? 1 : 2)) % 3;
+    goTab(n); $(`[data-tab="${n}"]`).focus();
   });
-  addEventListener('resize', () => drawTab(tab, false));
-  drawTab(0, false);
+  // each tab's progress bar is the timer: when it fills, the next slide comes in
+  list.addEventListener('animationend', (e) => { if (e.animationName === 'prog' && !wrapping) goTab((tab + 1) % 3); });
+  const hold = new Set();
+  const sync = () => el.classList.toggle('paused', hold.size > 0);
+  el.addEventListener('pointerenter', () => { hold.add('hover'); sync(); });
+  el.addEventListener('pointerleave', () => { hold.delete('hover'); sync(); });
+  el.addEventListener('focusin', () => { hold.add('focus'); sync(); });
+  el.addEventListener('focusout', () => { hold.delete('focus'); sync(); });
+  if (reduceMotion()) { hold.add('motion'); sync(); }
+  new IntersectionObserver(([en]) => { en.isIntersecting ? hold.delete('view') : hold.add('view'); sync(); }, { threshold: 0.35 }).observe(el);
 }
 
-// ---- the 3D card: follows the pointer, and turns as the section scrolls by ----
-function card3d() {
-  const stage = $('[data-stage3d]'), card = $('[data-card3d]');
-  if (!stage || !card) return;
-  let px = 0, py = 0, scroll = 0;
-  const apply = () => {
-    card.style.setProperty('--rx', `${58 - py * 10 - scroll * 18}deg`);
-    card.style.setProperty('--rz', `${-18 + px * 8 + scroll * 30}deg`);
-    card.style.setProperty('--ry', `${px * 10}deg`);
-    card.style.setProperty('--tz', `${scroll * 30}px`);
-    card.style.setProperty('--sx', `${-30 + px * 30 + scroll * 60}%`);
-  };
-  if (reduceMotion()) { apply(); return; }
-  stage.addEventListener('pointermove', (e) => { const r = stage.getBoundingClientRect(); px = (e.clientX - r.left) / r.width - 0.5; py = (e.clientY - r.top) / r.height - 0.5; apply(); });
-  stage.addEventListener('pointerleave', () => { px = 0; py = 0; card.style.transition = 'transform .8s cubic-bezier(.16,1,.3,1)'; apply(); setTimeout(() => (card.style.transition = ''), 800); });
-  if (motion) {
-    window.ScrollTrigger.create({ trigger: stage, start: 'top bottom', end: 'bottom top', scrub: 0.6, onUpdate: (s) => { scroll = s.progress - 0.5; apply(); } });
-    G.from('.fan-s', { y: 80, opacity: 0, rotate: 0, stagger: 0.12, duration: 1.2, ease: 'expo.out', scrollTrigger: { trigger: stage, start: 'top 75%' } });
-    G.to(card, { y: -10, duration: 2.6, ease: 'sine.inOut', yoyo: true, repeat: -1 });
-  }
-  apply();
-}
-
-// ---- motion: headline words rise, sections rise into place, shots flatten as you scroll ----
+// ---- motion ----
 let split = null;
 function heroMotion(first) {
   if (!motion) return;
@@ -109,18 +215,17 @@ function heroMotion(first) {
   if (first) {
     G.from(split.words, { yPercent: 60, opacity: 0, filter: 'blur(8px)', duration: 1.1, ease: 'expo.out', stagger: 0.06, delay: 0.1 });
     G.from('[data-fade], .pill, .kicker', { y: 16, opacity: 0, duration: 1, ease: 'expo.out', stagger: 0.08, delay: 0.35 });
-    G.from('.shots-in', { y: 90, opacity: 0, duration: 1.6, ease: 'expo.out', delay: 0.45 });
+    G.from('[data-show-stage]', { y: 120, opacity: 0, duration: 1.6, ease: 'expo.out', delay: 0.45, clearProps: 'transform' });
   }
 }
 function scrollMotion() {
   if (!motion) { $$('[data-rise]').forEach((e) => (e.style.opacity = 1)); return; }
   G.set('[data-rise]', { opacity: 0, y: 28 });
   window.ScrollTrigger.batch('[data-rise]', { start: 'top 88%', once: true, onEnter: (els) => G.to(els, { opacity: 1, y: 0, duration: 0.9, ease: 'expo.out', stagger: 0.07, overwrite: true }) });
-  // the turned dashboard straightens part of the way as it scrolls into view
-  G.fromTo('.shots', { '--tilt': 1 }, { '--tilt': 0.35, ease: 'none', scrollTrigger: { trigger: '.shots', start: 'top 80%', end: 'center 35%', scrub: 0.5 } });
 }
 
-function setLanguage(l, first = false) {
+// language: the page fades out, the words change, and it fades back in (no jump)
+function applyLanguage(l, first) {
   lang = l;
   setLang(l);
   split?.revert();
@@ -128,26 +233,37 @@ function setLanguage(l, first = false) {
   document.title = t('meta.title', {}, l);
   $('meta[name="description"]')?.setAttribute('content', t('meta.desc', {}, l));
   drawVisuals();
-  if ($('.tab-list')) drawTab(tab, false);
   heroMotion(first);
 }
+function setLanguage(l) {
+  if (reduceMotion()) { applyLanguage(l); return; }
+  const root = document.documentElement;
+  root.classList.add('lang-swap');
+  setTimeout(() => {
+    const y = scrollY;
+    applyLanguage(l);
+    window.ScrollTrigger?.refresh();
+    if (Math.abs(scrollY - y) > 1) scrollTo(0, y);
+    requestAnimationFrame(() => root.classList.remove('lang-swap'));
+  }, 200);
+}
 
+// header: hides on the first pixel down, comes back on the first pixel up
 function header(lenis) {
   const nav = $('[data-nav]');
-  let lastY = 0, turnY = 0, dir = 0;
+  let lastY = scrollY;
   const onScroll = (y) => {
-    nav.classList.toggle('is-solid', y > 24);
-    const d = y > lastY ? 1 : y < lastY ? -1 : dir;
-    if (d !== dir) { turnY = lastY; dir = d; }
+    nav.classList.toggle('is-solid', y > 8);
     if (!$('[data-mnav]:not([hidden])')) {
-      if (dir === 1 && y - turnY > 120 && y > 400) nav.classList.add('is-hidden');
-      if (dir === -1 && turnY - y > 40) nav.classList.remove('is-hidden');
-      if (y < 80) nav.classList.remove('is-hidden');
+      if (y <= 8) nav.classList.remove('is-hidden');
+      else if (y > lastY + 0.5) nav.classList.add('is-hidden');
+      else if (y < lastY - 0.5) nav.classList.remove('is-hidden');
     }
     lastY = y;
   };
-  if (lenis) { lenis.on('scroll', ({ scroll }) => { onScroll(scroll); window.ScrollTrigger?.update(); }); }
+  if (lenis) lenis.on('scroll', ({ scroll }) => { onScroll(scroll); window.ScrollTrigger?.update(); });
   else addEventListener('scroll', () => onScroll(scrollY), { passive: true });
+  nav.addEventListener('focusin', () => nav.classList.remove('is-hidden'));
   onScroll(scrollY);
 }
 
@@ -201,15 +317,21 @@ function faq() {
   });
 }
 
+// nothing on the page starts a drag or a text selection by accident
+$$('a, img').forEach((el) => el.setAttribute('draggable', 'false'));
+document.addEventListener('dragstart', (e) => { if (e.target.closest?.('a, img, button')) e.preventDefault(); });
+
 const lenis = smoothScroll();
 if (lenis && motion) { G.ticker.lagSmoothing(0); }
 $$('[data-grain]').forEach((c) => grainBackground(c));
-$$('[data-grain2]').forEach((c) => grainBackground(c, 1));
-setLanguage(lang, true);
+applyLanguage(lang, true);
 header(lenis);
 mobileMenu(lenis);
 faq();
-tabs();
-card3d();
+tour();
+dashHover();
+showcase();
+phone();
 scrollMotion();
+footer(() => lang);
 $$('[data-lang-btn]').forEach((b) => b.addEventListener('click', () => b.dataset.langBtn !== lang && setLanguage(b.dataset.langBtn)));

@@ -91,22 +91,31 @@ export function promptDialog(label, value = '') {
   });
 }
 
-// Cards with .hov get a soft light that follows the pointer (set as --mx / --my on the card).
+// Cards with .hov get a soft light that drifts after the pointer (set as --mx / --my on the card).
+// The light eases towards the pointer, so it flows across the card instead of sticking to it.
 if (typeof document !== 'undefined') {
+  let card = null, tx = 0, ty = 0, x = 0, y = 0, raf = 0;
+  const step = () => {
+    x += (tx - x) * 0.12; y += (ty - y) * 0.12;
+    card.style.setProperty('--mx', `${x.toFixed(1)}px`); // proui-ignore SL-34: a light inside cards only, asked for by the owner (DB-36)
+    card.style.setProperty('--my', `${y.toFixed(1)}px`); // proui-ignore SL-34: same card light
+    raf = Math.abs(tx - x) + Math.abs(ty - y) > 0.5 ? requestAnimationFrame(step) : 0;
+  };
   document.addEventListener('pointermove', (e) => {
     const c = e.target.closest?.('.hov');
     if (!c) return;
     const r = c.getBoundingClientRect();
-    c.style.setProperty('--mx', `${e.clientX - r.left}px`); // proui-ignore SL-34: a light inside cards only, asked for by the owner (DB-36)
-    c.style.setProperty('--my', `${e.clientY - r.top}px`); // proui-ignore SL-34: same card light
+    tx = e.clientX - r.left; ty = e.clientY - r.top;
+    if (c !== card) { card = c; x = tx; y = ty; }
+    if (!raf) raf = requestAnimationFrame(step);
   }, { passive: true });
 }
 
 // ---- Custom select ----
 // The native <select> stays in the page (hidden) and keeps the value, so forms and listeners work as before.
 // A button shows the value; a listbox opens under it (or above, when there is no room) and stays inside the window.
-const chev = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10l5 5 5-5"/></svg>';
-const tick = '<svg class="icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const chev = '<svg class="icon" aria-hidden="true"><use href="#i-chev"/></svg>';
+const tick = '<svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>';
 let selOpen = null;
 let selSeq = 0;
 export function enhanceSelects(root = document) {
@@ -222,4 +231,41 @@ export function closeSel(now = false) {
   if (now) { pop.remove(); return; }
   pop.classList.add('out');
   setTimeout(() => pop.remove(), 130);
+}
+
+// Help lines under fields move into a small info icon beside the label (shown on hover, focus or tap).
+let tipN = 0;
+export function helpTips(root = document) {
+  root.querySelectorAll('.field > .help:not([data-tipped])').forEach((help) => {
+    const field = help.parentElement;
+    const label = field.firstElementChild;
+    if (!label || label === help) return;
+    help.dataset.tipped = '1';
+    const id = help.id || (help.id = `tip-${++tipN}`);
+    const tip = document.createElement('span');
+    tip.className = 'tip';
+    tip.innerHTML = `<button class="tip-btn" type="button" aria-label="Info" aria-describedby="${id}"><svg class="icon" aria-hidden="true"><use href="#i-info"/></svg></button>`;
+    help.classList.add('tip-pop');
+    help.setAttribute('role', 'tooltip');
+    tip.append(help);
+    const text = label.firstElementChild && label.firstElementChild.tagName === 'SPAN' ? label.firstElementChild : null;
+    if (text) text.after(tip); else label.append(tip);
+    const btn = tip.firstElementChild;
+    // the bubble is fixed to the window so a card's rounded clipping never cuts it off
+    const place = () => {
+      const r = btn.getBoundingClientRect(), w = help.offsetWidth, h = help.offsetHeight;
+      const left = Math.min(innerWidth - w - 8, Math.max(8, r.left + r.width / 2 - w / 2));
+      const top = r.top - h - 8 < 8 ? r.bottom + 8 : r.top - h - 8;
+      help.style.left = `${left}px`; help.style.top = `${top}px`;
+    };
+    // shown from <body>, so no transformed card around it can move or clip it
+    const show = () => { document.body.append(help); place(); requestAnimationFrame(() => help.classList.add('on')); tip.classList.add('on'); };
+    const hide = () => { help.classList.remove('on'); tip.classList.remove('on'); setTimeout(() => { if (!tip.classList.contains('on') && tip.isConnected) tip.append(help); else if (!tip.isConnected) help.remove(); }, 260); };
+    btn.addEventListener('pointerenter', show);
+    btn.addEventListener('pointerleave', () => { if (document.activeElement !== btn) hide(); });
+    btn.addEventListener('focus', show);
+    btn.addEventListener('blur', hide);
+    btn.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); tip.classList.contains('on') ? hide() : show(); });
+    addEventListener('scroll', hide, { passive: true, capture: true });
+  });
 }
