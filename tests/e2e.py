@@ -119,7 +119,7 @@ with sync_playwright() as p:
     for k in ['ed.secSupplier', 'ed.secClient', 'ed.secDates', 'ed.secItems', 'ed.secCheck']: open_sec(pg, k)
     pg.click('[data-fill-profile]'); pg.wait_for_timeout(300)
     check('fill from profile', pg.input_value('[data-k="supplier.name"]') == 'Test Studio')
-    check('invoice number is generated automatically', pg.is_disabled('[data-k="number"]') and pg.get_attribute('[data-k="number"]', 'placeholder') != '')
+    check('invoice number is generated automatically (field hidden)', pg.locator('[data-num-field]').is_hidden() and pg.is_checked('[data-auto-num]'))
     pg.click('[data-due="14"]')
     pg.fill('[data-k="client.name"]', 'Fernhill Digital s.r.o.'); pg.fill('[data-k="client.street"]', 'Údolní 8'); pg.fill('[data-k="client.city"]', 'Brno')
     pg.fill('[data-item="0"] [data-f="desc"]', 'Website design'); pg.fill('[data-item="0"] [data-f="qty"]', '2'); pg.fill('[data-item="0"] [data-f="price"]', '1500')

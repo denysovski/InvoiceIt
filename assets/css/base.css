@@ -17,7 +17,7 @@
   --ink: #141415; --ink-2: #3a3a3d;
   --on-dark: #f4f3f1; --mute-dark: #a2a19d; --line-dark: rgba(244, 243, 241, .12);
   --mute-light: #66655f; --line-light: rgba(20, 20, 21, .12);
-  --orange: #ff8552; --orange-2: #ff9f78; --orange-3: #ffb999; --orange-ink: #141415; --danger: #ff6b5a; --ok: #6fdc9a;
+  --orange: #e8612a; --orange-2: #f2763f; --orange-3: #ffa880; --orange-ink: #140804; --danger: #ff6b5a; --ok: #6fdc9a;
   --r-s: 10px; --r-m: 14px; --r-l: 22px; --r-pill: 999px;
   --ease: cubic-bezier(.16, 1, .3, 1); --ease-in: cubic-bezier(.7, 0, .84, 0); --sheet: cubic-bezier(.32, .72, 0, 1);
   --fd: "Inter Tight", "Host Grotesk", system-ui, sans-serif; --ft: "Host Grotesk", system-ui, sans-serif; --fm: "Geist Mono", ui-monospace, monospace;

@@ -41,7 +41,10 @@ document.addEventListener('click', (e) => {
   if (!a || e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
   e.preventDefault();
   const href = a.getAttribute('href');
-  go(href === './' ? '' : href);
+  const target = href === './' ? '' : href;
+  // already on that page: stay put, no re-render and no fade
+  if (location.href.slice(base().length).split('#')[0].replace(/\/+$/, '') === target.replace(/^\.?\/?/, '')) return;
+  go(target);
 });
 addEventListener('popstate', () => render());
 
@@ -480,7 +483,7 @@ function spark(vals) {
   }).join(' ');
   const last = pts[pts.length - 1];
   return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--orange)" stop-opacity=".35"/><stop offset="1" style="stop-color:var(--orange)" stop-opacity="0"/></linearGradient></defs>
-    <path d="${line} L${w},${h} L0,${h} Z" fill="url(#${id})"/><path d="${line}" fill="none" style="stroke:var(--orange)" stroke-width="2" vector-effect="non-scaling-stroke"/><circle cx="${last[0]}" cy="${last[1]}" r="3.5" fill="#ffb592"/></svg>`;
+    <path d="${line} L${w},${h} L0,${h} Z" fill="url(#${id})"/><path d="${line}" fill="none" style="stroke:var(--orange)" stroke-width="2" vector-effect="non-scaling-stroke"/><circle cx="${last[0]}" cy="${last[1]}" r="3.5" style="fill:var(--orange-3)"/></svg>`;
 }
 function statusCard(d, cur) {
   const groups = ['paid', 'issued', 'overdue', 'draft'].map((k) => {
@@ -873,7 +876,6 @@ function drawProfile() {
       </section>
       <section class="card"><h2>${t('pf.defaults')}</h2>
         <label class="check"><input type="checkbox" name="autoNumber" ${p.autoNumber !== false ? 'checked' : ''}><span>${t('ed.autoNum')}</span></label>
-        <label class="field" data-num-fmt ${p.autoNumber !== false ? '' : 'hidden'}><span>${t('pf.numbering')}</span><input name="numbering" value="${esc(p.numbering)}"><span class="help" data-next></span></label>
         <div class="grid3">${f('dueDays', 'pf.dueDays', p.dueDays, 'number', 'min="0" max="365"')}
           <label class="field"><span>${t('pf.docLang')}</span><select name="lang"><option value="en" ${p.lang === 'en' ? 'selected' : ''}>English</option><option value="cs" ${p.lang === 'cs' ? 'selected' : ''}>Čeština</option></select></label>
           <label class="field"><span>${t('ed.currency')}</span><select name="currency">${CURRENCIES.map((c) => `<option ${p.currency === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label></div>
@@ -886,11 +888,6 @@ function drawProfile() {
       <section class="card"><h2>${t('pf.account')}</h2><p><b style="color:var(--on-dark);font-weight:500">${esc(u.name)}</b><br>${esc(u.email)}</p><button class="btn btn--quiet btn--sm" type="button" data-signout2 style="justify-self:start">${icon('logout')}<span>${t('app.signout')}</span></button></section>
     </aside></div></div>`;
   const form = $('[data-pf]');
-  const nextEl = $('[data-next]');
-  const showNext = () => { nextEl.textContent = t('pf.numberingHelp', { next: nextNumber(form.numbering.value || '{YYYY}NNN', data().invoices.map((x) => x.number)) }); };
-  showNext();
-  form.numbering.addEventListener('input', showNext);
-  form.autoNumber.addEventListener('change', () => { $('[data-num-fmt]').hidden = !form.autoNumber.checked; });
   const files = { logo: p.logo, signature: p.signature };
   bindFiles(form, files, () => {});
   form.addEventListener('submit', (e) => {
@@ -914,7 +911,7 @@ function drawProfile() {
   $('[data-signout2]').addEventListener('click', () => { store.signOut(); go('signin', { replace: true }); });
 }
 // ---------- settings: theme, language, currency and your data ----------
-const THEMES = [['ember', '#ff8552'], ['ocean', '#5b8cff'], ['lime', '#c3f05c'], ['violet', '#a78bfa'], ['rose', '#ff6f9c'], ['mono', '#e9e8e4']];
+const THEMES = [['ember', '#e8612a'], ['ocean', '#5b8cff'], ['lime', '#c3f05c'], ['violet', '#a78bfa'], ['rose', '#ff6f9c'], ['mono', '#e9e8e4']];
 function applyTheme(id) {
   if (id && id !== 'ember') document.documentElement.dataset.theme = id;
   else delete document.documentElement.dataset.theme;
@@ -1080,7 +1077,7 @@ function edMarkup(inv) {
       <div class="secs">
       ${sec('ed.secDoc', `
         <div class="grid2"><label class="field"><span>${t('ed.type')}</span><select data-k="type"><option value="invoice" ${inv.type === 'invoice' ? 'selected' : ''}>${t('ed.typeInvoice')}</option><option value="proforma" ${inv.type === 'proforma' ? 'selected' : ''}>${t('ed.typeProforma')}</option></select></label>
-        <label class="field"><span>${t('ed.number')}</span><input data-k="number" value="${inv.autoNumber !== false ? '' : esc(inv.number)}" placeholder="${inv.autoNumber !== false ? esc(inv.number) : ''}" ${inv.autoNumber !== false ? 'disabled' : ''} maxlength="10" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label></div>
+        <label class="field" data-num-field ${inv.autoNumber !== false ? 'hidden' : ''}><span>${t('ed.number')}</span><input data-k="number" value="${inv.autoNumber !== false ? '' : esc(inv.number)}" maxlength="10" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label></div>
         <label class="check"><input type="checkbox" data-auto-num ${inv.autoNumber !== false ? 'checked' : ''}><span>${t('ed.autoNum')}</span></label>
         <div class="grid3"><label class="field"><span>${t('ed.docLang')}</span><select data-k="lang"><option value="en" ${inv.lang === 'en' ? 'selected' : ''}>English</option><option value="cs" ${inv.lang === 'cs' ? 'selected' : ''}>Čeština</option></select></label>
         <label class="field"><span>${t('ed.currency')}</span><select data-k="currency">${CURRENCIES.map((c) => `<option ${inv.currency === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
@@ -1233,9 +1230,9 @@ function edBind() {
   const autoNum = () => nextNumber(d.profile.numbering, data().invoices.filter((x) => x.id !== ed.inv.id).map((x) => x.number));
   const applyAuto = (on, typed) => {
     ed.inv.autoNumber = on;
-    numEl.disabled = on;
-    if (on) { const n = autoNum(); edSet('number', n); numEl.value = ''; numEl.placeholder = n; }
-    else { numEl.placeholder = ''; numEl.value = typed ?? ''; edSet('number', numEl.value); numEl.focus(); }
+    $('[data-num-field]').hidden = on;
+    if (on) { const n = autoNum(); edSet('number', n); numEl.value = ''; }
+    else { numEl.value = typed ?? ''; edSet('number', numEl.value); numEl.focus(); }
     if (on || !ed.inv.payment.vs) { edSet('payment.vs', (ed.inv.number || '').replace(/\D/g, '').slice(0, 10)); const vs = $('[data-k="payment.vs"]'); if (vs) vs.value = ed.inv.payment.vs; }
     edChanged();
   };

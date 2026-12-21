@@ -42,8 +42,8 @@ function drawDash() {
   const months = c ? ['čvc', 'srp', 'zář', 'říj', 'lis', 'pro'] : ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const nav = [[null, c ? 'Práce' : 'Work'], ['overview', c ? 'Přehled' : 'Overview', 1], ['invoices', c ? 'Faktury' : 'Invoices'], ['clients', c ? 'Klienti' : 'Clients'], [null, 'Design'], ['editor', 'Editor'], ['library', c ? 'Šablony' : 'Templates'], ['bookmark', c ? 'Moje šablony' : 'My Templates'], [null, c ? 'Účet' : 'Account'], ['user', c ? 'Můj profil' : 'My profile'], ['settings', c ? 'Nastavení' : 'Settings']];
   const kpi = (icn, k, v, f, extra = '', acc = false) => `<div class="dm-card dm-hov ${acc ? 'dm-acc' : ''}" data-tip="${k}"><div class="dm-k"><i>${ic(icn)}</i>${k}</div><div class="dm-v">${v}</div>${extra}<div class="dm-f">${f}</div></div>`;
-  const spark = (pts) => `<svg class="dm-spark" viewBox="0 0 100 26" preserveAspectRatio="none"><polyline fill="none" stroke="#ff8552" stroke-width="1.6" points="${pts}"/></svg>`;
-  const rows = [['2026051', 'Fernhill Digital', '98 000 Kč', c ? 'Zaplaceno' : 'Paid', '#9fe0b4', 'rgba(110,210,140,.12)'], ['2026052', 'Atelier Ostrov', '42 500 Kč', c ? 'Vystaveno' : 'Issued', '#ffc8ae', 'rgba(255,133,82,.14)'], ['2026053', 'Northbeam s.r.o.', '61 200 Kč', c ? 'Po splatnosti' : 'Overdue', '#ffb4a8', 'rgba(255,107,90,.14)']];
+  const spark = (pts) => `<svg class="dm-spark" viewBox="0 0 100 26" preserveAspectRatio="none"><polyline fill="none" stroke="#e8612a" stroke-width="1.6" points="${pts}"/></svg>`;
+  const rows = [['2026051', 'Fernhill Digital', '98 000 Kč', c ? 'Zaplaceno' : 'Paid', '#9fe0b4', 'rgba(110,210,140,.12)'], ['2026052', 'Atelier Ostrov', '42 500 Kč', c ? 'Vystaveno' : 'Issued', '#ffc8ae', 'rgba(232,97,42,.14)'], ['2026053', 'Northbeam s.r.o.', '61 200 Kč', c ? 'Po splatnosti' : 'Overdue', '#ffb4a8', 'rgba(255,107,90,.14)']];
   host.innerHTML = `<div class="dm">
     <div class="dm-top"><span class="logo">${$('.nav .logo-mark').outerHTML.replace(/id="lm"/, 'id="lmd"').replace('url(#lm)', 'url(#lmd)')}<span>InvoiceIt</span></span>
       <span class="dm-search">${ic('search')}${c ? 'Hledat faktury a klienty' : 'Search invoices and clients'}</span><span class="dm-new">${ic('plus')}${c ? 'Nová faktura' : 'New invoice'}</span></div>
@@ -62,15 +62,15 @@ function drawDash() {
           <div class="dm-bars">${BARS.map(([a, b], k) => `<b style="height:${a}%" data-tip="${months[k]} · ${(a * 1.4).toFixed(0)} 000 Kč"><i style="height:${Math.round((b / a) * 100)}%"></i></b>`).join('')}</div>
           <div class="dm-axis">${months.map((m) => `<span>${m}</span>`).join('')}</div></div>
         <div class="dm-card dm-hov" data-part="status"><h4>${c ? 'Podle stavu' : 'By status'}<small>${c ? 'letos' : 'this year'}</small></h4>
-          <div class="dm-seg"><b style="flex:38;background:#ff8552"></b><b style="flex:8;background:#ffc8ae"></b><b style="flex:3;background:#ff6b5a"></b><b style="flex:4;background:#4a4a50"></b></div>
-          ${[['#ff8552', c ? 'Zaplacené' : 'Paid', '38'], ['#ffc8ae', c ? 'Vystavené' : 'Issued', '8'], ['#ff6b5a', c ? 'Po splatnosti' : 'Overdue', '3'], ['#4a4a50', c ? 'Koncepty' : 'Drafts', '4']].map(([col, l, n]) => `<div class="dm-stat"><i style="background:${col}"></i>${l}<span>${n}</span></div>`).join('')}</div>
+          <div class="dm-seg"><b style="flex:38;background:#e8612a"></b><b style="flex:8;background:#ffc8ae"></b><b style="flex:3;background:#ff6b5a"></b><b style="flex:4;background:#4a4a50"></b></div>
+          ${[['#e8612a', c ? 'Zaplacené' : 'Paid', '38'], ['#ffc8ae', c ? 'Vystavené' : 'Issued', '8'], ['#ff6b5a', c ? 'Po splatnosti' : 'Overdue', '3'], ['#4a4a50', c ? 'Koncepty' : 'Drafts', '4']].map(([col, l, n]) => `<div class="dm-stat"><i style="background:${col}"></i>${l}<span>${n}</span></div>`).join('')}</div>
       </div>
       <div class="dm-row dm-bot">
         <div class="dm-card dm-hov" data-part="table"><h4>${c ? 'Poslední faktury' : 'Recent invoices'}<small>${c ? 'Vše' : 'All'}</small></h4>
           ${rows.map(([n, cl, a, st, col, bg]) => `<div class="dm-tr dm-hov"><span class="n">${n}</span><span>${cl}</span><span>${a}</span><span class="dm-pill" style="color:${col};background:${bg}">${st}</span></div>`).join('')}</div>
         <div class="dm-card dm-hov" data-part="attention"><h4>${c ? 'Vyžaduje pozornost' : 'Needs attention'}</h4>
           <div class="dm-alert"><b>Northbeam s.r.o.</b><span class="r">${c ? '6 dní po splatnosti' : '6 days late'}</span><small>61 200 Kč · 2026053</small></div>
-          <div class="dm-alert"><b>Atelier Ostrov</b><span class="r" style="background:rgba(255,133,82,.14);color:#ffc8ae">${c ? 'za 3 dny' : 'due in 3 days'}</span><small style="color:#a2a19d">42 500 Kč · 2026052</small></div></div>
+          <div class="dm-alert"><b>Atelier Ostrov</b><span class="r" style="background:rgba(232,97,42,.14);color:#ffc8ae">${c ? 'za 3 dny' : 'due in 3 days'}</span><small style="color:#a2a19d">42 500 Kč · 2026052</small></div></div>
       </div>
     </div></div>`;
   fitDash();

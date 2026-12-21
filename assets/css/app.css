@@ -125,7 +125,7 @@
   transition: box-shadow var(--mid) var(--ease), background-color var(--mid) var(--ease); }
 .card::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: 0; transition: opacity .6s var(--ease); --a: .1;
   background:
-    radial-gradient(ellipse 340px 220px at calc(var(--mx, 50%) - 60px) calc(var(--my, 0%) - 30px), rgba(255, 133, 82, var(--a)), transparent 70%),
+    radial-gradient(ellipse 340px 220px at calc(var(--mx, 50%) - 60px) calc(var(--my, 0%) - 30px), rgba(var(--acc-rgb), var(--a)), transparent 70%),
     radial-gradient(ellipse 260px 300px at calc(var(--mx, 50%) + 90px) calc(var(--my, 0%) + 50px), rgba(255, 110, 60, calc(var(--a) * .7)), transparent 70%),
     radial-gradient(ellipse 220px 160px at calc(var(--mx, 50%) + 10px) calc(var(--my, 0%) + 110px), rgba(255, 185, 153, calc(var(--a) * .45)), transparent 70%);
   filter: blur(18px); }
@@ -550,7 +550,7 @@
 
 /* help text sits behind a small info icon next to the label */
 .tip { position: relative; display: inline-flex; vertical-align: middle; margin-left: 6px; }
-.tip-btn { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #8b8a85; cursor: help; transition: color .25s var(--ease), background-color .25s var(--ease); }
+.tip-btn { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: #8b8a85; cursor: pointer; transition: color .25s var(--ease), background-color .25s var(--ease); }
 .tip-btn .icon { width: 16px; height: 16px; }
 .tip-btn:hover, .tip-btn:focus-visible, .tip.on .tip-btn { color: var(--orange-2); background: rgba(var(--acc-rgb), .12); }
 .tip-pop { position: fixed; left: 0; top: 0; z-index: 80; width: max-content; max-width: 260px; padding: 9px 12px; border-radius: 12px; background: rgba(22,22,25,.96); box-shadow: 0 0 0 1px var(--edge-2), 0 18px 36px -12px rgba(0,0,0,.8);
@@ -560,7 +560,7 @@
 .sel-btn[aria-expanded="true"], .sel-btn:focus-visible { border-color: var(--orange); box-shadow: 0 0 0 4px rgba(var(--acc-rgb), .14); outline: none; } /* proui-ignore AX-06: orange border and ring replace the outline */
 
 /* dashboard themes: the accent changes, the coal stays */
-:root { --acc-rgb: 255, 133, 82; }
+:root { --acc-rgb: 232, 97, 42; }
 [data-theme="ocean"] { --orange: #5b8cff; --orange-2: #7fa5ff; --orange-3: #a9c2ff; --orange-ink: #0b1020; --acc-rgb: 91, 140, 255; }
 [data-theme="lime"] { --orange: #c3f05c; --orange-2: #d2f582; --orange-3: #e2f9ab; --orange-ink: #12160a; --acc-rgb: 195, 240, 92; }
 [data-theme="violet"] { --orange: #a78bfa; --orange-2: #bba5fb; --orange-3: #d0c1fc; --orange-ink: #120c22; --acc-rgb: 167, 139, 250; }
