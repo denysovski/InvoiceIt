@@ -71,6 +71,7 @@ button { cursor: pointer; }
 .lang { display: inline-flex; padding: 3px; border-radius: var(--r-pill); background: color-mix(in srgb, currentColor 8%, transparent); }
 .lang button { min-width: 36px; height: 30px; padding: 0 10px; border: 0; border-radius: var(--r-pill); background: transparent; color: inherit; font-size: 13px; opacity: .7; transition: background-color .4s var(--ease), color .4s var(--ease), opacity .4s var(--ease); }
 .lang button:hover { opacity: 1; transition-duration: .2s; }
+.lang button[aria-pressed="false"]:hover { background: color-mix(in srgb, currentColor 10%, transparent); }
 .lang button[aria-pressed="true"] { background: var(--paper); color: var(--ink); opacity: 1; }
 
 /* A scaled invoice: the frame keeps A4 proportions and the sheet inside is scaled by JS to fit. */
