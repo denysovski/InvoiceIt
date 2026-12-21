@@ -25,6 +25,5 @@ export function footer(getLang) {
     e.preventDefault();
     const l = getLenis();
     if (l) l.scrollTo(0, { duration: 1.2 }); else scrollTo({ top: 0, behavior: 'smooth' });
-    document.querySelector('.skip')?.focus({ preventScroll: true });
   }));
 }

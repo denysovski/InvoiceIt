@@ -81,25 +81,48 @@ function fitDash() {
   const f = $('[data-dash-frame]');
   if (f) f.style.setProperty('--ds', f.clientWidth / 1280);
 }
-// callouts: x/y of the point on the dashboard (in %), and which side the bubble sits
-const CALLOUTS = [[10, 64, 'down', 'l.c1'], [34, 22, 'up', 'l.c2'], [55, 50, 'left', 'l.c3'], [84, 60, 'down', 'l.c4'], [84, 86, 'left', 'l.c5']];
+// callouts: glass cards in the space beside the flattened dashboard, each tied to its part by a thin line.
+// [x %, y % of the point on the dashboard, side of the card, y % of the card centre, i18n key]
+const CALLOUTS = [[21, 25, 'l', 16, 'l.c2'], [8, 46, 'l', 48, 'l.c1'], [30, 62, 'l', 80, 'l.c3'], [86, 42, 'r', 28, 'l.c4'], [90, 86, 'r', 70, 'l.c5']];
+const CARD_W = 200, GAP = 26;
 function drawCallouts() {
   const host = $('[data-callouts]');
   if (!host) return;
-  host.innerHTML = CALLOUTS.map(([x, y, dir, k]) => {
-    const tx = dir === 'left' ? 'calc(-100% - 22px)' : dir === 'right' ? '22px' : '-50%';
-    const ty = dir === 'up' ? 'calc(-100% - 22px)' : dir === 'down' ? '22px' : '-50%';
-    return `<i class="dot" style="left:calc(${x}% - 5px);top:calc(${y}% - 5px)"></i><div class="co" data-dir="${dir}" style="left:${x}%;top:${y}%;--tx:${tx};--ty:${ty}">${ic('arrow')}<div><b>${t(k + 't', {}, lang)}</b><span>${t(k + 'd', {}, lang)}</span></div></div>`;
-  }).join('');
+  host.querySelectorAll('.co').forEach((c) => c.remove());
+  CALLOUTS.forEach(([, , , , k]) => host.insertAdjacentHTML('beforeend', `<div class="co"><b>${t(k + 't', {}, lang)}</b><span>${t(k + 'd', {}, lang)}</span></div>`));
   const list = $('[data-show-list]');
-  if (list) list.innerHTML = CALLOUTS.map(([, , , k]) => `<li><b>${t(k + 't', {}, lang)}</b><span>${t(k + 'd', {}, lang)}</span></li>`).join('');
-  showCallouts(lastShown);
+  if (list) list.innerHTML = CALLOUTS.map(([, , , , k]) => `<li><b>${t(k + 't', {}, lang)}</b><span>${t(k + 'd', {}, lang)}</span></li>`).join('');
+  if (calloutsOn) layoutCallouts();
 }
-let lastShown = 0;
-function showCallouts(n) {
-  lastShown = n;
-  const cos = $$('.co'), dots = $$('.callouts .dot');
-  cos.forEach((c, i) => { c.classList.toggle('on', i < n); dots[i].style.opacity = i < n ? 1 : 0; });
+// positions are measured from the flat dashboard, so this runs once it has straightened
+function layoutCallouts() {
+  const host = $('[data-callouts]'), stage = $('[data-show-stage]'), frame = $('[data-dash-frame]');
+  if (!host || !frame) return;
+  const s = stage.getBoundingClientRect(), f = frame.getBoundingClientRect();
+  const fx = f.left - s.left, fy = f.top - s.top;
+  const cards = $$('.co', host);
+  let paths = '';
+  CALLOUTS.forEach(([x, y, side, cy], i) => {
+    const c = cards[i];
+    const h = c.offsetHeight;
+    const left = side === 'l' ? fx - GAP - CARD_W : fx + f.width + GAP;
+    const top = fy + (f.height * cy) / 100 - h / 2;
+    c.style.left = `${left}px`; c.style.top = `${top}px`; c.style.width = `${CARD_W}px`;
+    const px = fx + (f.width * x) / 100, py = fy + (f.height * y) / 100;
+    const sx = side === 'l' ? left + CARD_W : left, sy = top + h / 2;
+    const mx = (sx + px) / 2;
+    const d = `M${sx.toFixed(1)},${sy.toFixed(1)} C${mx.toFixed(1)},${sy.toFixed(1)} ${mx.toFixed(1)},${py.toFixed(1)} ${px.toFixed(1)},${py.toFixed(1)}`;
+    const len = Math.hypot(px - sx, py - sy) * 1.25;
+    paths += `<path d="${d}" style="--len:${len.toFixed(0)}"/><circle class="end" cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="3"/><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.5"/>`;
+  });
+  $('[data-co-lines]').innerHTML = paths;
+}
+let calloutsOn = false;
+function showCallouts(on) {
+  if (on === calloutsOn) return;
+  calloutsOn = on;
+  if (on) layoutCallouts();
+  $('[data-callouts]')?.classList.toggle('on', on);
 }
 function dashHover() {
   const host = $('[data-dash]');
@@ -122,18 +145,20 @@ function showcase() {
   const stage = $('[data-show-stage]');
   if (!stage) return;
   addEventListener('resize', fitDash);
-  if (!motion || matchMedia('(max-width: 900px)').matches) { stage.style.setProperty('--tilt', 0.35); showCallouts(0); return; }
-  const tl = G.timeline({ scrollTrigger: { trigger: '[data-show-pin]', start: 'top top', end: '+=170%', pin: true, scrub: 0.6,
-    onUpdate: (st) => showCallouts(Math.max(0, Math.min(5, Math.floor((st.progress - 0.42) / 0.1) + 1))) } });
-  tl.fromTo(stage, { '--tilt': 1, '--zoom': 0.9 }, { '--tilt': 0, '--zoom': 1, ease: 'power2.inOut', duration: 0.42 })
-    .to({}, { duration: 0.58 });
+  addEventListener('resize', () => { if (calloutsOn) layoutCallouts(); });
+  if (!motion || matchMedia('(max-width: 900px)').matches) { stage.style.setProperty('--tilt', matchMedia('(max-width: 900px)').matches ? 0.35 : 0); if (!matchMedia('(max-width: 900px)').matches) { stage.style.setProperty('--zoom', 0.76); requestAnimationFrame(() => showCallouts(true)); } return; }
+  // the dashboard straightens and settles, then every card and line appears at once
+  const tl = G.timeline({ scrollTrigger: { trigger: '[data-show-pin]', start: 'top top', end: '+=150%', pin: true, scrub: 0.6,
+    onUpdate: (st) => { showCallouts(st.progress > 0.5); if (calloutsOn) requestAnimationFrame(layoutCallouts); } } });
+  tl.fromTo(stage, { '--tilt': 1, '--zoom': 0.9 }, { '--tilt': 0, '--zoom': 0.76, ease: 'power2.inOut', duration: 0.48 })
+    .to({}, { duration: 0.52 });
 }
 
 // ---- the phone: turns with the scroll and leans towards the pointer ----
 function phone() {
   const stage = $('[data-phone-stage]'), ph = $('[data-phone]');
   if (!stage) return;
-  $('.ph-layers', ph).innerHTML = Array.from({ length: 13 }, (_, i) => `<i style="transform:translateZ(${i - 6}px)"></i>`).join('');
+  $('.ph-layers', ph).innerHTML = Array.from({ length: 29 }, (_, i) => `<i style="transform:translateZ(${((i - 14) / 2).toFixed(1)}px)"></i>`).join('');
   if (!motion) { ph.style.setProperty('--ry', '-18deg'); return; }
   let sr = -34, px = 0, py = 0, cx = 0, cy = 0, run = false;
   const st = window.ScrollTrigger.create({ trigger: stage, start: 'top bottom', end: 'bottom top', onUpdate: (s) => { sr = -38 + s.progress * 58; kick(); } });
@@ -154,13 +179,12 @@ let tab = 0, wrapping = false;
 function drawSlides() {
   const track = $('[data-track]');
   if (!track) return;
-  const sheets = `<div class="sl-sheets">${['paper', 'midsheet', 'wave'].map(() => '<span></span>').join('')}</div>`;
-  const send = `<div class="sl-send">
-    <div class="sl-mail"><div class="to">${cs() ? 'Komu' : 'To'}: <span>finance@fernhill.cz</span></div><b>${cs() ? 'Faktura 2026051 · Fernhill Digital' : 'Invoice 2026051 · Fernhill Digital'}</b><span class="line"></span><span class="line s"></span>
-      <div class="sl-pdf"><i>PDF</i><div>2026051.pdf<br><small style="color:#8f8f96">A4 · 182 kB</small></div></div><span class="sl-send-btn">${ic('send')}${cs() ? 'Odeslat' : 'Send'}</span></div>
-    <div class="sl-qr">${qrSvg(spayd(sampleInvoice('studio', lang)))}<span>${cs() ? 'QR platba' : 'QR Platba'}</span></div>
-    <div class="sl-paid"><i>${ic('check')}</i><div><b>${cs() ? 'Zaplaceno' : 'Paid'}</b>98 000 Kč · ${cs() ? 'za 6 dní' : 'in 6 days'}</div></div></div>`;
-  const fill = '<img class="sl-shot" src="assets/img/shot-editor.jpg" width="1680" height="1050" alt="" decoding="async" loading="lazy" draggable="false">';
+  const sheets = '<div class="sl-sheets"></div>';
+  // Fill: the editor on a laptop, turned to the side
+  const fill = `<div class="lap" aria-hidden="true"><div class="lap-lid"><div class="lap-screen"><img src="assets/img/shot-editor.jpg" width="1680" height="1050" alt="" decoding="async" loading="lazy" draggable="false"></div></div><div class="lap-base"><i></i></div></div>`;
+  // Send: the invoice goes out along a line of ways to deliver it, fading into the distance
+  const ways = ['mail', 'inbox', 'chat', 'pdf', 'cloud', 'forum', 'link', 'drive', 'share', 'print', 'qr'];
+  const send = `<div class="send" aria-hidden="true"><div class="send-doc">${ic('form')}</div><div class="send-way">${ways.map((w, k) => `<span style="--k:${k}">${ic(w)}</span>`).join('')}</div></div>`;
   const slides = [sheets, fill, send];
   track.innerHTML = [...slides, slides[0]].map((h, i) => `<div class="slide" ${i === 3 ? 'aria-hidden="true"' : ''}>${h}</div>`).join('');
   $$('.sl-sheets', track).forEach((row) => row.replaceChildren(...['paper', 'midsheet', 'wave'].map((id) => sheetFrame(sampleInvoice(id, lang)))));
@@ -244,8 +268,8 @@ function setLanguage(l) {
     applyLanguage(l);
     window.ScrollTrigger?.refresh();
     if (Math.abs(scrollY - y) > 1) scrollTo(0, y);
-    requestAnimationFrame(() => root.classList.remove('lang-swap'));
-  }, 200);
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('lang-swap')));
+  }, 290);
 }
 
 // header: hides on the first pixel down, comes back on the first pixel up
@@ -324,6 +348,7 @@ document.addEventListener('dragstart', (e) => { if (e.target.closest?.('a, img, 
 const lenis = smoothScroll();
 if (lenis && motion) { G.ticker.lagSmoothing(0); }
 $$('[data-grain]').forEach((c) => grainBackground(c));
+$$('[data-grain-soft]').forEach((c) => grainBackground(c));
 applyLanguage(lang, true);
 header(lenis);
 mobileMenu(lenis);
