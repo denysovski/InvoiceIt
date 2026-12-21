@@ -6,7 +6,7 @@ import { BACKDROPS, backdropById } from './backdrops.js';
 import { blankInvoice, totals, money, fmtDate, addDays, nextNumber, legalCheck, bestInk, esc, num, VAT_RATES, CURRENCIES, czIban, groupIban } from './invoice.js';
 import { convert, refreshRates, onRates, ratesInfo, DISPLAY_CURRENCIES } from './rates.js';
 import { checkAll, enhancePhones, syncPhones, validFullName } from './validate.js';
-import { $, $$, sheetFrame, smoothScroll, getLenis, toast, confirmDialog, promptDialog, reduceMotion, enhanceSelects, setSelect, syncSelects, closeSel, helpTips } from './ui.js';
+import { $, $$, sheetFrame, smoothScroll, getLenis, toast, confirmDialog, promptDialog, reduceMotion, enhanceSelects, setSelect, syncSelects, closeSel, helpTips, withLoader } from './ui.js';
 
 let lang = getLang();
 const t = (k, v) => tr(k, v, lang);
@@ -305,12 +305,15 @@ function bindLang(root) {
     b.dataset.bound = '1';
     b.addEventListener('click', () => {
       if (b.dataset.langBtn === lang) return;
-      lang = b.dataset.langBtn;
-      setLang(lang);
-      applyI18n(document, lang);
-      syncToggle();
-      current = '';
-      render();
+      const next = b.dataset.langBtn;
+      withLoader(next, () => {
+        lang = next;
+        setLang(lang);
+        applyI18n(document, lang);
+        syncToggle();
+        current = '';
+        render();
+      });
     });
   });
 }

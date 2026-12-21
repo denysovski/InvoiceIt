@@ -2,7 +2,7 @@
 import { applyI18n, getLang, setLang, t } from './i18n.js';
 import { TEMPLATES, sampleInvoice, qrSvg } from './templates.js';
 import { spayd } from './invoice.js';
-import { $, $$, sheetFrame, smoothScroll, reduceMotion } from './ui.js';
+import { $, $$, sheetFrame, smoothScroll, reduceMotion, withLoader } from './ui.js';
 import { grainBackground } from './grain-bg.js';
 import { footer } from './footer.js';
 
@@ -270,19 +270,13 @@ function applyLanguage(l, first) {
   heroMotion(first);
 }
 function setLanguage(l) {
-  if (reduceMotion()) { applyLanguage(l); return; }
-  const root = document.documentElement;
-  // the blur transition is only switched on while the language changes, so it never fights GSAP
-  root.classList.add('lang-anim');
-  requestAnimationFrame(() => root.classList.add('lang-swap'));
-  setTimeout(() => {
+  // the loader covers the page first; the new language appears only behind it
+  withLoader(l, () => {
     const y = scrollY;
     applyLanguage(l);
     window.ScrollTrigger?.refresh();
     if (Math.abs(scrollY - y) > 1) scrollTo(0, y);
-    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('lang-swap')));
-    setTimeout(() => root.classList.remove('lang-anim'), 700);
-  }, 300);
+  });
 }
 
 // header: hides on the first pixel down, comes back on the first pixel up

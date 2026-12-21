@@ -301,3 +301,30 @@ if (typeof document !== 'undefined') {
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 }
+
+// Language change: a loader covers the page first, the words change underneath it, then it lifts.
+// Nothing of the new language is visible before the loader is fully up.
+export function withLoader(nextLang, swap) {
+  if (typeof document === 'undefined') { swap(); return Promise.resolve(); }
+  const label = nextLang === 'cs' ? 'Měním jazyk' : 'Changing the language';
+  const el = document.createElement('div');
+  el.className = 'lang-loader';
+  el.setAttribute('role', 'status');
+  el.setAttribute('aria-live', 'polite');
+  el.innerHTML = `<div class="ll-box"><span class="ll-spin" aria-hidden="true"></span><p>${label}<span class="ll-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p></div>`;
+  document.body.append(el);
+  const fast = reduceMotion();
+  return new Promise((done) => {
+    requestAnimationFrame(() => {
+      el.classList.add('on');
+      // wait until the cover is fully opaque before touching any text
+      setTimeout(() => {
+        swap();
+        setTimeout(() => {
+          el.classList.remove('on');
+          setTimeout(() => { el.remove(); done(); }, fast ? 0 : 300);
+        }, fast ? 150 : 650);
+      }, fast ? 0 : 260);
+    });
+  });
+}
