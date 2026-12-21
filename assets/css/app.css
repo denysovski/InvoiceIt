@@ -651,7 +651,7 @@
 /* profile reminder: a deep orange card, the whole card opens the profile */
 .nudge-wrap { position: relative; margin-bottom: 14px; overflow: hidden; border-radius: 22px; transition: height 2s cubic-bezier(.65, 0, .25, 1), margin-bottom 2s cubic-bezier(.65, 0, .25, 1), opacity 1.2s var(--ease), transform 2s cubic-bezier(.65, 0, .25, 1); }
 .nudge-wrap.is-leaving { margin-bottom: 0; opacity: 0; transform: scale(.985); }
-.nudge { position: relative; isolation: isolate; display: flex; align-items: center; gap: 20px; padding: 20px 220px 20px 24px; border-radius: 22px; color: #fff; text-decoration: none; overflow: hidden;
+.nudge { position: relative; isolation: isolate; display: flex; align-items: center; gap: 20px; padding: 20px calc(var(--xw, 180px) + 24px) 20px 24px; border-radius: 22px; color: #fff; text-decoration: none; overflow: hidden;
   background: radial-gradient(120% 160% at 100% 0%, #f2763f 0%, transparent 55%), linear-gradient(115deg, #c94a17 0%, #e0581f 45%, #b8400f 100%);
   box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), inset 0 1px 0 rgba(255,255,255,.22); transition: filter .4s var(--ease); }
 .nudge::after { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--grain); background-size: 150px; mix-blend-mode: soft-light; opacity: .6; pointer-events: none; }

@@ -479,6 +479,9 @@ function drawOverview() {
   drawChart(d, cur);
   countUp();
   // "Remind me later": the reminder folds away over two seconds and the cards below rise into its place
+  // the two buttons sit side by side, 8 px apart, whatever the language makes their width
+  const nx = $('[data-nudge-x]');
+  if (nx) $('[data-nudge]').style.setProperty('--xw', `${nx.offsetWidth}px`);
   $('[data-nudge-x]')?.addEventListener('click', (e) => {
     e.preventDefault(); e.stopPropagation();
     store.update((dd) => { dd.settings.nudgeUntil = Date.now() + 3 * 864e5; });
