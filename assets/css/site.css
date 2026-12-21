@@ -506,8 +506,8 @@
 .cave, .cv { display: none !important; }
 .cave-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; filter: brightness(.7) contrast(1.05); }
 .phone-stage::before { background: radial-gradient(85% 75% at 50% 50%, rgba(5,5,6,.15) 30%, rgba(5,5,6,.85) 100%) !important; }
-.phone { transform: rotateX(var(--rx, 12deg)) rotateY(var(--ry, -14deg)) rotateZ(var(--rz, 6deg)) !important; animation: hover-float 6s ease-in-out infinite; }
-@keyframes hover-float { 0%, 100% { translate: 0 -8px; } 50% { translate: 0 10px; } }
+.phone { transform: rotateX(var(--rx, 12deg)) rotateY(var(--ry, -14deg)) rotateZ(var(--rz, 6deg)) !important; animation: hover-float 8s ease-in-out infinite; }
+@keyframes hover-float { 0%, 100% { translate: 0 -3px; } 50% { translate: 0 3px; } }
 @media (prefers-reduced-motion: reduce) { .phone { animation: none; } }
 
 /* glowing (but quiet) dots where the lines meet the dashboard */
@@ -523,7 +523,7 @@
 .ph-home { background: rgba(255,255,255,.4) !important; }
 
 /* tour tabs: the timer fills in orange, and the label turns white where it has passed */
-.tab-prog { background: var(--or) !important; overflow: hidden; z-index: 1 !important; }
+.tab-prog { background: #e8612a !important; overflow: hidden; z-index: 1 !important; }
 .tab-prog span { position: absolute; left: 0; top: 0; height: 100%; width: var(--bw, 104px); display: grid; place-items: center; color: #fff; white-space: nowrap; }
 .tab-list button > span { position: relative; z-index: 0; }
 
@@ -544,3 +544,9 @@
 .tab-prog { font-style: normal; }
 /* the lines glow softly too, in the same warm tone as the dots */
 .co-lines path { stroke: rgba(255, 170, 130, .85) !important; stroke-width: 1.2 !important; filter: drop-shadow(0 0 2px rgba(255, 133, 82, .8)) drop-shadow(0 0 6px rgba(255, 133, 82, .35)); }
+
+/* a fine, matte texture over the whole phone so the black reads as a real material */
+.ph-front::after, .ph-back::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: 3;
+  background: var(--grain); background-size: 110px; mix-blend-mode: overlay; opacity: .55; }
+.ph-layers i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--grain); background-size: 90px; mix-blend-mode: overlay; opacity: .5; }
+.ph-screen::before { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: var(--grain); background-size: 140px; mix-blend-mode: soft-light; opacity: .35; }
