@@ -84,45 +84,41 @@ function fitDash() {
 // callouts: glass cards in the space beside the flattened dashboard, each tied to its part by a thin line.
 // [x %, y % of the point on the dashboard, side of the card, y % of the card centre, i18n key]
 const CALLOUTS = [[21, 25, 'l', 16, 'l.c2'], [8, 46, 'l', 48, 'l.c1'], [30, 62, 'l', 80, 'l.c3'], [86, 42, 'r', 28, 'l.c4'], [90, 86, 'r', 70, 'l.c5']];
-const CARD_W = 200, GAP = 26;
+const CARD_W = 200, GAP = 26, END_ZOOM = 0.76;
+// Cards, lines and dots are built once; a language change only swaps the words.
 function drawCallouts() {
   const host = $('[data-callouts]');
   if (!host) return;
-  host.querySelectorAll('.co').forEach((c) => c.remove());
-  CALLOUTS.forEach(([, , , , k]) => host.insertAdjacentHTML('beforeend', `<div class="co"><b>${t(k + 't', {}, lang)}</b><span>${t(k + 'd', {}, lang)}</span></div>`));
+  if (!host.querySelector('.co')) {
+    $('[data-co-lines]').innerHTML = CALLOUTS.map(() => '<path pathLength="1"/><circle class="end" r="3"/><circle class="tip" r="3.5"/>').join('');
+    CALLOUTS.forEach(() => host.insertAdjacentHTML('beforeend', '<div class="co"><b></b><span></span></div>'));
+  }
+  $$('.co', host).forEach((c, i) => { const k = CALLOUTS[i][4]; c.firstChild.textContent = t(k + 't', {}, lang); c.lastChild.textContent = t(k + 'd', {}, lang); });
   const list = $('[data-show-list]');
   if (list) list.innerHTML = CALLOUTS.map(([, , , , k]) => `<li><b>${t(k + 't', {}, lang)}</b><span>${t(k + 'd', {}, lang)}</span></li>`).join('');
-  if (calloutsOn) layoutCallouts();
+  layoutCallouts();
 }
-// positions are measured from the flat dashboard, so this runs once it has straightened
+// Places everything for the flat, settled dashboard. The geometry is worked out (not measured from the
+// moving frame), so it runs only on start, resize and a language change, never while scrolling.
 function layoutCallouts() {
-  const host = $('[data-callouts]'), stage = $('[data-show-stage]'), frame = $('[data-dash-frame]');
-  if (!host || !frame) return;
-  const s = stage.getBoundingClientRect(), f = frame.getBoundingClientRect();
-  const fx = f.left - s.left, fy = f.top - s.top;
-  const cards = $$('.co', host);
-  let paths = '';
+  const host = $('[data-callouts]'), frame = $('[data-dash-frame]');
+  if (!host || !frame || !frame.offsetWidth) return;
+  const W = frame.offsetWidth, H = frame.offsetHeight;
+  const fw = W * END_ZOOM, fh = H * END_ZOOM, fx = W * 0.5 * (1 - END_ZOOM), fy = H * 0.4 * (1 - END_ZOOM);
+  const cards = $$('.co', host), paths = $$('[data-co-lines] path'), ends = $$('[data-co-lines] .end'), tips = $$('[data-co-lines] .tip');
   CALLOUTS.forEach(([x, y, side, cy], i) => {
     const c = cards[i];
+    c.style.width = `${CARD_W}px`;
     const h = c.offsetHeight;
-    const left = side === 'l' ? fx - GAP - CARD_W : fx + f.width + GAP;
-    const top = fy + (f.height * cy) / 100 - h / 2;
-    c.style.left = `${left}px`; c.style.top = `${top}px`; c.style.width = `${CARD_W}px`;
-    const px = fx + (f.width * x) / 100, py = fy + (f.height * y) / 100;
-    const sx = side === 'l' ? left + CARD_W : left, sy = top + h / 2;
-    const mx = (sx + px) / 2;
-    const d = `M${sx.toFixed(1)},${sy.toFixed(1)} C${mx.toFixed(1)},${sy.toFixed(1)} ${mx.toFixed(1)},${py.toFixed(1)} ${px.toFixed(1)},${py.toFixed(1)}`;
-    const len = Math.hypot(px - sx, py - sy) * 1.25;
-    paths += `<path d="${d}" style="--len:${len.toFixed(0)}"/><circle class="end" cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="3"/><circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="3.5"/>`;
+    const left = side === 'l' ? fx - GAP - CARD_W : fx + fw + GAP;
+    const top = fy + (fh * cy) / 100 - h / 2;
+    c.style.left = `${left}px`; c.style.top = `${top}px`;
+    const px = fx + (fw * x) / 100, py = fy + (fh * y) / 100;
+    const sx = side === 'l' ? left + CARD_W : left, sy = top + h / 2, mx = (sx + px) / 2;
+    paths[i].setAttribute('d', `M${sx.toFixed(1)},${sy.toFixed(1)} C${mx.toFixed(1)},${sy.toFixed(1)} ${mx.toFixed(1)},${py.toFixed(1)} ${px.toFixed(1)},${py.toFixed(1)}`);
+    ends[i].setAttribute('cx', sx.toFixed(1)); ends[i].setAttribute('cy', sy.toFixed(1));
+    tips[i].setAttribute('cx', px.toFixed(1)); tips[i].setAttribute('cy', py.toFixed(1));
   });
-  $('[data-co-lines]').innerHTML = paths;
-}
-let calloutsOn = false;
-function showCallouts(on) {
-  if (on === calloutsOn) return;
-  calloutsOn = on;
-  if (on) layoutCallouts();
-  $('[data-callouts]')?.classList.toggle('on', on);
 }
 function dashHover() {
   const host = $('[data-dash]');
@@ -145,13 +141,23 @@ function showcase() {
   const stage = $('[data-show-stage]');
   if (!stage) return;
   addEventListener('resize', fitDash);
-  addEventListener('resize', () => { if (calloutsOn) layoutCallouts(); });
-  if (!motion || matchMedia('(max-width: 900px)').matches) { stage.style.setProperty('--tilt', matchMedia('(max-width: 900px)').matches ? 0.35 : 0); if (!matchMedia('(max-width: 900px)').matches) { stage.style.setProperty('--zoom', 0.76); requestAnimationFrame(() => showCallouts(true)); } return; }
-  // the dashboard straightens and settles, then every card and line appears at once
-  const tl = G.timeline({ scrollTrigger: { trigger: '[data-show-pin]', start: 'top top', end: '+=150%', pin: true, scrub: 0.6,
-    onUpdate: (st) => { showCallouts(st.progress > 0.5); if (calloutsOn) requestAnimationFrame(layoutCallouts); } } });
-  tl.fromTo(stage, { '--tilt': 1, '--zoom': 0.9 }, { '--tilt': 0, '--zoom': 0.76, ease: 'power2.inOut', duration: 0.48 })
-    .to({}, { duration: 0.52 });
+  let rz = 0;
+  addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(layoutCallouts, 120); });
+  const small = matchMedia('(max-width: 900px)').matches;
+  if (!motion || small) {
+    stage.style.setProperty('--tilt', small ? 0.35 : 0);
+    if (!small) { stage.style.setProperty('--zoom', END_ZOOM); $('[data-callouts]')?.classList.add('on'); }
+    return;
+  }
+  // Scrubbed with the scroll, so scrolling back up plays it in reverse: the lines retract, the cards fade,
+  // then the dashboard tilts away again. Only transforms, opacity and stroke offsets move.
+  const cards = $$('.co'), paths = $$('[data-co-lines] path'), dots = $$('[data-co-lines] circle');
+  const tl = G.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: '[data-show-pin]', start: 'top top', end: '+=170%', pin: true, scrub: 0.5 } });
+  tl.fromTo(stage, { '--tilt': 1, '--zoom': 0.9 }, { '--tilt': 0, '--zoom': END_ZOOM, ease: 'power2.inOut', duration: 0.45 })
+    .fromTo(cards, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, ease: 'power2.out', duration: 0.12 }, 0.5)
+    .fromTo(paths, { strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: 'power1.inOut', duration: 0.18 }, 0.56)
+    .fromTo(dots, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.05 }, 0.7)
+    .to({}, { duration: 0.25 });
 }
 
 // ---- the phone: turns with the scroll and leans towards the pointer ----
