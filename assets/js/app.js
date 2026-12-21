@@ -931,7 +931,7 @@ function drawSettings() {
     <div class="set-grid">
       <section class="card" data-set-pane="theme" ${setTab === 'theme' ? '' : 'hidden'}><h2>${t('set.theme')}</h2><p class="sub">${t('set.themeSub')}</p>
         <div class="themes" role="radiogroup" aria-label="${t('set.theme')}">${THEMES.map(([id, c]) => `<button class="theme" type="button" role="radio" aria-checked="${id === th}" data-theme-pick="${id}" style="--sw:${c}"><span class="theme-sw" aria-hidden="true"><i style="height:40%"></i><i style="height:75%"></i><i style="height:55%"></i><i style="height:100%"></i></span>${t('set.th.' + id)}</button>`).join('')}</div></section>
-      <section class="card" data-set-pane="prefs" ${setTab === 'prefs' ? '' : 'hidden'}><h2>${t('set.prefs')}</h2>
+      <section class="card" data-set-pane="prefs" ${setTab === 'prefs' ? '' : 'hidden'}><div class="field set-h"><h2>${t('set.prefs')}</h2><span class="help" data-rate-info>${t('set.rateNone')}</span></div>
         <div class="set-row"><span>${t('lang.label')}</span><div class="lang" role="group" aria-label="${t('lang.label')}"><button type="button" data-lang-btn="en" aria-pressed="${lang === 'en'}">EN</button><button type="button" data-lang-btn="cs" aria-pressed="${lang === 'cs'}">CZ</button></div></div>
         <label class="field"><span>${t('set.currency')}</span><select data-show-cur>${DISPLAY_CURRENCIES.map((c) => `<option ${c === cur ? 'selected' : ''}>${c}</option>`).join('')}</select><span class="help">${t('set.currencyHelp')}</span></label>
         <div data-rates></div></section>
@@ -949,10 +949,13 @@ function drawSettings() {
     const loc = lang === 'cs' ? 'cs-CZ' : 'en-GB';
     const fmt = new Intl.NumberFormat(loc, { maximumFractionDigits: 4, minimumFractionDigits: 2 });
     const refresh = `<button class="btn btn--quiet btn--sm" type="button" data-rates-refresh>${t('set.refresh')}</button>`;
-    if (!info) { box.innerHTML = `<p class="rate-meta">${t('set.rateNone')}${refresh}</p>`; return; }
-    const at = new Intl.DateTimeFormat(loc, { hour: '2-digit', minute: '2-digit' }).format(info.at);
+    const infoEl = document.querySelector('[data-rate-info]');
+    if (!info) { if (infoEl) infoEl.textContent = t('set.rateNone'); box.innerHTML = `<p class="rate-meta">${refresh}</p>`; return; }
+    // source and date sit in the info icon next to the heading
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(info.date || '') ? new Intl.DateTimeFormat(loc, { day: 'numeric', month: lang === 'cs' ? 'numeric' : 'short', year: 'numeric' }).format(new Date(info.date + 'T12:00:00')) : (info.date || '');
+    if (infoEl) infoEl.textContent = t('set.rateSrc', { src: /ECB/.test(info.source) ? 'ECB' : info.source, date: day });
     box.innerHTML = `<div class="rate-list">${others.map((o) => { const v = convert(1, o, c); return v == null ? '' : `<div><span>1 ${o}</span><span>${fmt.format(v)} ${c}</span></div>`; }).join('')}</div>
-      <p class="rate-meta">${esc(t('set.rateSrc', { src: info.source, date: info.date || '', at }))}${refresh}</p>`;
+      <p class="rate-meta">${refresh}</p>`;
   };
   drawRates();
   offRates?.();

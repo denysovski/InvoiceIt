@@ -629,3 +629,4 @@
 .set-grid:has([data-set-pane]) { grid-template-columns: minmax(0, 760px); }
 [data-set-pane]:not([hidden]) { animation: set-in .35s var(--ease) both; }
 @keyframes set-in { from { opacity: 0; transform: translateY(6px); } }
+.set-h { gap: 0; } .set-h > h2 { display: flex; align-items: center; gap: 4px; color: var(--on-dark); }
