@@ -501,3 +501,11 @@
 .ph-screen > img { display: none; }
 .ph-home { position: absolute; left: 50%; bottom: 9px; width: 34%; height: 4px; translate: -50% 0; border-radius: 3px; background: rgba(255,255,255,.55); z-index: 2; }
 @media (max-width: 720px) { .ph-view { top: 40px; bottom: 22px; } .cv { width: calc(var(--s) * .7); } }
+
+/* phone section: a dark rock photo behind a floating phone */
+.cave, .cv { display: none !important; }
+.cave-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 0; filter: brightness(.7) contrast(1.05); }
+.phone-stage::before { background: radial-gradient(85% 75% at 50% 50%, rgba(5,5,6,.15) 30%, rgba(5,5,6,.85) 100%) !important; }
+.phone { transform: rotateX(var(--rx, 12deg)) rotateY(var(--ry, -14deg)) rotateZ(var(--rz, 6deg)) !important; animation: hover-float 6s ease-in-out infinite; }
+@keyframes hover-float { 0%, 100% { translate: 0 -8px; } 50% { translate: 0 10px; } }
+@media (prefers-reduced-motion: reduce) { .phone { animation: none; } }

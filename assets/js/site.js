@@ -160,44 +160,19 @@ function showcase() {
     .to({}, { duration: 0.25 });
 }
 
-// ---- the cave around the phone: dark stones, coins and paper forms floating at different depths ----
-function cave() {
-  const host = $('[data-cave]');
-  if (!host) return;
-  // [kind, x %, y %, size px, depth 0 (near) .. 1 (far), rotation]
-  const items = [
-    ['rock', 6, 8, 120, 0.2, 10], ['coin', 22, 18, 62, 0.55, -18, '€'], ['rock', 86, 6, 150, 0.1, -20], ['form', 74, 26, 78, 0.6, 14],
-    ['rock', -4, 52, 170, 0.05, 30], ['coin', 16, 70, 70, 0.35, 24, 'Kč'], ['rock', 92, 48, 110, 0.3, 50], ['coin', 84, 74, 56, 0.6, -12, '$'],
-    ['form', 8, 36, 64, 0.75, -16], ['rock', 30, 92, 140, 0.15, -8], ['rock', 70, 96, 120, 0.25, 70], ['coin', 64, 8, 40, 0.85, 8, '£'], ['rock', 48, 2, 60, 0.9, 0],
-  ];
-  // rocks get an uneven outline from a seeded polygon, so each one is a different stone
-  let seed = 7;
-  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-  const stone = () => { const n = 11; return `polygon(${Array.from({ length: n }, (_, k) => { const a = (k / n) * Math.PI * 2, r = 38 + rnd() * 12; return `${(50 + Math.cos(a) * r).toFixed(1)}% ${(50 + Math.sin(a) * r).toFixed(1)}%`; }).join(',')})`; };
-  host.innerHTML = items.map(([k, x, y, sz, z, r, sym], i) => `<span class="cv cv-${k}" style="--x:${x}%;--y:${y}%;--s:${sz}px;--z:${z};--r:${r}deg;--i:${i}${k === 'rock' ? `;clip-path:${stone()}` : ''}">${k === 'coin' ? `<b>${sym}</b>` : k === 'form' ? '<i></i><i></i><i></i>' : ''}</span>`).join('');
-  if (!motion) return;
-  // a little parallax: near things move more than far ones while the section scrolls by
-  G.to($$('.cv', host), { y: (i, el) => -60 * (1 - +getComputedStyle(el).getPropertyValue('--z')), ease: 'none', scrollTrigger: { trigger: host, start: 'top bottom', end: 'bottom top', scrub: 0.6 } });
-}
-
-// ---- the phone: turns with the scroll and leans towards the pointer ----
+// ---- the phone: floats, and lies down further the more you scroll past it ----
 function phone() {
   const stage = $('[data-phone-stage]'), ph = $('[data-phone]');
   if (!stage) return;
   $('.ph-layers', ph).innerHTML = Array.from({ length: 29 }, (_, i) => `<i style="transform:translateZ(${((i - 14) / 2).toFixed(1)}px)"></i>`).join('');
-  if (!motion) { ph.style.setProperty('--ry', '-18deg'); return; }
-  let sr = -34, px = 0, py = 0, cx = 0, cy = 0, run = false;
-  const st = window.ScrollTrigger.create({ trigger: stage, start: 'top bottom', end: 'bottom top', onUpdate: (s) => { sr = -38 + s.progress * 58; kick(); } });
-  const loop = () => {
-    cx += (px - cx) * 0.1; cy += (py - cy) * 0.1;
-    ph.style.setProperty('--ry', `${(sr + cx * 14).toFixed(2)}deg`);
-    ph.style.setProperty('--rx', `${(6 - cy * 10).toFixed(2)}deg`);
-    if (Math.abs(px - cx) + Math.abs(py - cy) > 0.002) requestAnimationFrame(loop); else run = false;
+  const pose = (p) => {
+    ph.style.setProperty('--rx', `${(12 + p * 46).toFixed(2)}deg`);
+    ph.style.setProperty('--ry', `${(-14 + p * 6).toFixed(2)}deg`);
+    ph.style.setProperty('--rz', `${(6 - p * 16).toFixed(2)}deg`);
   };
-  const kick = () => { if (!run) { run = true; requestAnimationFrame(loop); } };
-  stage.addEventListener('pointermove', (e) => { const r = stage.getBoundingClientRect(); px = (e.clientX - r.left) / r.width - 0.5; py = (e.clientY - r.top) / r.height - 0.5; kick(); });
-  stage.addEventListener('pointerleave', () => { px = 0; py = 0; kick(); });
-  sr = -38 + st.progress * 58; kick();
+  if (!motion) { pose(0.3); return; }
+  pose(0);
+  window.ScrollTrigger.create({ trigger: stage, start: 'top 85%', end: 'bottom 15%', scrub: 0.8, onUpdate: (s) => pose(s.progress) });
 }
 
 // ---- tour: Design, Fill, Send move on their own, right to left; pause on hover ----
@@ -384,7 +359,6 @@ faq();
 tour();
 dashHover();
 showcase();
-cave();
 phone();
 scrollMotion();
 footer(() => lang);
