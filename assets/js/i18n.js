@@ -99,7 +99,7 @@ export const STR = {
     // shell
     'app.overview': 'Overview', 'app.library': 'Templates', 'app.editor': 'Editor', 'app.invoices': 'Invoices', 'app.clients': 'Clients', 'app.mytemplates': 'My Templates', 'app.profile': 'My profile',
     'app.newInvoice': 'New invoice', 'app.collapse': 'Collapse sidebar', 'app.expand': 'Expand sidebar', 'app.signout': 'Sign out', 'app.openMenu': 'Open navigation', 'app.account': 'Account',
-    'app.home': 'InvoiceIt home',
+    'app.home': 'Homepage',
 
     // overview
     'ov.hello': 'Hello, {name}.', 'ov.lead': 'Here is where your invoicing stands.',
@@ -269,7 +269,7 @@ export const STR = {
 
     'app.overview': 'Přehled', 'app.library': 'Šablony', 'app.editor': 'Editor', 'app.invoices': 'Faktury', 'app.clients': 'Klienti', 'app.mytemplates': 'Moje šablony', 'app.profile': 'Můj profil',
     'app.newInvoice': 'Nová faktura', 'app.collapse': 'Sbalit panel', 'app.expand': 'Rozbalit panel', 'app.signout': 'Odhlásit se', 'app.openMenu': 'Otevřít navigaci', 'app.account': 'Účet',
-    'app.home': 'Úvodní stránka InvoiceIt',
+    'app.home': 'Domovská stránka',
 
     'ov.hello': 'Dobrý den, {name}.', 'ov.lead': 'Takhle teď vypadá vaše fakturace.',
     'ov.unpaid': 'Čeká na platbu', 'ov.paid': 'Zaplaceno letos', 'ov.count': 'Faktury letos', 'ov.clients': 'Klienti',
