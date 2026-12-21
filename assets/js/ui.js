@@ -164,7 +164,9 @@ function openSel(sel, btn) {
   // Lenis must not take the wheel while the pointer is over the list: the list scrolls, the page stays
   pop.setAttribute('data-lenis-prevent', '');
   document.body.append(pop);
-  const w = Math.max(btn.getBoundingClientRect().width, Math.min(pop.scrollWidth + 4, 320));
+  // as wide as the longest option needs (up to the window), never narrower than the field
+  pop.style.width = 'max-content';
+  const w = Math.max(btn.getBoundingClientRect().width, Math.min(pop.scrollWidth + 8, 520, innerWidth - 16));
   const fullH = pop.scrollHeight;
   let up = null;
   // the list stays attached to its field while the page scrolls under it
