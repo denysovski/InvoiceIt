@@ -5,6 +5,7 @@ import { TEMPLATES, renderInvoice, sampleInvoice } from './templates.js';
 import { BACKDROPS, backdropById } from './backdrops.js';
 import { blankInvoice, totals, money, fmtDate, addDays, nextNumber, legalCheck, bestInk, esc, num, VAT_RATES, CURRENCIES, czIban, groupIban } from './invoice.js';
 import { convert, refreshRates, onRates, ratesInfo, DISPLAY_CURRENCIES } from './rates.js';
+import { checkAll, enhancePhones, syncPhones, validFullName } from './validate.js';
 import { $, $$, sheetFrame, smoothScroll, getLenis, toast, confirmDialog, promptDialog, reduceMotion, enhanceSelects, setSelect, syncSelects, closeSel, helpTips } from './ui.js';
 
 let lang = getLang();
@@ -86,6 +87,7 @@ function render() {
   edTeardown();
   closeSel(true);
   fn(id);
+  enhancePhones(view());
   enhanceSelects(view());
   helpTips(view());
   if (!tipObs) { let q = 0; tipObs = new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; helpTips(view()); }); }); tipObs.observe(view(), { childList: true, subtree: true }); }
@@ -140,6 +142,7 @@ function drawAuth(mode) {
     const fail = (k, input) => { err.textContent = t(k); input?.setAttribute('aria-invalid', 'true'); input?.focus(); };
     $$('input', form).forEach((i) => i.removeAttribute('aria-invalid'));
     if (m === 'signup' && !name) return fail('auth.errName', form.name);
+    if (m === 'signup' && !validFullName(name)) return fail('v.name', form.name);
     if (!validEmail(email)) return fail('auth.errEmail', form.email);
     if (pw.length < 8) return fail('auth.errShort', form.password);
     btn.classList.add('is-busy');
@@ -167,6 +170,8 @@ function shellOnce() {
   let saved = 'open';
   try { saved = localStorage.getItem(SIDE_KEY) || 'open'; } catch {}
   app.classList.toggle('side-closed', saved === 'closed');
+  // labels come back one after another, top to bottom
+  $$('.side-nav > *').forEach((el, i) => { el.style.setProperty('--i', i); el.querySelectorAll('span').forEach((sp) => sp.style.setProperty('--i', i)); });
   syncToggle();
   $('[data-side-toggle]').addEventListener('click', () => {
     if (isMobile()) { app.classList.contains('side-open') ? closeSideMobile() : openSideMobile(); return; }
@@ -345,6 +350,42 @@ function duplicate(inv, { keepItems = true } = {}) {
   return copy;
 }
 
+// Sample data for trying the app: fictional companies, numbers that pass every check.
+function addSamples() {
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return iso(d); };
+  store.update((d) => {
+    const P = d.profile;
+    const supplier = P.supplier.name ? { ...P.supplier } : { name: 'Halvar Studio', ico: '24181234', dic: 'CZ24181234', street: 'Dlouhá 14', city: 'Praha 1', zip: '110 00', country: 'Česká republika', email: 'hello@halvar.studio', phone: '+420 777 123 456', web: 'halvar.studio', registry: 'Fyzická osoba zapsaná v živnostenském rejstříku.', vat: 'payer' };
+    const account = P.payment.account || '2001345608/0100';
+    const cl = [
+      { id: uid(), name: 'Fernhill Digital s.r.o.', ico: '55301231', dic: 'CZ55301231', street: 'Údolní 8', city: 'Brno', zip: '602 00', country: '', email: 'billing@fernhill.example', phone: '+420 602 555 014', template: 'wave', dueDays: '14', notes: 'Monthly retainer' },
+      { id: uid(), name: 'Atelier Ostrov', ico: '77611233', dic: '', street: 'Vinohradská 30', city: 'Praha 2', zip: '120 00', country: '', email: 'studio@ostrov.example', phone: '+420 731 220 118', template: 'paper', dueDays: '30', notes: '' },
+      { id: uid(), name: 'Bröker Haus GmbH', ico: '', dic: 'DE811115368', street: 'Torstraße 12', city: 'Berlin', zip: '10119', country: 'Germany', email: 'ap@broeker.example', phone: '+49 30 901820', template: 'studio', dueDays: '14', notes: '' },
+    ];
+    const used = d.invoices.map((x) => x.number);
+    const mk = (c, tpl, status, issued, dueIn, items, extra = {}) => {
+      const number = nextNumber(P.numbering, used); used.push(number);
+      return blankInvoice({ id: uid(), number, autoNumber: true, lang: extra.lang || 'cs', currency: extra.currency || 'CZK', template: tpl, accent: sampleInvoice(tpl).accent, status, clientId: c.id, backdrop: 'coal',
+        supplier: { ...supplier }, client: { name: c.name, ico: c.ico, dic: c.dic, street: c.street, city: c.city, zip: c.zip, country: c.country, email: c.email },
+        dates: { issued: day(issued), taxable: day(issued), due: day(issued + dueIn) },
+        payment: { method: 'transfer', account, bank: '', iban: '', swift: '', vs: number.replace(/\D/g, '').slice(0, 10), ks: '', qr: true },
+        items, reverse: !!extra.reverse, note: 'Děkujeme za spolupráci.', paidAt: status === 'paid' ? day(issued + Math.min(dueIn, 9)) : undefined,
+        created: new Date().toISOString(), updated: new Date().toISOString() });
+    };
+    const inv = [
+      mk(cl[0], 'wave', 'paid', -95, 14, [{ desc: 'Retainer, design a vývoj', qty: 1, unit: '', price: 42000, vat: 21 }]),
+      mk(cl[0], 'wave', 'paid', -64, 14, [{ desc: 'Retainer, design a vývoj', qty: 1, unit: '', price: 42000, vat: 21 }, { desc: 'Ilustrace', qty: 3, unit: 'ks', price: 4500, vat: 21 }]),
+      mk(cl[1], 'paper', 'paid', -40, 30, [{ desc: 'Vizuální identita', qty: 1, unit: '', price: 36000, vat: 21 }]),
+      mk(cl[1], 'paper', 'issued', -45, 30, [{ desc: 'Menu a tiskoviny', qty: 1, unit: '', price: 18000, vat: 21 }, { desc: 'Tisk', qty: 200, unit: 'ks', price: 35, vat: 12 }]),
+      mk(cl[2], 'studio', 'issued', -6, 30, [{ desc: 'Brand identity', qty: 1, unit: '', price: 3200, vat: 21 }, { desc: 'Frontend development', qty: 24, unit: 'h', price: 60, vat: 21 }], { currency: 'EUR', lang: 'en', reverse: true }),
+      mk(cl[0], 'wave', 'draft', -1, 14, [{ desc: 'Webová aplikace, sprint 3', qty: 32, unit: 'h', price: 1400, vat: 21 }, { desc: 'Hosting a údržba', qty: 1, unit: '', price: 2400, vat: 21 }]),
+    ];
+    d.clients.push(...cl);
+    d.invoices.push(...inv);
+  });
+}
+
 // ---------- overview ----------
 // A dashboard that answers "where does my invoicing stand?": four numbers with context, the trend,
 // the status split, recent invoices and what needs attention. Five widgets, key numbers top left.
@@ -378,7 +419,7 @@ function drawOverview() {
   const profileEmpty = !d.profile.supplier.ico && !d.profile.supplier.street;
   view().innerHTML = `<div class="view">
     <div class="view-head"><div><h1>${esc(t('ov.hello', { name: u.name.split(' ')[0] }))}</h1><p>${t('ov.lead')}</p></div>
-</div>
+      <button class="btn btn--quiet btn--sm" type="button" data-sample>${icon('plus')}<span>${t('ov.sample')}</span></button></div>
     ${profileEmpty ? `<div class="card hov" style="margin-bottom:14px;grid-template-columns:1fr auto;align-items:center"><p class="sub" style="margin:0">${t('ov.profileHint')}</p><a class="btn btn--light btn--sm" href="profile" data-route>${t('ov.profileGo')}</a></div>` : ''}
     <div class="bento">
       <section class="card hov kpi accent c3"><div class="kpi-top"><span class="kpi-ic">${icon('invoices')}</span>${t('ov.outstanding')}</div><b>${m(sum(open))}</b>
@@ -393,12 +434,16 @@ function drawOverview() {
         <div class="legend"><span><i style="background:var(--orange)"></i>${t('ov.legPaid')}</span><span><i style="background:var(--coal-4)"></i>${t('ov.legOpen')}</span></div></section>
       <section class="card hov c4">${statusCard(d, cur)}</section>
 
-      <section class="card hov c8"><div class="card-h"><h2>${t('ov.recent')}</h2>${hasData ? `<a href="invoices" data-route>${t('ov.all')} →</a>` : ''}</div>
+      <section class="card hov c8"><div class="card-h"><h2>${t('ov.recent')}</h2>${hasData ? `<a href="invoices" data-route>${t('ov.all')}</a>` : ''}</div>
         ${hasData ? `<div class="tbl-wrap">${invoiceTable(sortByDate(d.invoices).slice(0, 6))}</div>` : `<div class="empty"><p>${t('ov.empty')}</p><a class="btn btn--primary btn--sm" href="library" data-route>${t('ov.pick')}</a></div>`}</section>
       <section class="card hov c4">${attentionCard(d, cur)}</section>
     </div></div>`;
   drawChart(d, cur);
   countUp();
+  $('[data-sample]').addEventListener('click', async () => {
+    if (!(await confirmDialog(t('ov.sampleQ'), { ok: t('ov.sample') }))) return;
+    addSamples(); countedOnce = false; current = ''; render(); toast(t('ov.sampleDone'));
+  });
   $$('[data-range]').forEach((b) => b.addEventListener('click', () => { ovRange = +b.dataset.range; $$('[data-range]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); drawChart(d, cur); }));
   bindInvoiceTable();
 }
@@ -444,7 +489,7 @@ function statusCard(d, cur) {
   });
   const colors = { paid: 'var(--ok)', issued: '#7da0ff', overdue: 'var(--danger)', draft: 'var(--coal-4)' };
   const total = groups.reduce((s, g) => s + g.n, 0);
-  return `<div class="card-h"><h2>${t('ov.status')}</h2><a href="invoices" data-route>${t('ov.all')} →</a></div>
+  return `<div class="card-h"><h2>${t('ov.status')}</h2><a href="invoices" data-route>${t('ov.all')}</a></div>
     <div class="segbar" role="img" aria-label="${groups.map((g) => `${t('inv.' + g.k)} ${g.n}`).join(', ')}">${total ? groups.filter((g) => g.n).map((g) => `<i style="flex-grow:${g.n};background:${colors[g.k]}"></i>`).join('') : '<i style="flex-grow:1;background:var(--coal-3)"></i>'}</div>
     <div class="stat-list">${groups.map((g) => `<div><span class="dot" style="background:${colors[g.k]}"></span><span>${t('inv.' + g.k)}</span><span class="n">${g.n}</span><span class="v">${money(g.v, cur, lang)}</span></div>`).join('')}</div>`;
 }
@@ -466,11 +511,11 @@ function attentionCard(d, cur) {
     for (const i of d.invoices) if (i.status !== 'draft' && (i.dates?.issued || '').startsWith(year) && conv(i, cur) != null) by.set(i.clientId || i.client?.name, { name: i.client?.name, id: i.clientId, v: (by.get(i.clientId || i.client?.name)?.v || 0) + conv(i, cur) });
     const top = [...by.values()].sort((a, b) => b.v - a.v).slice(0, 4);
     const max = top[0]?.v || 1;
-    return `<div class="card-h"><h2>${t('ov.topClients')}</h2><a href="clients" data-route>${t('app.clients')} →</a></div>
+    return `<div class="card-h"><h2>${t('ov.topClients')}</h2><a href="clients" data-route>${t('app.clients')}</a></div>
       <p class="sub" style="margin-top:-6px">${t('ov.allClear')}</p>
       ${top.length ? `<div class="top-clients">${top.map((c) => `<a href="${c.id ? 'clients/' + esc(c.id) : 'invoices'}" data-route><span class="cl-av">${esc(initials(c.name))}</span><b>${esc(c.name || '—')}</b><span class="v">${money(c.v, cur, lang)}</span><span class="bar-mini"><i style="width:${Math.max(6, (c.v / max) * 100)}%"></i></span></a>`).join('')}</div>` : ''}`;
   }
-  return `<div class="card-h"><h2>${t('ov.attention')}</h2><a href="invoices?status=overdue" data-route>${t('ov.all')} →</a></div>${body}`;
+  return `<div class="card-h"><h2>${t('ov.attention')}</h2><a href="invoices?status=overdue" data-route>${t('ov.all')}</a></div>${body}`;
 }
 // Bars per month: the paid part in orange, the rest in grey. Time on the x axis, bars start at zero (DB-08).
 function drawChart(d, cur) {
@@ -749,11 +794,13 @@ function clientDialog(c = null, onSave) {
     <div class="grid2">${f('ico', 'ed.ico', 'text', 'inputmode="numeric"')}${f('dic', 'ed.dic')}</div>
     ${f('street', 'ed.street')}
     <div class="grid3">${f('city', 'ed.city')}${f('zip', 'ed.zip')}${f('country', 'ed.country')}</div>
-    <div class="grid2">${f('email', 'ed.email', 'email')}${f('dueDays', 'cl.defaultDue', 'number', 'min="0" max="365"')}</div>
+    <div class="grid2">${f('email', 'ed.email', 'email')}${f('phone', 'ed.phone', 'tel')}</div>
+    <div class="grid2">${f('dueDays', 'cl.defaultDue', 'number', 'min="0" max="365"')}</div>
     <label class="field"><span>${t('cl.defaultTpl')}</span><select name="template">${TEMPLATES.map((tp) => `<option value="${tp.id}" ${tp.id === x.template ? 'selected' : ''}>${tp.name}</option>`).join('')}</select></label>
     <label class="field"><span>${t('cl.notes')}</span><textarea name="notes">${esc(x.notes || '')}</textarea></label>
     <div class="dlg-actions"><button class="btn btn--quiet btn--sm" type="button" data-x>${t('c.cancel')}</button><button class="btn btn--primary btn--sm" type="submit">${t('cl.save')}</button></div></form>`;
   document.body.append(d);
+  enhancePhones(d);
   enhanceSelects(d);
   const close = () => { closeSel(true); d.classList.add('out'); setTimeout(() => { d.close(); d.remove(); }, 200); };
   $$('[data-x]', d).forEach((b) => b.addEventListener('click', close));
@@ -762,8 +809,9 @@ function clientDialog(c = null, onSave) {
     e.preventDefault();
     const form = e.target;
     if (!form.name.value.trim()) { form.name.setAttribute('aria-invalid', 'true'); form.name.focus(); return; }
+    if (!checkAll(form)) { toast(t('v.fix')); return; }
     const out = { ...x, id: x.id || uid() };
-    for (const k of ['name', 'ico', 'dic', 'street', 'city', 'zip', 'country', 'email', 'dueDays', 'template', 'notes']) out[k] = form[k].value.trim();
+    for (const k of ['name', 'ico', 'dic', 'street', 'city', 'zip', 'country', 'email', 'phone', 'dueDays', 'template', 'notes']) out[k] = form[k].value.trim();
     store.update((dd) => { const i = dd.clients.findIndex((k) => k.id === out.id); if (i >= 0) dd.clients[i] = out; else dd.clients.push(out); });
     close();
     toast(t('cl.saved'));
@@ -847,6 +895,7 @@ function drawProfile() {
   bindFiles(form, files, () => {});
   form.addEventListener('submit', (e) => {
     e.preventDefault();
+    if (!checkAll(form)) { toast(t('v.fix')); return; }
     store.update((dd) => {
       const P = dd.profile;
       for (const el of form.elements) {
@@ -1335,6 +1384,7 @@ function edFillProfile() {
   if (P.logo) ed.inv.logo = P.logo;
   if (P.signature) ed.inv.signature = P.signature;
   for (const [k, v] of Object.entries(ed.inv.supplier)) { const el = $(`[data-k="supplier.${k}"]`); if (el) el.value = v; }
+  syncPhones($('.ed-form'));
   syncSelects($('.ed-form'));
   for (const k of ['account', 'iban', 'swift']) { const el = $(`[data-k="payment.${k}"]`); if (el) el.value = ed.inv.payment[k]; }
   edToggleVat();

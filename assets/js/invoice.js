@@ -2,7 +2,8 @@
 // No DOM here, so the same functions run in the browser and in `node --test`.
 
 export const VAT_RATES = [21, 12, 0];
-export const CURRENCIES = ['CZK', 'EUR', 'USD', 'GBP'];
+// Czech crown first, then the most traded currencies in the world (BIS triennial survey)
+export const CURRENCIES = ['CZK', 'EUR', 'USD', 'GBP', 'JPY', 'CNY', 'AUD', 'CAD', 'CHF', 'HKD', 'SGD', 'SEK', 'KRW', 'NOK', 'NZD', 'INR', 'PLN'];
 
 const round2 = (n) => Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 const num = (v) => {
@@ -45,7 +46,7 @@ export function totals(inv) {
 
 export function money(n, currency = 'CZK', lang = 'en') {
   const loc = lang === 'cs' ? 'cs-CZ' : 'en-GB';
-  try { return new Intl.NumberFormat(loc, { style: 'currency', currency, minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n || 0); }
+  try { return new Intl.NumberFormat(loc, { style: 'currency', currency }).format(n || 0); } // yen and won have no decimals
   catch { return `${(n || 0).toFixed(2)} ${currency}`; }
 }
 

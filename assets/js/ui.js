@@ -269,3 +269,35 @@ export function helpTips(root = document) {
     addEventListener('scroll', hide, { passive: true, capture: true });
   });
 }
+
+// Two-way switches (.lang, .toggle): the chosen pill slides to the pressed button instead of jumping.
+if (typeof document !== 'undefined') {
+  const sync = () => {
+    document.querySelectorAll('.lang, .toggle').forEach((g) => {
+      const on = g.querySelector('button[aria-pressed="true"]');
+      let ind = g.querySelector(':scope > .pill-ind');
+      if (!on || !g.offsetParent) return;
+      if (!ind) { ind = document.createElement('span'); ind.className = 'pill-ind'; ind.setAttribute('aria-hidden', 'true'); g.prepend(ind); }
+      const x = on.offsetLeft, w = on.offsetWidth;
+      if (ind.dataset.x === String(x) && ind.dataset.w === String(w)) return;
+      const first = !ind.dataset.x;
+      if (first) ind.style.transition = 'none';
+      ind.style.transform = `translateX(${x}px)`;
+      ind.style.width = `${w}px`;
+      ind.style.height = `${on.offsetHeight}px`;
+      ind.style.top = `${on.offsetTop}px`;
+      ind.dataset.x = x; ind.dataset.w = w;
+      g.classList.add('has-ind');
+      if (first) requestAnimationFrame(() => requestAnimationFrame(() => { ind.style.transition = ''; }));
+    });
+  };
+  let q = 0;
+  const later = () => { if (!q) q = requestAnimationFrame(() => { q = 0; sync(); }); };
+  const start = () => {
+    sync();
+    new MutationObserver(later).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-pressed', 'hidden', 'class'] });
+    addEventListener('resize', later);
+    document.fonts?.ready.then(later);
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+}

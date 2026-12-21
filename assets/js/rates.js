@@ -6,7 +6,7 @@ const SOURCES = [
   ['https://api.frankfurter.dev/v1/latest?base=EUR', (j) => ({ rates: { EUR: 1, ...j.rates }, date: j.date, source: 'ECB (frankfurter.dev)' })],
   ['https://open.er-api.com/v6/latest/EUR', (j) => ({ rates: j.rates, date: (j.time_last_update_utc || '').slice(5, 16), source: 'open.er-api.com' })],
 ];
-export const DISPLAY_CURRENCIES = ['CZK', 'EUR', 'USD', 'GBP', 'PLN', 'CHF'];
+export { CURRENCIES as DISPLAY_CURRENCIES } from './invoice.js';
 
 let state = null;
 try { state = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch { state = null; }
