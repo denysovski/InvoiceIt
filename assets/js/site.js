@@ -89,7 +89,7 @@ function drawCallouts() {
   const host = $('[data-callouts]');
   if (!host) return;
   if (!host.querySelector('.co')) {
-    $('[data-co-lines]').innerHTML = CALLOUTS.map(() => '<path pathLength="1"/><circle class="end" r="3"/><circle class="tip" r="3.5"/>').join('');
+    $('[data-co-lines]').innerHTML = CALLOUTS.map(() => '<path pathLength="1" stroke-dashoffset="1"/><circle class="end" r="3"/><circle class="tip" r="3.5"/>').join('');
     CALLOUTS.forEach(() => host.insertAdjacentHTML('beforeend', '<div class="co"><b></b><span></span></div>'));
   }
   $$('.co', host).forEach((c, i) => { const k = CALLOUTS[i][4]; c.firstChild.textContent = t(k + 't', {}, lang); c.lastChild.textContent = t(k + 'd', {}, lang); });
@@ -157,7 +157,7 @@ function showcase() {
   tl.fromTo(stage, { '--tilt': 1, '--zoom': 0.9 }, { '--tilt': 0, '--zoom': END_ZOOM, ease: 'power2.inOut', duration: 0.36 })
     .fromTo(cards, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, ease: 'power2.out', duration: 0.1 }, 0.38)
     .fromTo(ends, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.03 }, 0.46)
-    .fromTo(paths, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.3 }, 0.48)
+    .fromTo(paths, { attr: { 'stroke-dashoffset': 1 } }, { attr: { 'stroke-dashoffset': 0 }, duration: 0.3 }, 0.48)
     .fromTo(tips, { autoAlpha: 0, scale: 0.2, transformOrigin: '50% 50%' }, { autoAlpha: 1, scale: 1, duration: 0.06 }, 0.78)
     .to({}, { duration: 0.16 });
 }

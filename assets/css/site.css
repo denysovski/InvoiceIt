@@ -200,7 +200,7 @@
 .dash { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; transform-origin: 0 0; transform: scale(var(--ds, .9)); border-radius: inherit; overflow: hidden; }
 .callouts { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
 .co-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.co-lines path { fill: none; stroke: rgba(255, 190, 160, .55); stroke-width: 1; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.co-lines path { fill: none; stroke: rgba(255, 190, 160, .55); stroke-width: 1; stroke-dasharray: 1; }
 .co-lines circle { fill: var(--or); opacity: 0; }
 .co-lines circle.end { fill: none; stroke: rgba(255, 190, 160, .7); }
 .callouts.on .co-lines path { stroke-dashoffset: 0; }
