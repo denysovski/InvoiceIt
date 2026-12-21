@@ -183,8 +183,8 @@ function drawSlides() {
   const track = $('[data-track]');
   if (!track) return;
   const sheets = '<div class="sl-sheets"></div>';
-  // Fill: the editor on a laptop, turned to the side
-  const fill = `<div class="lap" aria-hidden="true"><div class="lap-lid"><div class="lap-screen"><img src="assets/img/shot-editor.jpg" width="1680" height="1050" alt="" decoding="async" loading="lazy" draggable="false"></div></div><div class="lap-base"><i></i></div></div>`;
+  // Fill: a close-up of the client form, turned a little to the side
+  const fill = `<div class="zoom" aria-hidden="true"><img src="assets/img/shot-form.jpg" width="920" height="1020" alt="" decoding="async" loading="lazy" draggable="false"></div>`;
   // Send: the invoice goes out along a line of ways to deliver it, fading into the distance
   const ways = ['mail', 'inbox', 'chat', 'pdf', 'cloud', 'forum', 'link', 'drive', 'share', 'print', 'qr'];
   const send = `<div class="send" aria-hidden="true"><div class="send-doc">${ic('form')}</div><div class="send-way">${ways.map((w, k) => `<span style="--k:${k}">${ic(w)}</span>`).join('')}</div></div>`;

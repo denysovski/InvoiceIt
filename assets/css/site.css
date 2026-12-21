@@ -550,3 +550,16 @@
   background: var(--grain); background-size: 110px; mix-blend-mode: overlay; opacity: .55; }
 .ph-layers i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--grain); background-size: 90px; mix-blend-mode: overlay; opacity: .5; }
 .ph-screen::before { content: ""; position: absolute; inset: 0; z-index: 3; pointer-events: none; background: var(--grain); background-size: 140px; mix-blend-mode: soft-light; opacity: .35; }
+
+/* fill: a close-up of the form, seen slightly from the side */
+.zoom { width: min(58%, 620px); border-radius: 22px; overflow: hidden; transform: perspective(1600px) rotateY(-22deg) rotateX(9deg) rotateZ(2deg) translateY(8%); transform-origin: 50% 40%;
+  box-shadow: 0 0 0 1px rgba(255,255,255,.08); -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent 98%); mask-image: linear-gradient(180deg, #000 70%, transparent 98%);
+  transition: transform .9s cubic-bezier(.2, .8, .2, 1); }
+.zoom img { display: block; width: 100%; height: auto; }
+.slide.is-on > .zoom { transform: perspective(1600px) rotateY(-22deg) rotateX(9deg) rotateZ(2deg) translateY(8%); }
+.zoom:hover, .slide.is-on > .zoom:hover { transform: perspective(1600px) rotateY(-16deg) rotateX(7deg) rotateZ(1deg) translateY(6%) scale(1.04); }
+/* send: no line under the icons */
+.send-way::before { display: none !important; }
+/* design: hovering one design dims the others, both ways smoothly */
+.sl-sheets .sheet-frame { transition: transform .5s cubic-bezier(.2, .8, .2, 1), rotate .5s cubic-bezier(.2, .8, .2, 1), box-shadow .5s var(--ease), filter .5s var(--ease), opacity .5s var(--ease) !important; }
+.sl-sheets:hover .sheet-frame:not(:hover) { filter: brightness(.4) blur(1px); opacity: .7; }

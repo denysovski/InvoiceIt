@@ -619,15 +619,15 @@
 
 /* sidebar collapse: every label wipes out together, then the rail narrows; opening widens first,
    then the labels wipe back in one after another from the top */
-.shell { transition: grid-template-columns .46s cubic-bezier(.65, 0, .25, 1) .06s; }
-.side-closed .shell { transition-delay: .12s; }
+.shell { transition: grid-template-columns .3s cubic-bezier(.65, 0, .25, 1) .02s; }
+.side-closed .shell { transition-delay: .07s; }
 .side-nav a span, .side-who, .side-label, .side-foot .side-more {
   clip-path: inset(-4px 0 -4px 0); opacity: 1; filter: none; transform: none;
-  transition: clip-path .38s cubic-bezier(.2, .8, .2, 1) calc(.26s + var(--i, 0) * 24ms), opacity .3s var(--ease) calc(.26s + var(--i, 0) * 24ms), filter .3s var(--ease) calc(.26s + var(--i, 0) * 24ms), visibility 0s; }
+  transition: clip-path .28s cubic-bezier(.2, .8, .2, 1) calc(.16s + var(--i, 0) * 14ms), opacity .22s var(--ease) calc(.16s + var(--i, 0) * 14ms), filter .22s var(--ease) calc(.16s + var(--i, 0) * 14ms), visibility 0s; }
 .side-nav a .count { clip-path: none; }
 .side-closed .side-nav a span, .side-closed .side-who, .side-closed .side-label, .side-closed .side-foot .side-more {
   clip-path: inset(-4px 100% -4px 0); opacity: 0; filter: blur(3px); transform: none; visibility: hidden;
-  transition: clip-path .2s cubic-bezier(.4, 0, 1, 1), opacity .18s var(--ease-in), filter .18s var(--ease-in), visibility 0s .2s; }
+  transition: clip-path .13s cubic-bezier(.4, 0, 1, 1), opacity .12s var(--ease-in), filter .12s var(--ease-in), visibility 0s .13s; }
 @media (prefers-reduced-motion: reduce) { .side-nav a span, .side-who, .side-label { transition: opacity .15s !important; clip-path: none !important; filter: none !important; } }
 @media (max-width: 960px) {
   .side-closed .side-nav a span, .side-closed .side-who, .side-closed .side-label, .side-closed .side-foot .side-more { clip-path: inset(-4px 0 -4px 0); opacity: 1; filter: none; visibility: visible; }
