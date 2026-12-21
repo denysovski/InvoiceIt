@@ -920,20 +920,22 @@ function applyTheme(id) {
   else delete document.documentElement.dataset.theme;
 }
 let offRates = null;
+let setTab = 'theme';
 function drawSettings() {
   const d = data();
   const cur = showCur(d);
   const th = d.settings.theme || 'ember';
   view().innerHTML = `<div class="view">
     <div class="view-head"><div><h1>${t('app.settings')}</h1><p>${t('set.lead')}</p></div></div>
+    <div class="toggle set-tabs" role="tablist" aria-label="${t('app.settings')}">${[['theme', 'set.theme'], ['prefs', 'set.prefs'], ['data', 'pf.dataTitle']].map(([k, l]) => `<button type="button" role="tab" data-set-tab="${k}" aria-pressed="${setTab === k}" aria-selected="${setTab === k}">${t(l)}</button>`).join('')}</div>
     <div class="set-grid">
-      <section class="card"><h2>${t('set.theme')}</h2><p class="sub">${t('set.themeSub')}</p>
+      <section class="card" data-set-pane="theme" ${setTab === 'theme' ? '' : 'hidden'}><h2>${t('set.theme')}</h2><p class="sub">${t('set.themeSub')}</p>
         <div class="themes" role="radiogroup" aria-label="${t('set.theme')}">${THEMES.map(([id, c]) => `<button class="theme" type="button" role="radio" aria-checked="${id === th}" data-theme-pick="${id}" style="--sw:${c}"><span class="theme-sw" aria-hidden="true"><i style="height:40%"></i><i style="height:75%"></i><i style="height:55%"></i><i style="height:100%"></i></span>${t('set.th.' + id)}</button>`).join('')}</div></section>
-      <section class="card"><h2>${t('set.prefs')}</h2>
+      <section class="card" data-set-pane="prefs" ${setTab === 'prefs' ? '' : 'hidden'}><h2>${t('set.prefs')}</h2>
         <div class="set-row"><span>${t('lang.label')}</span><div class="lang" role="group" aria-label="${t('lang.label')}"><button type="button" data-lang-btn="en" aria-pressed="${lang === 'en'}">EN</button><button type="button" data-lang-btn="cs" aria-pressed="${lang === 'cs'}">CZ</button></div></div>
         <label class="field"><span>${t('set.currency')}</span><select data-show-cur>${DISPLAY_CURRENCIES.map((c) => `<option ${c === cur ? 'selected' : ''}>${c}</option>`).join('')}</select><span class="help">${t('set.currencyHelp')}</span></label>
         <div data-rates></div></section>
-      <section class="card"><h2>${t('pf.dataTitle')}</h2><p>${t('pf.dataBody')}</p>
+      <section class="card" data-set-pane="data" ${setTab === 'data' ? '' : 'hidden'}><h2>${t('pf.dataTitle')}</h2><p>${t('pf.dataBody')}</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn--light btn--sm" type="button" data-export>${icon('download')}<span>${t('pf.export')}</span></button>
         <label class="btn btn--quiet btn--sm" style="cursor:pointer"><span>${t('pf.import')}</span><input type="file" accept="application/json,.json" data-import class="sr"></label></div>
         <div class="danger-zone"><button class="btn btn--danger btn--sm" type="button" data-delacct style="justify-self:start">${icon('trash')}<span>${t('pf.deleteAccount')}</span></button></div></section>
@@ -957,6 +959,14 @@ function drawSettings() {
   offRates = onRates(() => { if (current === 'settings') drawRates(); });
   refreshRates();
   view().addEventListener('click', async (e) => {
+    const tabBtn = e.target.closest('[data-set-tab]');
+    if (tabBtn) {
+      // switch section like the 6 / 12 months switch: the pill slides, the panel fades in
+      setTab = tabBtn.dataset.setTab;
+      $$('[data-set-tab]').forEach((b) => { const on = b === tabBtn; b.setAttribute('aria-pressed', String(on)); b.setAttribute('aria-selected', String(on)); });
+      $$('[data-set-pane]').forEach((p) => { p.hidden = p.dataset.setPane !== setTab; });
+      return;
+    }
     const pick = e.target.closest('[data-theme-pick]');
     if (pick) {
       store.update((dd) => { dd.settings.theme = pick.dataset.themePick; });
