@@ -105,7 +105,7 @@ button { cursor: pointer; }
 ::-webkit-scrollbar-corner { background: transparent; }
 /* sliding pill behind the chosen option of .lang and .toggle */
 .lang, .toggle { position: relative; isolation: isolate; }
-.pill-ind { position: absolute; left: 0; z-index: -1; border-radius: 999px; background: var(--paper); pointer-events: none; transition: transform .45s cubic-bezier(.3, 1.25, .4, 1), width .45s cubic-bezier(.3, 1.25, .4, 1); }
+.pill-ind { position: absolute; left: 0; z-index: -1; border-radius: 999px; background: var(--paper); pointer-events: none; transition: transform .45s cubic-bezier(.65, 0, .25, 1), width .45s cubic-bezier(.65, 0, .25, 1); }
 .toggle .pill-ind { background: var(--orange); }
 .has-ind > button[aria-pressed="true"], .has-ind > button[aria-pressed="true"]:hover { background: transparent !important; }
 .lang > button, .toggle > button { position: relative; transition: color .35s var(--ease), opacity .35s var(--ease), background-color .3s var(--ease); }
