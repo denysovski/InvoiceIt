@@ -160,6 +160,26 @@ function showcase() {
     .to({}, { duration: 0.25 });
 }
 
+// ---- the cave around the phone: dark stones, coins and paper forms floating at different depths ----
+function cave() {
+  const host = $('[data-cave]');
+  if (!host) return;
+  // [kind, x %, y %, size px, depth 0 (near) .. 1 (far), rotation]
+  const items = [
+    ['rock', 6, 8, 120, 0.2, 10], ['coin', 22, 18, 62, 0.55, -18, '€'], ['rock', 86, 6, 150, 0.1, -20], ['form', 74, 26, 78, 0.6, 14],
+    ['rock', -4, 52, 170, 0.05, 30], ['coin', 16, 70, 70, 0.35, 24, 'Kč'], ['rock', 92, 48, 110, 0.3, 50], ['coin', 84, 74, 56, 0.6, -12, '$'],
+    ['form', 8, 36, 64, 0.75, -16], ['rock', 30, 92, 140, 0.15, -8], ['rock', 70, 96, 120, 0.25, 70], ['coin', 64, 8, 40, 0.85, 8, '£'], ['rock', 48, 2, 60, 0.9, 0],
+  ];
+  // rocks get an uneven outline from a seeded polygon, so each one is a different stone
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  const stone = () => { const n = 11; return `polygon(${Array.from({ length: n }, (_, k) => { const a = (k / n) * Math.PI * 2, r = 38 + rnd() * 12; return `${(50 + Math.cos(a) * r).toFixed(1)}% ${(50 + Math.sin(a) * r).toFixed(1)}%`; }).join(',')})`; };
+  host.innerHTML = items.map(([k, x, y, sz, z, r, sym], i) => `<span class="cv cv-${k}" style="--x:${x}%;--y:${y}%;--s:${sz}px;--z:${z};--r:${r}deg;--i:${i}${k === 'rock' ? `;clip-path:${stone()}` : ''}">${k === 'coin' ? `<b>${sym}</b>` : k === 'form' ? '<i></i><i></i><i></i>' : ''}</span>`).join('');
+  if (!motion) return;
+  // a little parallax: near things move more than far ones while the section scrolls by
+  G.to($$('.cv', host), { y: (i, el) => -60 * (1 - +getComputedStyle(el).getPropertyValue('--z')), ease: 'none', scrollTrigger: { trigger: host, start: 'top bottom', end: 'bottom top', scrub: 0.6 } });
+}
+
 // ---- the phone: turns with the scroll and leans towards the pointer ----
 function phone() {
   const stage = $('[data-phone-stage]'), ph = $('[data-phone]');
@@ -357,7 +377,6 @@ document.addEventListener('dragstart', (e) => { if (e.target.closest?.('a, img, 
 const lenis = smoothScroll();
 if (lenis && motion) { G.ticker.lagSmoothing(0); }
 $$('[data-grain]').forEach((c) => grainBackground(c));
-$$('[data-grain-soft]').forEach((c) => grainBackground(c));
 applyLanguage(lang, true);
 header(lenis);
 mobileMenu(lenis);
@@ -365,6 +384,7 @@ faq();
 tour();
 dashHover();
 showcase();
+cave();
 phone();
 scrollMotion();
 footer(() => lang);
