@@ -542,3 +542,5 @@
 .send:hover .send-doc { transform: scale(1.05) rotate(-4deg); }
 @media (prefers-reduced-motion: reduce) { .slide > * { opacity: 1; transform: none; filter: none; transition: none; } .send:hover .send-way span { animation: none; } }
 .tab-prog { font-style: normal; }
+/* the lines glow softly too, in the same warm tone as the dots */
+.co-lines path { stroke: rgba(255, 170, 130, .85) !important; stroke-width: 1.2 !important; filter: drop-shadow(0 0 2px rgba(255, 133, 82, .8)) drop-shadow(0 0 6px rgba(255, 133, 82, .35)); }
