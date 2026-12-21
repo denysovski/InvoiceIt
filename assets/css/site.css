@@ -194,7 +194,7 @@
 .show-stage { --tilt: 1; --zoom: .9; position: relative; width: min(1240px, 100%, (100vh - 96px) * 1.6); perspective: 2200px; perspective-origin: 50% 20%; }
 .dash-frame { position: relative; aspect-ratio: 1280 / 800; transform-style: preserve-3d; transform-origin: 50% 40%;
   transform: rotateX(calc(var(--tilt) * 20deg)) rotateY(calc(var(--tilt) * -18deg)) rotateZ(calc(var(--tilt) * 4deg)) scale(var(--zoom));
-  border-radius: 20px; box-shadow: 0 90px 160px -60px rgba(0,0,0,.95); background: #0c0c0d; }
+  border-radius: 20px; box-shadow: none; background: #0c0c0d; }
 .dash { position: absolute; left: 0; top: 0; width: 1280px; height: 800px; transform-origin: 0 0; transform: scale(var(--ds, .9)); border-radius: inherit; overflow: hidden; }
 .callouts { position: absolute; inset: 0; pointer-events: none; z-index: 3; }
 .co-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
