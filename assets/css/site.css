@@ -36,8 +36,9 @@
 .hero-bg, .end-bg { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.2s var(--ease);
   background: radial-gradient(70% 45% at 50% 100%, #7a2a08 0%, #250a02 45%, #000 80%); }
 .hero-bg.on, .end-bg.on, .hero-bg.no-gl, .end-bg.no-gl { opacity: 1; }
-.hero::after { content: ""; position: absolute; inset: auto 0 0; height: 62%; z-index: -1; pointer-events: none;
-  background: linear-gradient(180deg, rgba(8,8,10,0) 0%, rgba(8,8,10,.18) 22%, rgba(8,8,10,.5) 48%, rgba(8,8,10,.82) 72%, var(--bg) 92%); }
+.hero::after { content: ""; position: absolute; inset: auto 0 0; height: 82%; z-index: -1; pointer-events: none;
+  /* an eased fade: it darkens slowly at first and reaches the page black before the bottom */
+  background: linear-gradient(180deg, rgba(8,8,10,0) 0%, rgba(8,8,10,.04) 10%, rgba(8,8,10,.12) 20%, rgba(8,8,10,.24) 30%, rgba(8,8,10,.38) 40%, rgba(8,8,10,.53) 50%, rgba(8,8,10,.67) 60%, rgba(8,8,10,.8) 70%, rgba(8,8,10,.9) 79%, rgba(8,8,10,.97) 88%, var(--bg) 96%); }
 .hero::before { content: ""; position: absolute; inset: 0 0 auto; height: 40%; z-index: -1; pointer-events: none; background: linear-gradient(180deg, rgba(0,0,0,.55), transparent); }
 .hero-bg { height: 100%; }
 :root { --or: #ff8552; --or-2: #ffb592; }
@@ -184,7 +185,7 @@
 .site button { caret-color: transparent; }
 /* language switch: the page fades instead of jumping */
 /* language switch: words blur out, change, and come back into focus */
-.site [data-i18n], .dm, .tour-track, .callouts, .tab-text, [data-art-check], [data-art-qr] { transition: opacity .28s var(--ease), filter .28s var(--ease); }
+.lang-anim [data-i18n], .lang-anim .dm, .lang-anim .tour-track, .lang-anim .callouts, .lang-anim [data-art-check], .lang-anim [data-art-qr] { transition: opacity .28s var(--ease), filter .28s var(--ease) !important; }
 .lang-swap .site [data-i18n], .lang-swap [data-i18n], .lang-swap .dm, .lang-swap .tour-track, .lang-swap .callouts, .lang-swap [data-art-check], .lang-swap [data-art-qr] { opacity: 0; filter: blur(8px); }
 
 /* the dashboard: straddles the hero and the dark below, turned in 3D, then flattens towards you */

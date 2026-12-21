@@ -262,14 +262,17 @@ function applyLanguage(l, first) {
 function setLanguage(l) {
   if (reduceMotion()) { applyLanguage(l); return; }
   const root = document.documentElement;
-  root.classList.add('lang-swap');
+  // the blur transition is only switched on while the language changes, so it never fights GSAP
+  root.classList.add('lang-anim');
+  requestAnimationFrame(() => root.classList.add('lang-swap'));
   setTimeout(() => {
     const y = scrollY;
     applyLanguage(l);
     window.ScrollTrigger?.refresh();
     if (Math.abs(scrollY - y) > 1) scrollTo(0, y);
     requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove('lang-swap')));
-  }, 290);
+    setTimeout(() => root.classList.remove('lang-anim'), 700);
+  }, 300);
 }
 
 // header: hides on the first pixel down, comes back on the first pixel up
