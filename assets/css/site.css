@@ -46,7 +46,7 @@
 .pill { display: inline-flex; align-items: center; gap: 10px; padding: 6px 12px 6px 6px; border-radius: var(--r-pill); background: rgba(255,255,255,.05); box-shadow: inset 0 0 0 1px var(--edge-2); color: #d9d9de; font-size: 13.5px; text-decoration: none; transition: background-color .25s; }
 .pill:hover { background: rgba(255,255,255,.09); }
 .pill b { padding: 3px 9px; border-radius: var(--r-pill); background: #ffb38f; color: #1a0b04; font-weight: 500; font-size: 12.5px; }
-.pill .icon { box-sizing: content-box; width: 10px; height: 10px; padding: 6px; margin-right: -6px; border-radius: 50%; background: #fff; color: var(--or); }
+.pill .icon { box-sizing: content-box; width: 10px; height: 10px; padding: 6px; margin-right: -6px; border-radius: 50%; background: var(--or); color: #fff; }
 .pill { padding-right: 6px !important; background: rgba(255,255,255,.07) !important; -webkit-backdrop-filter: blur(22px) saturate(1.4); backdrop-filter: blur(22px) saturate(1.4); }
 .pill:hover { background: rgba(255,255,255,.12) !important; }
 .kicker { color: #ffd2bd; font-size: 15px; margin-top: 10px; }
@@ -509,3 +509,36 @@
 .phone { transform: rotateX(var(--rx, 12deg)) rotateY(var(--ry, -14deg)) rotateZ(var(--rz, 6deg)) !important; animation: hover-float 6s ease-in-out infinite; }
 @keyframes hover-float { 0%, 100% { translate: 0 -8px; } 50% { translate: 0 10px; } }
 @media (prefers-reduced-motion: reduce) { .phone { animation: none; } }
+
+/* glowing (but quiet) dots where the lines meet the dashboard */
+.co-lines .tip { fill: #ffb08a; filter: drop-shadow(0 0 3px rgba(255, 133, 82, .9)) drop-shadow(0 0 8px rgba(255, 133, 82, .45)); }
+
+/* phone section: lower exposure for the rock and the phone */
+.cave-img { filter: brightness(.42) contrast(1.1) saturate(0) !important; }
+.ph-layers i { background: linear-gradient(90deg, #161618, #0a0a0b 22%, #060607 50%, #0b0b0c 78%, #18181a) !important; }
+.ph-front { background: linear-gradient(145deg, #121214, #050506 40%, #0c0c0d) !important;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.07), inset 0 0 0 2px rgba(0,0,0,.85), 0 0 0 .5px rgba(255,255,255,.08) !important; }
+.ph-back { background: radial-gradient(120% 90% at 30% 20%, #111113, #050506 70%) !important; }
+.ph-view img { filter: brightness(.78) !important; }
+.ph-home { background: rgba(255,255,255,.4) !important; }
+
+/* tour tabs: the timer fills in orange, and the label turns white where it has passed */
+.tab-prog { background: var(--or) !important; overflow: hidden; z-index: 1 !important; }
+.tab-prog span { position: absolute; left: 0; top: 0; height: 100%; width: var(--bw, 104px); display: grid; place-items: center; color: #fff; white-space: nowrap; }
+.tab-list button > span { position: relative; z-index: 0; }
+
+/* each slide plays its entrance when it comes in */
+.slide > * { opacity: 0; transform: translateY(26px) scale(.97); filter: blur(6px); transition: opacity .7s var(--ease), transform .9s cubic-bezier(.2, .8, .2, 1), filter .7s var(--ease); }
+.slide.is-on > * { opacity: 1; transform: none; filter: none; transition-delay: .35s; }
+.sl-sheets .sheet-frame { transition: transform .5s cubic-bezier(.2, .8, .2, 1), rotate .5s cubic-bezier(.2, .8, .2, 1), box-shadow .5s var(--ease); }
+.sl-sheets .sheet-frame:hover { transform: translateY(-22px) scale(1.07); rotate: 0deg; box-shadow: 0 60px 100px -30px rgba(0,0,0,1), 0 0 0 1px rgba(255,190,160,.35); z-index: 2; }
+.sl-sheets .sheet-frame:nth-child(2):hover { transform: translateY(-34px) scale(1.12); }
+.lap { transition: transform .8s cubic-bezier(.2, .8, .2, 1); }
+.lap:hover { transform: perspective(1800px) rotateX(6deg) rotateY(-16deg) rotateZ(.5deg) translateY(-5%); }
+/* send: on hover the line of ways out starts to ripple */
+.send:hover .send-way span { animation: ripple 1.6s ease-in-out infinite; animation-delay: calc(var(--k) * .09s); }
+@keyframes ripple { 0%, 100% { translate: 0 0; } 50% { translate: 0 -16px; } }
+.send-doc { transition: transform .5s cubic-bezier(.2, .8, .2, 1); }
+.send:hover .send-doc { transform: scale(1.05) rotate(-4deg); }
+@media (prefers-reduced-motion: reduce) { .slide > * { opacity: 1; transform: none; filter: none; transition: none; } .send:hover .send-way span { animation: none; } }
+.tab-prog { font-style: normal; }

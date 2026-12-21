@@ -19,14 +19,14 @@
 <link rel="preload" href="assets/fonts/inter-tight-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/host-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/js/vendor/lenis.css">
-<link rel="stylesheet" href="assets/css/base.css?v=14">
-<link rel="stylesheet" href="assets/css/invoice.css?v=14">
-<link rel="stylesheet" href="assets/css/site.css?v=14">
+<link rel="stylesheet" href="assets/css/base.css?v=15">
+<link rel="stylesheet" href="assets/css/invoice.css?v=15">
+<link rel="stylesheet" href="assets/css/site.css?v=15">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"InvoiceIt","url":"https://denysovski.github.io/InvoiceIt/","applicationCategory":"BusinessApplication","operatingSystem":"Web","inLanguage":["en","cs"],"offers":{"@type":"Offer","price":"0","priceCurrency":"CZK"},"author":{"@type":"Person","name":"Daniel Svoboda"}}</script>
 <script src="assets/js/vendor/gsap.min.js" defer></script>
 <script src="assets/js/vendor/ScrollTrigger.min.js" defer></script>
 <script src="assets/js/vendor/SplitText.min.js" defer></script>
-<script type="module" src="assets/js/site.js?v=14"></script>
+<script type="module" src="assets/js/site.js?v=15"></script>
 </head>
 <body class="site" id="top">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -173,9 +173,9 @@
     <div class="sec-head"><h2 id="t-t" class="sec-title" data-rise data-i18n="l.tabs.title">From draft to paid</h2></div>
     <div class="tour" data-tour data-rise>
       <div class="tab-list" role="tablist" aria-label="Tour">
-        <button role="tab" type="button" aria-selected="true" aria-controls="tour-p" data-tab="0"><span data-i18n="l.t1">Design</span><i class="tab-prog"></i></button>
-        <button role="tab" type="button" aria-selected="false" aria-controls="tour-p" data-tab="1" tabindex="-1"><span data-i18n="l.t2">Fill</span><i class="tab-prog"></i></button>
-        <button role="tab" type="button" aria-selected="false" aria-controls="tour-p" data-tab="2" tabindex="-1"><span data-i18n="l.t3">Send</span><i class="tab-prog"></i></button>
+        <button role="tab" type="button" aria-selected="true" aria-controls="tour-p" data-tab="0"><span data-i18n="l.t1">Design</span><i class="tab-prog" aria-hidden="true"><span data-i18n="l.t1">Design</span></i></button>
+        <button role="tab" type="button" aria-selected="false" aria-controls="tour-p" data-tab="1" tabindex="-1"><span data-i18n="l.t2">Fill</span><i class="tab-prog" aria-hidden="true"><span data-i18n="l.t2">Fill</span></i></button>
+        <button role="tab" type="button" aria-selected="false" aria-controls="tour-p" data-tab="2" tabindex="-1"><span data-i18n="l.t3">Send</span><i class="tab-prog" aria-hidden="true"><span data-i18n="l.t3">Send</span></i></button>
       </div>
       <div class="tour-panel" id="tour-p" role="tabpanel">
         <p class="tab-text" data-tab-text></p>

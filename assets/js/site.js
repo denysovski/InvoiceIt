@@ -20,15 +20,14 @@ function drawVisuals() {
   const check = $('[data-art-check]');
   if (check) {
     const rows = cs()
-      ? [['IČO 12345679', 'platné', 1], ['Zápis v rejstříku', '§ 435', 1], ['DIČ odběratele', 'platné', 1], ['Datum splatnosti', 'doporučené', 0]]
-      : [['IČO 12345679', 'valid', 1], ['Register entry', '§ 435', 1], ['Client VAT ID', 'valid', 1], ['Due date', 'recommended', 0]];
+      ? [['IČO 12345679', 'Platné', 1], ['Zápis v rejstříku', '§ 435', 1], ['DIČ odběratele', 'Platné', 1], ['Datum splatnosti', 'Doporučené', 0]]
+      : [['IČO 12345679', 'Valid', 1], ['Register entry', '§ 435', 1], ['Client VAT ID', 'Valid', 1], ['Due date', 'Recommended', 0]];
     check.innerHTML = `<div class="ckcard"><div class="ckbar"><i></i></div>${rows.map(([a, b, ok]) => `<div class="ckrow ${ok ? '' : 'bad'}">${ic(ok ? 'check' : 'alert')}<span>${a}</span><small>${b}</small></div>`).join('')}</div>`;
   }
   const qr = $('[data-art-qr]');
   if (qr) {
     const inv = sampleInvoice('studio', lang);
-    qr.innerHTML = `<div class="qrbox">${qrSvg(spayd(inv))}<span>${cs() ? 'QR platba · 138 000 Kč' : 'QR Platba · CZK 138,000'}</span></div>
-      <div class="notif"><i>${ic('check')}</i><div><b>${cs() ? 'Zaplaceno' : 'Paid'}</b>${cs() ? 'Faktura 2026047' : 'Invoice 2026047'}</div></div>`;
+    qr.innerHTML = `<div class="qrbox">${qrSvg(spayd(inv))}<span>${cs() ? 'QR platba · 138 000 Kč' : 'QR Platba · CZK 138,000'}</span></div>`;
   }
   drawDash();
   drawSlides();
@@ -151,13 +150,16 @@ function showcase() {
   }
   // Scrubbed with the scroll, so scrolling back up plays it in reverse: the lines retract, the cards fade,
   // then the dashboard tilts away again. Only transforms, opacity and stroke offsets move.
-  const cards = $$('.co'), paths = $$('[data-co-lines] path'), dots = $$('[data-co-lines] circle');
-  const tl = G.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: '[data-show-pin]', start: 'top top', end: '+=170%', pin: true, scrub: 0.5 } });
-  tl.fromTo(stage, { '--tilt': 1, '--zoom': 0.9 }, { '--tilt': 0, '--zoom': END_ZOOM, ease: 'power2.inOut', duration: 0.45 })
-    .fromTo(cards, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, ease: 'power2.out', duration: 0.12 }, 0.5)
-    .fromTo(paths, { strokeDashoffset: 1 }, { strokeDashoffset: 0, ease: 'power1.inOut', duration: 0.18 }, 0.56)
-    .fromTo(dots, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.05 }, 0.7)
-    .to({}, { duration: 0.25 });
+  const cards = $$('.co'), paths = $$('[data-co-lines] path');
+  const ends = $$('[data-co-lines] .end'), tips = $$('[data-co-lines] .tip');
+  const tl = G.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: '[data-show-pin]', start: 'top top', end: '+=220%', pin: true, scrub: 1 } });
+  // 1 the dashboard straightens, 2 the cards appear, 3 each line grows from its card to the dashboard, 4 the dot lights up
+  tl.fromTo(stage, { '--tilt': 1, '--zoom': 0.9 }, { '--tilt': 0, '--zoom': END_ZOOM, ease: 'power2.inOut', duration: 0.36 })
+    .fromTo(cards, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, ease: 'power2.out', duration: 0.1 }, 0.38)
+    .fromTo(ends, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.03 }, 0.46)
+    .fromTo(paths, { strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.3 }, 0.48)
+    .fromTo(tips, { autoAlpha: 0, scale: 0.2, transformOrigin: '50% 50%' }, { autoAlpha: 1, scale: 1, duration: 0.06 }, 0.78)
+    .to({}, { duration: 0.16 });
 }
 
 // ---- the phone: floats, and lies down further the more you scroll past it ----
@@ -199,6 +201,11 @@ function goTab(i, animate = true) {
   const text = $('[data-tab-text]');
   text.textContent = t(`l.t${i + 1}d`, {}, lang);
   track.style.transition = animate ? '' : 'none';
+  // the content of the slide coming in plays its entrance; the copy at the end mirrors the first slide
+  const slides = $$('.slide', track);
+  slides.forEach((sl, k) => sl.classList.toggle('is-on', k === i || (wrap && k === 3)));
+  // the timer label needs the tab's width to line up with the label under it
+  $$('[data-tab]').forEach((b) => b.style.setProperty('--bw', `${b.offsetWidth}px`));
   if (wrap) {
     // slide on to the copy of the first slide, then jump back without anyone seeing
     wrapping = true;
@@ -212,7 +219,9 @@ function tour() {
   const el = $('[data-tour]');
   if (!el) return;
   const list = $('.tab-list', el);
-  list.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) goTab(+b.dataset.tab); });
+  // a click starts that slide's timer from zero
+  const restart = () => { const p = $('[data-tab][aria-selected="true"] .tab-prog', el); if (p) { p.style.animation = 'none'; void p.offsetWidth; p.style.animation = ''; } };
+  list.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { goTab(+b.dataset.tab); restart(); } });
   list.addEventListener('keydown', (e) => {
     if (!['ArrowRight', 'ArrowLeft'].includes(e.key)) return;
     const n = (tab + (e.key === 'ArrowRight' ? 1 : 2)) % 3;
@@ -222,10 +231,10 @@ function tour() {
   list.addEventListener('animationend', (e) => { if (e.animationName === 'prog' && !wrapping) goTab((tab + 1) % 3); });
   const hold = new Set();
   const sync = () => el.classList.toggle('paused', hold.size > 0);
-  el.addEventListener('pointerenter', () => { hold.add('hover'); sync(); });
-  el.addEventListener('pointerleave', () => { hold.delete('hover'); sync(); });
-  el.addEventListener('focusin', () => { hold.add('focus'); sync(); });
-  el.addEventListener('focusout', () => { hold.delete('focus'); sync(); });
+  const view = $('.tour-view', el);
+  view.addEventListener('pointerenter', () => { hold.add('hover'); sync(); });
+  view.addEventListener('pointerleave', () => { hold.delete('hover'); sync(); });
+
   if (reduceMotion()) { hold.add('motion'); sync(); }
   new IntersectionObserver(([en]) => { en.isIntersecting ? hold.delete('view') : hold.add('view'); sync(); }, { threshold: 0.35 }).observe(el);
 }
