@@ -103,7 +103,7 @@ with sync_playwright() as p:
     # profile
     pg.click('.side-nav a[data-nav="profile"]'); pg.wait_for_timeout(400)
     pg.fill('[name="s.name"]', 'Test Studio'); pg.fill('[name="s.ico"]', '27082440'); pg.fill('[name="s.street"]', 'Dlouhá 1'); pg.fill('[name="s.city"]', 'Praha'); pg.fill('[name="s.zip"]', '110 00')
-    pg.fill('[name="s.registry"]', 'Fyzická osoba zapsaná v živnostenském rejstříku.'); pg.fill('[name="p.account"]', '19-2000145399/0800')
+    pg.evaluate("(() => { const s = document.querySelector('[data-reg-kind]'); s.value = 'trade'; s.dispatchEvent(new Event('change', { bubbles: true })); })()"); pg.fill('[name="p.account"]', '19-2000145399/0800')
     pg.click('.pf-form [type=submit]'); pg.wait_for_timeout(300)
 
     # library to editor: the editor starts empty

@@ -44,6 +44,7 @@ function check(el) {
 const names = {};
 export const countryName = (r) => {
   const l = getLang();
+  if (r === 'CZ' && l === 'cs') return 'Česká republika';
   try { names[l] ||= new Intl.DisplayNames([l === 'cs' ? 'cs' : 'en'], { type: 'region' }); return names[l].of(r) || r; } catch { return r; }
 };
 export function showCheck(el) {
@@ -123,4 +124,91 @@ export function enhancePhones(root = document) {
     orig._phoneRefresh = () => { const [r, n] = splitPhone(orig.value); sel.value = r; inp.value = n; sel.dispatchEvent(new Event('sync')); };
     sel.addEventListener('change', () => { sync(); if (inp.value) showCheck(inp); });
   });
+}
+
+// ---- Czech postcodes: type a PSČ and the town and country fill in (GeoNames data, CC BY 4.0) ----
+let pscData = null;
+const loadPsc = () => (pscData ||= fetch(new URL('../data/psc-cz.json', import.meta.url)).then((r) => r.json()).catch(() => ({})));
+const sibling = (el, from, to) => {
+  const key = el.name ? 'name' : 'data-k';
+  const v = (el.getAttribute(key) || '').replace(new RegExp(from + '$'), to);
+  return (el.form || el.closest('form, .dlg-card, .view, .ed-form') || document).querySelector(`[${key}="${v}"]`);
+};
+const setVal = (el, v) => { if (!el) return; el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
+async function fillFromPsc(zipEl) {
+  const digits = zipEl.value.replace(/\D/g, '');
+  if (digits.length !== 5) return;
+  const data = await loadPsc();
+  const hit = data[digits];
+  if (!hit) return;
+  const places = hit.split('|');
+  if (zipEl.value !== `${digits.slice(0, 3)} ${digits.slice(3)}`) setVal(zipEl, `${digits.slice(0, 3)} ${digits.slice(3)}`);
+  const city = sibling(zipEl, 'zip', 'city'), country = sibling(zipEl, 'zip', 'country');
+  if (city) {
+    // the likely town goes in; every other place with this postcode is offered as a suggestion
+    let list = document.getElementById(`psc-${digits}`);
+    if (!list) { list = document.createElement('datalist'); list.id = `psc-${digits}`; list.innerHTML = places.map((p) => `<option value="${p.replace(/"/g, '&quot;')}">`).join(''); document.body.append(list); }
+    city.setAttribute('list', list.id);
+    if (!city.value.trim() || city.dataset.auto === '1') { setVal(city, places[0]); city.dataset.auto = '1'; }
+  }
+  if (country && (!country.value.trim() || country.dataset.auto === '1')) { setVal(country, getLang() === 'cs' ? 'Česká republika' : 'Czech Republic'); country.dataset.auto = '1'; }
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('input', (e) => {
+    const el = e.target;
+    if (!el.matches?.('input')) return;
+    const k = el.name || el.dataset.k || '';
+    if (/(^|\.)zip$/.test(k) && e.isTrusted) fillFromPsc(el);
+    if (/(^|\.)(city|country)$/.test(k) && e.isTrusted) el.dataset.auto = '0';
+  });
+}
+
+// ---- Register entry: pick the kind instead of writing the sentence by hand ----
+const COURTS = ['Městský soud v Praze', 'Krajský soud v Brně', 'Krajský soud v Ostravě', 'Krajský soud v Plzni', 'Krajský soud v Českých Budějovicích', 'Krajský soud v Hradci Králové', 'Krajský soud v Ústí nad Labem'];
+const SECTIONS = ['C', 'B', 'A', 'Pr', 'L', 'U', 'Dr'];
+const TRADE = 'Fyzická osoba zapsaná v živnostenském rejstříku.';
+export function enhanceRegistry(root = document) {
+  root.querySelectorAll('input[name$="registry"]:not([data-reg]), input[data-k$="registry"]:not([data-reg])').forEach((orig) => {
+    orig.dataset.reg = '1';
+    const cs = getLang() === 'cs';
+    const v = orig.value.trim();
+    const m = v.match(/zapsaná v obchodním rejstříku vedeném (.+?), oddíl (\w+), vložka (\d+)/);
+    const kind = !v ? '' : v === TRADE ? 'trade' : m ? 'court' : 'other';
+    const wrap = document.createElement('div');
+    wrap.className = 'reg';
+    wrap.innerHTML = `<select data-reg-kind aria-label="${cs ? 'Druh zápisu' : 'Kind of entry'}">
+        <option value="" ${kind === '' ? 'selected' : ''}>${cs ? 'Vyberte druh zápisu' : 'Choose the kind of entry'}</option>
+        <option value="trade" ${kind === 'trade' ? 'selected' : ''}>${cs ? 'Živnostenský rejstřík (OSVČ)' : 'Trade register (sole trader)'}</option>
+        <option value="court" ${kind === 'court' ? 'selected' : ''}>${cs ? 'Obchodní rejstřík (firma)' : 'Commercial register (company)'}</option>
+        <option value="other" ${kind === 'other' ? 'selected' : ''}>${cs ? 'Jiný zápis' : 'Other entry'}</option></select>
+      <div class="reg-court" ${kind === 'court' ? '' : 'hidden'}>
+        <select data-reg-court aria-label="${cs ? 'Soud' : 'Court'}">${COURTS.map((c) => `<option ${m && m[1] === c ? 'selected' : ''}>${c}</option>`).join('')}</select>
+        <select data-reg-sec aria-label="${cs ? 'Oddíl' : 'Section'}">${SECTIONS.map((s) => `<option ${m && m[2] === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
+        <input data-reg-no inputmode="numeric" maxlength="7" placeholder="${cs ? 'Vložka' : 'Insert no.'}" aria-label="${cs ? 'Vložka' : 'Insert number'}" value="${m ? m[3] : ''}">
+      </div>`;
+    orig.after(wrap);
+    const label = orig.closest('label');
+    if (label) { const div = document.createElement('div'); div.className = label.className; while (label.firstChild) div.append(label.firstChild); label.replaceWith(div); }
+    const other = orig;
+    other.placeholder = cs ? 'Text zápisu' : 'Entry text';
+    const sync = () => {
+      const k = wrap.querySelector('[data-reg-kind]').value;
+      wrap.querySelector('.reg-court').hidden = k !== 'court';
+      other.hidden = k !== 'other';
+      let text = other.value;
+      if (k === 'trade') text = TRADE;
+      if (k === '') text = '';
+      if (k === 'court') { const no = wrap.querySelector('[data-reg-no]').value.replace(/\D/g, ''); text = `Společnost zapsaná v obchodním rejstříku vedeném ${wrap.querySelector('[data-reg-court]').value}, oddíl ${wrap.querySelector('[data-reg-sec]').value}, vložka ${no}.`; }
+      if (k !== 'other' && orig.value !== text) { orig.value = text; orig.dispatchEvent(new Event('input', { bubbles: true })); }
+    };
+    other.hidden = kind !== 'other';
+    wrap.addEventListener('change', sync);
+    wrap.addEventListener('input', (e) => { if (e.target.matches('[data-reg-no]')) sync(); });
+  });
+}
+
+// after a script changed the entry (fill from profile), rebuild the pickers from the new text
+export function syncRegistry(root = document) {
+  root.querySelectorAll('input[data-reg]').forEach((o) => { o.nextElementSibling?.classList.contains('reg') && o.nextElementSibling.remove(); delete o.dataset.reg; o.hidden = false; });
+  enhanceRegistry(root);
 }

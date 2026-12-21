@@ -161,16 +161,24 @@ function openSel(sel, btn) {
   const opts = [...sel.options];
   pop.innerHTML = opts.map((o, i) => `<div class="sel-opt" role="option" id="${pop.id}-${i}" data-i="${i}" aria-selected="${o.selected}"><span></span>${tick}</div>`).join('');
   pop.querySelectorAll('.sel-opt span').forEach((s, i) => { s.textContent = opts[i].textContent; });
+  // Lenis must not take the wheel while the pointer is over the list: the list scrolls, the page stays
+  pop.setAttribute('data-lenis-prevent', '');
   document.body.append(pop);
-  const r = btn.getBoundingClientRect();
-  const w = Math.max(r.width, Math.min(pop.scrollWidth + 4, 320));
-  const below = innerHeight - r.bottom - 12, above = r.top - 12;
-  const want = Math.min(pop.scrollHeight, 320);
-  const up = below < want && above > below;
-  pop.style.width = `${w}px`;
-  pop.style.left = `${Math.max(8, Math.min(r.left, innerWidth - w - 8))}px`;
-  pop.style.maxHeight = `${Math.max(120, Math.min(320, up ? above : below))}px`;
-  if (up) { pop.classList.add('up'); pop.style.bottom = `${innerHeight - r.top + 6}px`; } else pop.style.top = `${r.bottom + 6}px`;
+  const w = Math.max(btn.getBoundingClientRect().width, Math.min(pop.scrollWidth + 4, 320));
+  const fullH = pop.scrollHeight;
+  let up = null;
+  // the list stays attached to its field while the page scrolls under it
+  const place = () => {
+    const r = btn.getBoundingClientRect();
+    const below = innerHeight - r.bottom - 12, above = r.top - 12;
+    if (up === null) up = below < Math.min(fullH, 320) && above > below;
+    pop.style.width = `${w}px`;
+    pop.style.left = `${Math.max(8, Math.min(r.left, innerWidth - w - 8))}px`;
+    pop.style.maxHeight = `${Math.max(120, Math.min(320, up ? above : below))}px`;
+    if (up) { pop.classList.add('up'); pop.style.top = ''; pop.style.bottom = `${innerHeight - r.top + 6}px`; } else { pop.style.bottom = ''; pop.style.top = `${r.bottom + 6}px`; }
+    return r;
+  };
+  place();
   btn.setAttribute('aria-expanded', 'true');
   btn.setAttribute('aria-controls', pop.id);
   let cur = Math.max(0, sel.selectedIndex);
@@ -208,17 +216,23 @@ function openSel(sel, btn) {
       const now = Date.now();
       typed = (now - typedAt < 600 ? typed : '') + e.key.toLowerCase();
       typedAt = now;
-      const i = opts.findIndex((o) => o.textContent.toLowerCase().startsWith(typed));
+      // matches the start of any word, so "če" finds "🇨🇿 +420 Česká republika"
+      const re = new RegExp('(^|\\s)' + typed.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+      const i = opts.findIndex((o) => re.test(o.textContent.toLowerCase()));
       if (i >= 0) mark(i);
     }
   };
   const onDoc = (e) => { if (!e.target.closest('.sel-pop') && !btn.contains(e.target)) closeSel(); };
-  const openedAt = performance.now();
-  // a scroll that was already on its way when the list opened (focus scrolling) does not close it
-  const onScroll = (e) => { if (performance.now() - openedAt > 250 && !pop.contains(e.target)) closeSel(); };
+  // scrolling the page moves the list with its field; it closes only once the field has left the screen
+  let raf = 0;
+  const onScroll = (e) => {
+    if (pop.contains(e.target)) return;
+    if (raf) return;
+    raf = requestAnimationFrame(() => { raf = 0; const r = place(); if (r.bottom < 0 || r.top > innerHeight) closeSel(); });
+  };
   btn.addEventListener('keydown', onKey);
   setTimeout(() => document.addEventListener('pointerdown', onDoc), 0);
-  addEventListener('scroll', onScroll, true);
+  addEventListener('scroll', onScroll, { capture: true, passive: true });
   addEventListener('resize', closeSel);
   selOpen = { pop, btn, cleanup: () => { btn.removeEventListener('keydown', onKey); document.removeEventListener('pointerdown', onDoc); removeEventListener('scroll', onScroll, true); removeEventListener('resize', closeSel); } };
 }

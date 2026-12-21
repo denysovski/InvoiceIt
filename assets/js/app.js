@@ -5,7 +5,7 @@ import { TEMPLATES, renderInvoice, sampleInvoice } from './templates.js';
 import { BACKDROPS, backdropById } from './backdrops.js';
 import { blankInvoice, totals, money, fmtDate, addDays, nextNumber, legalCheck, bestInk, esc, num, VAT_RATES, CURRENCIES, czIban, groupIban } from './invoice.js';
 import { convert, refreshRates, onRates, ratesInfo, DISPLAY_CURRENCIES } from './rates.js';
-import { checkAll, enhancePhones, syncPhones, validFullName } from './validate.js';
+import { checkAll, enhancePhones, syncPhones, validFullName, enhanceRegistry, syncRegistry } from './validate.js';
 import { $, $$, sheetFrame, smoothScroll, getLenis, toast, confirmDialog, promptDialog, reduceMotion, enhanceSelects, setSelect, syncSelects, closeSel, helpTips, withLoader } from './ui.js';
 
 let lang = getLang();
@@ -91,6 +91,7 @@ function render() {
   closeSel(true);
   fn(id);
   enhancePhones(view());
+  enhanceRegistry(view());
   enhanceSelects(view());
   helpTips(view());
   if (!tipObs) { let q = 0; tipObs = new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; helpTips(view()); }); }); tipObs.observe(view(), { childList: true, subtree: true }); }
@@ -450,11 +451,14 @@ function drawOverview() {
   const sparkPaid = months8.map((k) => sum(paidIn(k)));
   const sparkInv = months8.map((k) => sum(issuedAll.filter((i) => (i.dates?.issued || '').startsWith(k))));
   const hasData = d.invoices.length > 0;
-  const profileEmpty = !d.profile.supplier.ico && !d.profile.supplier.street;
+  // the reminder shows until the basics are in the profile, unless it was put off for a few days
+  const S = d.profile.supplier;
+  const basics = ['ico', 'street', 'city', 'zip', 'country', 'email', ...(S.vat === 'payer' ? ['dic'] : [])];
+  const profileEmpty = basics.some((k) => !String(S[k] || '').trim()) && !(d.settings.nudgeUntil && Date.now() < d.settings.nudgeUntil);
   view().innerHTML = `<div class="view">
     <div class="view-head"><div><h1>${esc(t('ov.hello', { name: u.name.split(' ')[0] }))}</h1><p>${t('ov.lead')}</p></div>
       <button class="btn btn--quiet btn--sm" type="button" data-sample>${icon('plus')}<span>${t('ov.sample')}</span></button></div>
-    ${profileEmpty ? `<div class="card hov" style="margin-bottom:14px;grid-template-columns:1fr auto;align-items:center"><p class="sub" style="margin:0">${t('ov.profileHint')}</p><a class="btn btn--light btn--sm" href="profile" data-route>${t('ov.profileGo')}</a></div>` : ''}
+    ${profileEmpty ? `<div class="nudge-wrap" data-nudge><a class="nudge" href="profile" data-route><span class="nudge-t"><b>${t('ov.nudgeTitle')}</b><span>${t('ov.profileHint')}</span></span><span class="nudge-go">${t('ov.profileGo')}${icon('arrow')}</span></a><button class="nudge-x" type="button" data-nudge-x>${t('ov.later')}${icon('x')}</button></div>` : ''}
     <div class="bento">
       <section class="card hov kpi accent c3"><div class="kpi-top"><span class="kpi-ic">${icon('invoices')}</span>${t('ov.outstanding')}</div><b>${m(sum(open))}</b>
         <div class="kpi-bar" aria-hidden="true">${Array.from({ length: cells }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</div>
@@ -474,6 +478,17 @@ function drawOverview() {
     </div></div>`;
   drawChart(d, cur);
   countUp();
+  // "Remind me later": the reminder folds away over two seconds and the cards below rise into its place
+  $('[data-nudge-x]')?.addEventListener('click', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    store.update((dd) => { dd.settings.nudgeUntil = Date.now() + 3 * 864e5; });
+    const w = $('[data-nudge]');
+    w.style.height = `${w.offsetHeight}px`;
+    void w.offsetHeight;
+    w.classList.add('is-leaving');
+    w.style.height = '0px';
+    setTimeout(() => w.remove(), reduceMotion() ? 0 : 2000);
+  });
   // each KPI card keeps its own period
   $$('[data-kpi]').forEach((sel) => sel.addEventListener('change', () => {
     store.update((dd) => { dd.settings.kpi = { ...(dd.settings.kpi || {}), [sel.dataset.kpi]: sel.value }; });
@@ -1431,6 +1446,8 @@ function edFillProfile() {
   if (P.signature) ed.inv.signature = P.signature;
   for (const [k, v] of Object.entries(ed.inv.supplier)) { const el = $(`[data-k="supplier.${k}"]`); if (el) el.value = v; }
   syncPhones($('.ed-form'));
+  syncRegistry($('.ed-form'));
+  enhanceSelects($('.ed-form'));
   syncSelects($('.ed-form'));
   for (const k of ['account', 'iban', 'swift']) { const el = $(`[data-k="payment.${k}"]`); if (el) el.value = ed.inv.payment[k]; }
   edToggleVat();

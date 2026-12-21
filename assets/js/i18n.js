@@ -113,6 +113,8 @@ export const STR = {
     'ov.vsPrev': 'vs the period before',
     'ov.noComparePrev': 'Nothing received in the period before',
     'ov.allTime': 'Since your first invoice',
+    'ov.nudgeTitle': 'Finish your profile',
+    'ov.later': 'Remind me later',
     'nf.title': 'This page does not exist', 'nf.body': 'The link may be old or mistyped.', 'nf.home': 'Back to the home page',
 
     // auth
@@ -132,7 +134,7 @@ export const STR = {
     'ov.hello': 'Hello, {name}.', 'ov.lead': 'What you have invoiced your clients and what they have paid you.',
     'ov.unpaid': 'Waiting for payment', 'ov.paid': 'Paid this year', 'ov.count': 'Invoices this year', 'ov.clients': 'Clients',
     'ov.recent': 'Recent invoices', 'ov.all': 'All invoices', 'ov.empty': 'No invoices yet. Pick a design and issue your first one.', 'ov.pick': 'Pick a design',
-    'ov.profileHint': 'Add your details once in your profile, then fill them into any invoice with one click.', 'ov.profileGo': 'Complete your profile',
+    'ov.profileHint': 'Add your details once in your profile, then fill them into any invoice with one click.', 'ov.profileGo': 'Open profile',
 
     // library
     'lib.title': 'Templates', 'lib.lead': 'Each design is shown with sample content. Open one and the editor starts empty.',
@@ -312,6 +314,8 @@ export const STR = {
     'ov.vsPrev': 'oproti předchozímu období',
     'ov.noComparePrev': 'V předchozím období nic nepřišlo',
     'ov.allTime': 'Od první faktury',
+    'ov.nudgeTitle': 'Doplňte profil',
+    'ov.later': 'Připomenout později',
     'nf.title': 'Tato stránka neexistuje', 'nf.body': 'Odkaz může být starý nebo chybně napsaný.', 'nf.home': 'Zpět na úvodní stránku',
 
     'auth.signin': 'Přihlášení', 'auth.signup': 'Registrace', 'auth.name': 'Vaše jméno', 'auth.email': 'E-mail', 'auth.password': 'Heslo',
@@ -328,7 +332,7 @@ export const STR = {
     'ov.hello': 'Dobrý den, {name}.', 'ov.lead': 'Co jste vyfakturovali klientům a co vám zaplatili.',
     'ov.unpaid': 'Čeká na platbu', 'ov.paid': 'Zaplaceno letos', 'ov.count': 'Faktury letos', 'ov.clients': 'Klienti',
     'ov.recent': 'Poslední faktury', 'ov.all': 'Všechny faktury', 'ov.empty': 'Zatím žádné faktury. Vyberte design a vystavte první.', 'ov.pick': 'Vybrat design',
-    'ov.profileHint': 'Vyplňte své údaje jednou v profilu a do každé faktury je pak doplníte jedním kliknutím.', 'ov.profileGo': 'Doplnit profil',
+    'ov.profileHint': 'Vyplňte své údaje jednou v profilu a do každé faktury je pak doplníte jedním kliknutím.', 'ov.profileGo': 'Otevřít profil',
 
     'lib.title': 'Šablony', 'lib.lead': 'Každý design vidíte s ukázkovými daty. Když ho otevřete, editor začne prázdný.',
     'lib.all': 'Vše', 'lib.dark': 'Tmavé', 'lib.light': 'Světlé', 'lib.use': 'Použít design', 'lib.save': 'Uložit do Mých šablon', 'lib.sample': 'Ukázka',
