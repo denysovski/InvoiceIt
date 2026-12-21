@@ -99,6 +99,20 @@ export const STR = {
     'ov.sample': 'Add sample invoices',
     'ov.sampleQ': 'Add six sample invoices and three sample clients? Everything is fictional and can be deleted.',
     'ov.sampleDone': 'Sample invoices added.',
+    'p.m1': 'this month',
+    'p.mN': 'in the last {n} months',
+    'p.mFew': 'in the last {n} months',
+    'p.y0': 'this year',
+    'p.y1': 'last year',
+    'p.y2': 'in the last 2 years',
+    'p.all': 'all time',
+    'ov.kPaid': 'Received {p}',
+    'ov.kInv': 'Invoiced to clients {p}',
+    'ov.kAvg': 'How fast clients pay, {p}',
+    'ov.period': 'Period',
+    'ov.vsPrev': 'vs the period before',
+    'ov.noComparePrev': 'Nothing received in the period before',
+    'ov.allTime': 'Since your first invoice',
     'nf.title': 'This page does not exist', 'nf.body': 'The link may be old or mistyped.', 'nf.home': 'Back to the home page',
 
     // auth
@@ -115,7 +129,7 @@ export const STR = {
     'app.home': 'Homepage',
 
     // overview
-    'ov.hello': 'Hello, {name}.', 'ov.lead': 'Here is where your invoicing stands.',
+    'ov.hello': 'Hello, {name}.', 'ov.lead': 'What you have invoiced your clients and what they have paid you.',
     'ov.unpaid': 'Waiting for payment', 'ov.paid': 'Paid this year', 'ov.count': 'Invoices this year', 'ov.clients': 'Clients',
     'ov.recent': 'Recent invoices', 'ov.all': 'All invoices', 'ov.empty': 'No invoices yet. Pick a design and issue your first one.', 'ov.pick': 'Pick a design',
     'ov.profileHint': 'Add your details once in your profile, then fill them into any invoice with one click.', 'ov.profileGo': 'Complete your profile',
@@ -174,7 +188,7 @@ export const STR = {
 
     // common
     'side.work': 'Work', 'side.design': 'Design', 'side.account': 'Account', 'tb.search': 'Search invoices and clients', 'tb.noResults': 'Nothing found.',
-    'ov.outstanding': 'Outstanding', 'ov.outFoot': '{n} unpaid · {o} overdue', 'ov.paidMonth': 'Paid this month', 'ov.vsLast': 'vs last month', 'ov.noCompare': 'Nothing paid last month to compare',
+    'ov.outstanding': 'Clients owe you', 'ov.outFoot': '{n} unpaid · {o} overdue', 'ov.paidMonth': 'Paid this month', 'ov.vsLast': 'vs last month', 'ov.noCompare': 'Nothing paid last month to compare',
     'ov.invYear': 'Invoiced this year', 'ov.invYearFoot': '{n} invoices issued', 'ov.avgPay': 'Average time to pay', 'ov.days': '{n} days', 'ov.avgFoot': 'from {n} paid invoices', 'ov.noPaid': 'Shown once an invoice is marked paid',
     'ov.paidShare': '{p} % of this year paid', 'ov.chart': 'Invoiced by month', 'ov.m6': '6 months', 'ov.m12': '12 months', 'ov.legPaid': 'Paid', 'ov.legOpen': 'Not paid yet',
     'ov.chartSummary': 'Bar chart of invoiced amounts for the last {n} months, paid part highlighted.', 'ov.status': 'By status', 'ov.attention': 'Needs attention',
@@ -284,6 +298,20 @@ export const STR = {
     'ov.sample': 'Vložit ukázkové faktury',
     'ov.sampleQ': 'Vložit šest ukázkových faktur a tři ukázkové klienty? Vše je smyšlené a dá se smazat.',
     'ov.sampleDone': 'Ukázkové faktury vloženy.',
+    'p.m1': 'tento měsíc',
+    'p.mN': 'za posledních {n} měsíců',
+    'p.mFew': 'za poslední {n} měsíce',
+    'p.y0': 'letos',
+    'p.y1': 'loni',
+    'p.y2': 'za poslední 2 roky',
+    'p.all': 'celkem',
+    'ov.kPaid': 'Přijato {p}',
+    'ov.kInv': 'Vyfakturováno klientům {p}',
+    'ov.kAvg': 'Jak rychle klienti platí, {p}',
+    'ov.period': 'Období',
+    'ov.vsPrev': 'oproti předchozímu období',
+    'ov.noComparePrev': 'V předchozím období nic nepřišlo',
+    'ov.allTime': 'Od první faktury',
     'nf.title': 'Tato stránka neexistuje', 'nf.body': 'Odkaz může být starý nebo chybně napsaný.', 'nf.home': 'Zpět na úvodní stránku',
 
     'auth.signin': 'Přihlášení', 'auth.signup': 'Registrace', 'auth.name': 'Vaše jméno', 'auth.email': 'E-mail', 'auth.password': 'Heslo',
@@ -297,7 +325,7 @@ export const STR = {
     'app.newInvoice': 'Nová faktura', 'app.collapse': 'Sbalit panel', 'app.expand': 'Rozbalit panel', 'app.signout': 'Odhlásit se', 'app.openMenu': 'Otevřít navigaci', 'app.account': 'Účet',
     'app.home': 'Domovská stránka',
 
-    'ov.hello': 'Dobrý den, {name}.', 'ov.lead': 'Takhle teď vypadá vaše fakturace.',
+    'ov.hello': 'Dobrý den, {name}.', 'ov.lead': 'Co jste vyfakturovali klientům a co vám zaplatili.',
     'ov.unpaid': 'Čeká na platbu', 'ov.paid': 'Zaplaceno letos', 'ov.count': 'Faktury letos', 'ov.clients': 'Klienti',
     'ov.recent': 'Poslední faktury', 'ov.all': 'Všechny faktury', 'ov.empty': 'Zatím žádné faktury. Vyberte design a vystavte první.', 'ov.pick': 'Vybrat design',
     'ov.profileHint': 'Vyplňte své údaje jednou v profilu a do každé faktury je pak doplníte jedním kliknutím.', 'ov.profileGo': 'Doplnit profil',
@@ -349,7 +377,7 @@ export const STR = {
     'pf.dataBody': 'Vše je uložené jen v tomto prohlížeči. Občas si stáhněte zálohu, a vždy před vymazáním dat prohlížeče.',
 
     'side.work': 'Práce', 'side.design': 'Design', 'side.account': 'Účet', 'tb.search': 'Hledat faktury a klienty', 'tb.noResults': 'Nic nenalezeno.',
-    'ov.outstanding': 'Neuhrazeno', 'ov.outFoot': 'Neuhrazené: {n} · po splatnosti: {o}', 'ov.paidMonth': 'Zaplaceno tento měsíc', 'ov.vsLast': 'oproti minulému měsíci', 'ov.noCompare': 'Minulý měsíc nebylo co porovnat',
+    'ov.outstanding': 'Klienti vám dluží', 'ov.outFoot': 'Neuhrazené: {n} · po splatnosti: {o}', 'ov.paidMonth': 'Zaplaceno tento měsíc', 'ov.vsLast': 'oproti minulému měsíci', 'ov.noCompare': 'Minulý měsíc nebylo co porovnat',
     'ov.invYear': 'Vyfakturováno letos', 'ov.invYearFoot': 'Vystavené faktury: {n}', 'ov.avgPay': 'Průměrná doba úhrady', 'ov.days': '{n} dní', 'ov.avgFoot': 'ze zaplacených faktur: {n}', 'ov.noPaid': 'Zobrazí se po první zaplacené faktuře',
     'ov.paidShare': 'letos zaplaceno {p} %', 'ov.chart': 'Vyfakturováno po měsících', 'ov.m6': '6 měsíců', 'ov.m12': '12 měsíců', 'ov.legPaid': 'Zaplaceno', 'ov.legOpen': 'Zatím nezaplaceno',
     'ov.chartSummary': 'Sloupcový graf vyfakturovaných částek za posledních {n} měsíců, zaplacená část zvýrazněná.', 'ov.status': 'Podle stavu', 'ov.attention': 'Vyžaduje pozornost',

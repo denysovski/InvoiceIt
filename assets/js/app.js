@@ -396,6 +396,29 @@ function addSamples() {
 // A dashboard that answers "where does my invoicing stand?": four numbers with context, the trend,
 // the status split, recent invoices and what needs attention. Five widgets, key numbers top left.
 let ovRange = 6;
+// KPI periods people can pick per card: months back from now, whole years, or everything
+const PERIODS = ['m1', 'm2', 'm3', 'm6', 'm9', 'm12', 'y0', 'y1', 'y2', 'all'];
+const iso = (d) => d.toISOString().slice(0, 10);
+function periodRange(k, now = new Date()) {
+  const Y = now.getFullYear(), M = now.getMonth();
+  const end = iso(new Date(Y, M, now.getDate(), 12));
+  if (k === 'all') return { from: '0000-01-01', to: '9999-12-31', prev: null };
+  if (k[0] === 'm') {
+    const n = +k.slice(1);
+    return { from: iso(new Date(Y, M - n + 1, 1, 12)), to: end, prev: { from: iso(new Date(Y, M - 2 * n + 1, 1, 12)), to: iso(new Date(Y, M - n + 1, 0, 12)) } };
+  }
+  if (k === 'y0') return { from: `${Y}-01-01`, to: end, prev: { from: `${Y - 1}-01-01`, to: `${Y - 1}-12-31` } };
+  if (k === 'y1') return { from: `${Y - 1}-01-01`, to: `${Y - 1}-12-31`, prev: { from: `${Y - 2}-01-01`, to: `${Y - 2}-12-31` } };
+  return { from: `${Y - 1}-01-01`, to: end, prev: { from: `${Y - 3}-01-01`, to: `${Y - 2}-12-31` } };
+}
+const inRange = (date, r) => !!date && date.slice(0, 10) >= r.from && date.slice(0, 10) <= r.to;
+function periodLabel(k) {
+  if (k === 'm1') return t('p.m1');
+  if (k[0] === 'm') { const n = +k.slice(1); return t(lang === 'cs' && n < 5 ? 'p.mFew' : 'p.mN', { n }); }
+  return t('p.' + k);
+}
+const kpiSelect = (card, title, val) => `<select data-kpi="${card}" data-chip aria-label="${esc(t('ov.period'))}">${PERIODS.map((k) => `<option value="${k}" ${k === val ? 'selected' : ''}>${esc(t(title, { p: periodLabel(k) }))}</option>`).join('')}</select>`;
+
 // every total on the overview is shown in one currency, converted at the latest rate
 const showCur = (d) => d.settings.displayCurrency || d.profile.currency || 'CZK';
 const conv = (i, cur) => convert(invTotal(i), i.currency || 'CZK', cur);
@@ -410,13 +433,18 @@ function drawOverview() {
   const open = d.invoices.filter((i) => i.status === 'issued');
   const overdue = open.filter((i) => statusOf(i) === 'overdue');
   const paidIn = (prefix) => d.invoices.filter((i) => i.status === 'paid' && (i.paidAt || i.dates?.due || i.dates?.issued || '').startsWith(prefix));
-  const paidNow = sum(paidIn(ym)), paidLast = sum(paidIn(lastYm));
+  const kp = { paid: 'm1', inv: 'y0', avg: 'all', ...(d.settings.kpi || {}) };
+  const paidDate = (i) => i.paidAt || i.dates?.due || i.dates?.issued || '';
+  const paidList = (r) => d.invoices.filter((i) => i.status === 'paid' && inRange(paidDate(i), r));
+  const rPaid = periodRange(kp.paid), rInv = periodRange(kp.inv), rAvg = periodRange(kp.avg);
+  const paidNow = sum(paidList(rPaid)), paidLast = rPaid.prev ? sum(paidList(rPaid.prev)) : 0;
   const delta = paidLast ? Math.round(((paidNow - paidLast) / paidLast) * 100) : null;
   const year = issuedAll.filter((i) => (i.dates?.issued || '').startsWith(y));
+  const invList = issuedAll.filter((i) => inRange(i.dates?.issued, rInv));
   const yearPaidShare = year.length ? Math.round((year.filter((i) => i.status === 'paid').length / year.length) * 100) : 0;
-  const withPay = d.invoices.filter((i) => i.status === 'paid' && i.paidAt && i.dates?.issued);
+  const withPay = d.invoices.filter((i) => i.status === 'paid' && i.paidAt && i.dates?.issued && inRange(i.paidAt, rAvg));
   const avg = withPay.length ? Math.round(withPay.reduce((s, i) => s + Math.max(0, (new Date(i.paidAt) - new Date(i.dates.issued)) / 864e5), 0) / withPay.length) : null;
-  const deltaHtml = delta == null ? '' : `<span class="delta ${delta >= 0 ? 'up' : 'down'}">${icon(delta >= 0 ? 'up' : 'down')}${Math.abs(delta)} %</span> ${t('ov.vsLast')}`;
+  const deltaHtml = delta == null ? '' : `<span class="delta ${delta >= 0 ? 'up' : 'down'}">${icon(delta >= 0 ? 'up' : 'down')}${Math.abs(delta)} %</span> ${t(kp.paid === 'm1' ? 'ov.vsLast' : 'ov.vsPrev')}`;
   const cells = 20, on = Math.round((yearPaidShare / 100) * cells);
   const months8 = Array.from({ length: 8 }, (_, k) => new Date(now.getFullYear(), now.getMonth() - (7 - k), 15).toISOString().slice(0, 7));
   const sparkPaid = months8.map((k) => sum(paidIn(k)));
@@ -431,9 +459,9 @@ function drawOverview() {
       <section class="card hov kpi accent c3"><div class="kpi-top"><span class="kpi-ic">${icon('invoices')}</span>${t('ov.outstanding')}</div><b>${m(sum(open))}</b>
         <div class="kpi-bar" aria-hidden="true">${Array.from({ length: cells }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</div>
         <div class="kpi-foot">${t('ov.outFoot', { n: open.length, o: overdue.length })} · ${t('ov.paidShare', { p: yearPaidShare })}</div></section>
-      <section class="card hov kpi c3"><div class="kpi-top"><span class="kpi-ic">${icon('check')}</span>${t('ov.paidMonth')}</div><b>${m(paidNow)}</b><div class="kpi-foot">${deltaHtml || t('ov.noCompare')}</div>${spark(sparkPaid)}</section>
-      <section class="card hov kpi c3"><div class="kpi-top"><span class="kpi-ic">${icon('library')}</span>${t('ov.invYear')}</div><b>${m(sum(year))}</b><div class="kpi-foot">${t('ov.invYearFoot', { n: year.length })}</div>${spark(sparkInv)}</section>
-      <section class="card hov kpi c3"><div class="kpi-top"><span class="kpi-ic">${icon('clock')}</span>${t('ov.avgPay')}</div><b>${avg == null ? '—' : `<span data-count="${avg}" data-fmt="days">${t('ov.days', { n: avg })}</span>`}</b><div class="kpi-foot">${avg == null ? t('ov.noPaid') : t('ov.avgFoot', { n: withPay.length })}</div></section>
+      <section class="card hov kpi kpi--pick c3"><div class="kpi-top">${kpiSelect('paid', 'ov.kPaid', kp.paid)}</div><b>${m(paidNow)}</b><div class="kpi-foot">${deltaHtml || (rPaid.prev ? t('ov.noComparePrev') : t('ov.allTime'))}</div>${spark(sparkPaid)}</section>
+      <section class="card hov kpi kpi--pick c3"><div class="kpi-top">${kpiSelect('inv', 'ov.kInv', kp.inv)}</div><b>${m(sum(invList))}</b><div class="kpi-foot">${t('ov.invYearFoot', { n: invList.length })}</div>${spark(sparkInv)}</section>
+      <section class="card hov kpi kpi--pick c3"><div class="kpi-top">${kpiSelect('avg', 'ov.kAvg', kp.avg)}</div><b>${avg == null ? '—' : `<span data-count="${avg}" data-fmt="days">${t('ov.days', { n: avg })}</span>`}</b><div class="kpi-foot">${avg == null ? t('ov.noPaid') : t('ov.avgFoot', { n: withPay.length })}</div></section>
 
       <section class="card hov c8"><div class="card-h"><h2>${t('ov.chart')}</h2><div class="toggle" role="group" aria-label="${t('ov.chart')}">${[6, 12].map((n) => `<button type="button" data-range="${n}" aria-pressed="${ovRange === n}">${t('ov.m' + n)}</button>`).join('')}</div></div>
         <div class="chart" data-chart></div>
@@ -446,6 +474,11 @@ function drawOverview() {
     </div></div>`;
   drawChart(d, cur);
   countUp();
+  // each KPI card keeps its own period
+  $$('[data-kpi]').forEach((sel) => sel.addEventListener('change', () => {
+    store.update((dd) => { dd.settings.kpi = { ...(dd.settings.kpi || {}), [sel.dataset.kpi]: sel.value }; });
+    current = ''; render();
+  }));
   $('[data-sample]').addEventListener('click', async () => {
     if (!(await confirmDialog(t('ov.sampleQ'), { ok: t('ov.sample') }))) return;
     addSamples(); countedOnce = false; current = ''; render(); toast(t('ov.sampleDone'));

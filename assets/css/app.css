@@ -630,3 +630,8 @@
 [data-set-pane]:not([hidden]) { animation: set-in .35s var(--ease) both; }
 @keyframes set-in { from { opacity: 0; transform: translateY(6px); } }
 .set-h { gap: 0; } .set-h > h2 { display: flex; align-items: center; gap: 4px; color: var(--on-dark); }
+
+/* KPI cards with a period picker: the title itself is the dropdown, in orange */
+.kpi--pick .kpi-top { margin-left: -12px; }
+.kpi--pick .sel--chip .sel-btn { color: var(--orange-2) !important; font-size: 14px; padding: 0 10px 0 12px; }
+.kpi--pick .sel--chip .sel-btn:hover { background: rgba(var(--acc-rgb), .1); }
