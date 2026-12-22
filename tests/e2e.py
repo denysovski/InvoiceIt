@@ -29,6 +29,8 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     ctx = b.new_context(viewport={'width': 1440, 'height': 900})
     pg = ctx.new_page()
+    # the address service is never asked during tests
+    pg.route('https://nominatim.openstreetmap.org/**', lambda r: r.fulfill(status=200, body='[]', headers={'content-type': 'application/json', 'access-control-allow-origin': '*'}))
     errors = []
     pg.on('pageerror', lambda e: errors.append(str(e)))
     # the deep-link and 404 checks load pages that answer 404 on purpose
@@ -106,7 +108,6 @@ with sync_playwright() as p:
     pg.fill('[name="s.name"]', 'Test Studio'); pg.fill('[name="s.ico"]', '27082440'); pg.fill('[name="s.street"]', 'Dlouhá 1'); pg.fill('[name="s.city"]', 'Praha'); pg.fill('[name="s.zip"]', '110 00')
     pg.evaluate("(() => { const s = document.querySelector('[data-reg-kind]'); s.value = 'trade'; s.dispatchEvent(new Event('change', { bubbles: true })); })()"); pg.fill('[name="p.account"]', '19-2000145399/0800')
     # postcode: the main town, or the village the street line names; own number arrows instead of the browser's
-    pg.route('https://nominatim.openstreetmap.org/**', lambda r: r.fulfill(status=200, body='[]', headers={'content-type': 'application/json', 'access-control-allow-origin': '*'}))
     addr = [pg.input_value(f'[name="s.{k}"]') for k in ('street', 'zip', 'city', 'region', 'country')]
     def town(street):
         for k in ('street', 'zip', 'city', 'region', 'country'): pg.fill(f'[name="s.{k}"]', '')
