@@ -46,6 +46,7 @@ with sync_playwright() as p:
     check('footer has newsletter and back to top', pg.locator('[data-news]').count() == 1 and pg.locator('[data-top]').count() == 1)
     pg.evaluate("document.querySelector('#tour').scrollIntoView()"); pg.wait_for_timeout(600)
     pg.click('[data-tab="2"]'); pg.wait_for_timeout(300)
+    check('landing text cannot be selected, FAQ answers can', pg.evaluate("[getComputedStyle(document.querySelector('h1')).userSelect, getComputedStyle(document.querySelector('.faq summary span')).userSelect, getComputedStyle(document.querySelector('.faq-a p')).userSelect].join()") == 'none,none,text')
     check('landing tabs switch', pg.get_attribute('[data-tab="2"]', 'aria-selected') == 'true')
     pg.mouse.wheel(0, -30000); pg.wait_for_timeout(1500)
     pg.click('[data-lang-btn="cs"]'); pg.wait_for_timeout(700)

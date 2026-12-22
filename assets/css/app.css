@@ -674,3 +674,9 @@
 .toggle button:hover { color: #fff; }
 .rate-meta { margin-top: 18px; }
 .grid2:has(.phone) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); } @media (max-width: 720px) { .grid2:has(.phone) { grid-template-columns: 1fr; } }
+/* the period title may wrap onto two lines in a narrow card instead of running out of it */
+.kpi--pick, .kpi--pick .kpi-top, .kpi--pick .sel { min-width: 0; max-width: 100%; }
+.kpi--pick .kpi-top { margin-right: -10px; max-width: calc(100% + 22px); }
+.kpi--pick .sel-btn { max-width: 100%; height: auto; min-height: 34px; text-align: left; }
+.kpi--pick .sel-btn > span { min-width: 0; white-space: normal; line-height: 1.3; }
+.kpi--pick > * { min-width: 0; }

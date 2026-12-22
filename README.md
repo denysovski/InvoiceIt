@@ -12,7 +12,7 @@ Live: https://denysovski.github.io/InvoiceIt/
 
 ## Inside
 
-- **Home page.** Black, white and orange, with a glowing background, a 3D dashboard that straightens as you scroll, a phone on dark rock and a Design, Fill, Send tour.
+- **Home page.** Black, white and orange, with a glowing background, a 3D dashboard that straightens as you scroll, a phone on an orange to black gradient and a Design, Fill, Send tour.
 - **Your own account.** Sign up in the browser. Your data stays on your device and the password is kept only as a hash.
 - **Overview.** What your clients owe you, what came in, what you invoiced and how fast clients pay. Pick a period for each card: from this month up to all time.
 - **Five invoice designs.** Studio, Paper, Mid sheet, Services and Wave, all on A4 with your logo and signature.

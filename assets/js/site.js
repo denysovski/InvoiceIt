@@ -33,44 +33,53 @@ function drawVisuals() {
   drawSlides();
 }
 
-// ---- the dashboard: a still copy of the app built in HTML, so every part can be hovered ----
-const BARS = [[62, 48], [74, 70], [55, 40], [88, 80], [70, 52], [96, 64]];
+// ---- the dashboard: the app's overview rebuilt in HTML (1536 x 960), so every part can be hovered ----
+// The numbers are a made-up studio, and they add up: 367 600 paid + 284 700 owed = 652 300 invoiced.
+const BARS = [[62, 62], [88, 60], [71, 71], [118, 56], [124, 43.3], [146, 32]]; // thousands: invoiced, of that paid
+const czk = (n, dec = 0) => new Intl.NumberFormat(cs() ? 'cs-CZ' : 'en-GB', { style: 'currency', currency: 'CZK', minimumFractionDigits: dec, maximumFractionDigits: dec }).format(n);
 function drawDash() {
   const host = $('[data-dash]');
   if (!host) return;
   const c = cs();
-  const months = c ? ['čvc', 'srp', 'zář', 'říj', 'lis', 'pro'] : ['Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const nav = [[null, c ? 'Práce' : 'Work'], ['overview', c ? 'Přehled' : 'Overview', 1], ['invoices', c ? 'Faktury' : 'Invoices'], ['clients', c ? 'Klienti' : 'Clients'], [null, 'Design'], ['editor', 'Editor'], ['library', c ? 'Šablony' : 'Templates'], ['bookmark', c ? 'Moje šablony' : 'My Templates'], [null, c ? 'Účet' : 'Account'], ['user', c ? 'Můj profil' : 'My profile'], ['settings', c ? 'Nastavení' : 'Settings']];
-  const kpi = (icn, k, v, f, extra = '', acc = false) => `<div class="dm-card dm-hov ${acc ? 'dm-acc' : ''}" data-tip="${k}"><div class="dm-k"><i>${ic(icn)}</i>${k}</div><div class="dm-v">${v}</div>${extra}<div class="dm-f">${f}</div></div>`;
-  const spark = (pts) => `<svg class="dm-spark" viewBox="0 0 100 26" preserveAspectRatio="none"><polyline fill="none" stroke="#e8612a" stroke-width="1.6" points="${pts}"/></svg>`;
-  const rows = [['2026051', 'Fernhill Digital', '98 000 Kč', c ? 'Zaplaceno' : 'Paid', '#9fe0b4', 'rgba(110,210,140,.12)'], ['2026052', 'Atelier Ostrov', '42 500 Kč', c ? 'Vystaveno' : 'Issued', '#ffc8ae', 'rgba(232,97,42,.14)'], ['2026053', 'Northbeam s.r.o.', '61 200 Kč', c ? 'Po splatnosti' : 'Overdue', '#ffb4a8', 'rgba(255,107,90,.14)']];
+  const T = (en, czText) => (c ? czText : en);
+  const months = T('Jul Aug Sept Oct Nov Dec', 'čvc srp zář říj lis pro').split(' ');
+  const nav = [[null, T('Work', 'Práce')], ['overview', T('Overview', 'Přehled'), 1], ['invoices', T('Invoices', 'Faktury'), 0, 1], ['clients', T('Clients', 'Klienti')], [null, 'Design'], ['editor', 'Editor'], ['library', T('Templates', 'Šablony')], ['bookmark', T('My Templates', 'Moje šablony')], [null, T('Account', 'Účet')], ['user', T('My profile', 'Můj profil')], ['settings', T('Settings', 'Nastavení')]];
+  const pick = (title, v, foot, spark = '') => `<div class="dm-card dm-kpi"><div class="dm-k dm-pick">${title}${ic('chev')}</div><div class="dm-v">${v}</div><div class="dm-f">${foot}</div>${spark}</div>`;
+  const spark = (id, d) => `<svg class="dm-spark" viewBox="0 0 250 40" preserveAspectRatio="none"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8612a" stop-opacity=".45"/><stop offset="1" stop-color="#e8612a" stop-opacity="0"/></linearGradient></defs><path d="${d}V40H0Z" fill="url(#${id})"/><path d="${d}" fill="none" stroke="#e8612a" stroke-width="2"/></svg>`;
+  const st = { paid: T('Paid', 'Zaplacená'), issued: T('Issued', 'Vystavená'), overdue: T('Overdue', 'Po splatnosti'), draft: T('Draft', 'Koncept') };
+  const pill = (k) => `<span class="dm-pill ${k}">${st[k]}</span>`;
+  const stats = [['paid', '#6fdc95', 9, 367600], ['issued', '#7b9bff', 5, 223500], ['overdue', '#ff6b5a', 1, 61200], ['draft', '#2a2a2e', 2, 48000]];
+  const rows = [['2026017', 'FD', 'Fernhill Digital', T('20 Dec 2026', '20. 12. 2026'), T('3 Jan 2027', '3. 1. 2027'), 26000, 'draft'], ['2026016', 'AO', 'Atelier Ostrov', T('8 Dec 2026', '8. 12. 2026'), T('22 Dec 2026', '22. 12. 2026'), 32000, 'paid'], ['2026015', 'NS', 'Northbeam s.r.o.', T('1 Dec 2026', '1. 12. 2026'), T('15 Dec 2026', '15. 12. 2026'), 61200, 'overdue']];
+  const all = T('All invoices', 'Všechny faktury');
   host.innerHTML = `<div class="dm">
-    <div class="dm-top"><span class="logo">${$('.nav .logo-mark').outerHTML.replace(/id="lm"/, 'id="lmd"').replace('url(#lm)', 'url(#lmd)')}<span>InvoiceIt</span></span>
-      <span class="dm-search">${ic('search')}${c ? 'Hledat faktury a klienty' : 'Search invoices and clients'}</span><span class="dm-new">${ic('plus')}${c ? 'Nová faktura' : 'New invoice'}</span></div>
-    <div class="dm-side">${nav.map(([i, l, on]) => (i ? `<a class="dm-hov ${on ? 'on' : ''}">${ic(i)}${l}</a>` : `<p>${l}</p>`)).join('')}
-      <a class="dm-hov dm-me"><span class="dm-av">DS</span>Daniel Svoboda</a></div>
+    <div class="dm-top"><span class="dm-panel">${ic('panel')}</span><span class="logo">${$('.nav .logo-mark').outerHTML.replace(/id="lm"/, 'id="lmd"').replace('url(#lm)', 'url(#lmd)')}<span>InvoiceIt</span></span>
+      <span class="dm-search">${ic('search')}${T('Search invoices and clients', 'Hledat faktury a klienty')}<kbd>/</kbd></span><span class="dm-new">${ic('plus')}${T('New invoice', 'Nová faktura')}</span></div>
+    <div class="dm-side">${nav.map(([i, l, on, n]) => (i ? `<a class="${on ? 'on' : ''}">${ic(i)}${l}${n ? `<em>${n}</em>` : ''}</a>` : `<p>${l}</p>`)).join('')}
+      <a class="dm-me"><span class="dm-av">DS</span><span>Daniel Svoboda<small>daniel@halvar.studio</small></span>${ic('dots')}</a></div>
     <div class="dm-main">
-      <div class="dm-h"><h3>${c ? 'Přehled' : 'Overview'}</h3></div>
-      <div class="dm-row dm-kpis" data-part="kpi">
-        ${kpi('bank', c ? 'Neuhrazeno' : 'Outstanding', '103 700 Kč', c ? '2 faktury · 1 po splatnosti' : '2 invoices · 1 overdue', `<div class="dm-cells">${'<b class="on"></b>'.repeat(9)}${'<b></b>'.repeat(5)}</div>`, true)}
-        ${kpi('check', c ? 'Zaplaceno v prosinci' : 'Paid in December', '98 000 Kč', c ? '+18 % proti listopadu' : '+18% vs November', spark('0,22 18,18 34,20 52,12 70,14 86,6 100,4'))}
-        ${kpi('invoices', c ? 'Faktur letos' : 'Invoices this year', '53', c ? '4,4 měsíčně' : '4.4 a month', spark('0,20 16,16 34,18 50,10 68,12 84,8 100,6'))}
-        ${kpi('clock', c ? 'Průměrná úhrada' : 'Average payment', c ? '9 dní' : '9 days', c ? 'Splatnost 14 dní' : 'Due in 14 days', spark('0,6 18,10 34,8 52,14 70,12 86,16 100,18'))}
+      <div class="dm-h"><h3>${T('Hello, Daniel.', 'Dobrý den, Daniel.')}</h3><p>${t('ov.lead', {}, lang)}</p></div>
+      <div class="dm-row dm-kpis">
+        <div class="dm-card dm-kpi dm-owe"><div class="dm-k"><i>${ic('invoices')}</i>${T('Clients owe you', 'Klienti vám dluží')}</div><div class="dm-v">${czk(284700)}</div><div class="dm-cells">${'<b class="on"></b>'.repeat(12)}${'<b></b>'.repeat(8)}</div><div class="dm-f">${T('6 unpaid · 1 overdue · 60 % paid', 'Neuhrazené: 6 · po splatnosti: 1')}</div></div>
+        ${pick(T('Received this month', 'Přijato tento měsíc'), czk(98000), `<span class="up">+18 %</span>${T('vs last month', 'oproti minulému měsíci')}`, spark('ds1', 'M0 34C30 34 40 24 70 25S115 30 140 20 190 22 210 10 240 6 250 4'))}
+        ${pick(T('Invoiced to clients this year', 'Vyfakturováno klientům letos'), czk(652300), T('15 invoices issued', 'Vystavené faktury: 15'), spark('ds2', 'M0 36C40 35 60 28 90 27S140 22 165 16 215 10 250 5'))}
+        ${pick(T('How fast clients pay, all time', 'Jak rychle klienti platí'), T('9 days', '9 dní'), T('from 9 paid invoices', 'z 9 zaplacených faktur'))}
       </div>
       <div class="dm-row dm-mid">
-        <div class="dm-card dm-hov" data-part="chart"><h4>${c ? 'Vyfakturováno po měsících' : 'Invoiced by month'}<small>${c ? '6 měsíců' : '6 months'}</small></h4>
-          <div class="dm-bars">${BARS.map(([a, b], k) => `<b style="height:${a}%" data-tip="${months[k]} · ${(a * 1.4).toFixed(0)} 000 Kč"><i style="height:${Math.round((b / a) * 100)}%"></i></b>`).join('')}</div>
-          <div class="dm-axis">${months.map((m) => `<span>${m}</span>`).join('')}</div></div>
-        <div class="dm-card dm-hov" data-part="status"><h4>${c ? 'Podle stavu' : 'By status'}<small>${c ? 'letos' : 'this year'}</small></h4>
-          <div class="dm-seg"><b style="flex:38;background:#e8612a"></b><b style="flex:8;background:#ffc8ae"></b><b style="flex:3;background:#ff6b5a"></b><b style="flex:4;background:#4a4a50"></b></div>
-          ${[['#e8612a', c ? 'Zaplacené' : 'Paid', '38'], ['#ffc8ae', c ? 'Vystavené' : 'Issued', '8'], ['#ff6b5a', c ? 'Po splatnosti' : 'Overdue', '3'], ['#4a4a50', c ? 'Koncepty' : 'Drafts', '4']].map(([col, l, n]) => `<div class="dm-stat"><i style="background:${col}"></i>${l}<span>${n}</span></div>`).join('')}</div>
+        <div class="dm-card"><h4>${T('Invoiced by month', 'Vyfakturováno po měsících')}<span class="dm-range"><span class="on">${T('6 months', '6 měsíců')}</span><span>${T('12 months', '12 měsíců')}</span></span></h4>
+          <div class="dm-chart">${[150, 100, 50, 0].map((v) => `<hr style="top:${100 - v / 1.5}%"><small style="top:${100 - v / 1.5}%">${v ? `${v}${T('k', ' tis.')}` : 0}</small>`).join('')}
+            <div class="dm-bars">${BARS.map(([a, b], k) => `<span><b style="height:${(a / 1.5).toFixed(1)}%" data-tip="${months[k]} · ${czk(a * 1000)}"><i style="height:${Math.round((b / a) * 100)}%"></i></b></span>`).join('')}</div></div>
+          <div class="dm-axis">${months.map((m) => `<span>${m}</span>`).join('')}</div>
+          <div class="dm-leg"><span><i style="background:#e8612a"></i>${T('Paid', 'Zaplaceno')}</span><span><i style="background:#4a2413"></i>${T('Not paid yet', 'Zatím nezaplaceno')}</span></div></div>
+        <div class="dm-card"><h4>${T('By status', 'Podle stavu')}<u>${all}</u></h4>
+          <div class="dm-seg">${stats.map(([, col, n]) => `<b style="flex:${n};background:${col}"></b>`).join('')}</div>
+          ${stats.map(([k, col, n, v]) => `<div class="dm-stat"><span><i style="background:${col}"></i>${st[k]}</span><small>${n}</small><b>${czk(v)}</b></div>`).join('')}</div>
       </div>
       <div class="dm-row dm-bot">
-        <div class="dm-card dm-hov" data-part="table"><h4>${c ? 'Poslední faktury' : 'Recent invoices'}<small>${c ? 'Vše' : 'All'}</small></h4>
-          ${rows.map(([n, cl, a, st, col, bg]) => `<div class="dm-tr dm-hov"><span class="n">${n}</span><span>${cl}</span><span>${a}</span><span class="dm-pill" style="color:${col};background:${bg}">${st}</span></div>`).join('')}</div>
-        <div class="dm-card dm-hov" data-part="attention"><h4>${c ? 'Vyžaduje pozornost' : 'Needs attention'}</h4>
-          <div class="dm-alert"><b>Northbeam s.r.o.</b><span class="r">${c ? '6 dní po splatnosti' : '6 days late'}</span><small>61 200 Kč · 2026053</small></div>
-          <div class="dm-alert"><b>Atelier Ostrov</b><span class="r" style="background:rgba(232,97,42,.14);color:#ffc8ae">${c ? 'za 3 dny' : 'due in 3 days'}</span><small style="color:#a2a19d">42 500 Kč · 2026052</small></div></div>
+        <div class="dm-card"><h4>${T('Recent invoices', 'Poslední faktury')}<u>${all}</u></h4>
+          <div class="dm-tr dm-th"><span>${T('Number', 'Číslo')}</span><span>${T('Client', 'Klient')}</span><span>${T('Issued', 'Vystaveno')}</span><span>${T('Due', 'Splatnost')}</span><span class="a">${T('Total', 'Celkem')}</span><span>${T('Status', 'Stav')}</span></div>
+          ${rows.map(([n, ini, cl, d1, d2, a, k]) => `<div class="dm-tr"><span class="n">${n}</span><span class="c"><i>${ini}</i>${cl}</span><span>${d1}</span><span>${d2}</span><span class="a">${czk(a)}</span>${pill(k)}${ic('dots')}</div>`).join('')}</div>
+        <div class="dm-card"><h4>${T('Needs attention', 'Vyžaduje pozornost')}<u>${all}</u></h4>
+          <div class="dm-alert"><span>Northbeam s.r.o. · 2026015</span><b>${czk(61200)}</b><span class="late">${ic('clock')}${T('7 days overdue', '7 dní po splatnosti')}</span>${pill('overdue')}</div></div>
       </div>
     </div></div>`;
   fitDash();
@@ -78,11 +87,11 @@ function drawDash() {
 }
 function fitDash() {
   const f = $('[data-dash-frame]');
-  if (f) f.style.setProperty('--ds', f.clientWidth / 1280);
+  if (f) f.style.setProperty('--ds', f.clientWidth / 1536);
 }
 // callouts: glass cards in the space beside the flattened dashboard, each tied to its part by a thin line.
 // [x %, y % of the point on the dashboard, side of the card, y % of the card centre, i18n key]
-const CALLOUTS = [[21, 25, 'l', 16, 'l.c2'], [8, 46, 'l', 48, 'l.c1'], [30, 62, 'l', 80, 'l.c3'], [86, 42, 'r', 28, 'l.c4'], [90, 86, 'r', 70, 'l.c5']];
+const CALLOUTS = [[21, 30, 'l', 14, 'l.c2'], [9, 47, 'l', 47, 'l.c1'], [24, 72, 'l', 80, 'l.c3'], [96.5, 53, 'r', 30, 'l.c4'], [96.5, 95, 'r', 72, 'l.c5']];
 const CARD_W = 200, GAP = 26, END_ZOOM = 0.76;
 // Cards, lines and dots are built once; a language change only swaps the words.
 function drawCallouts() {
@@ -177,66 +186,111 @@ function phone() {
   window.ScrollTrigger.create({ trigger: stage, start: 'top 85%', end: 'bottom 15%', scrub: 0.8, onUpdate: (s) => pose(s.progress) });
 }
 
-// ---- tour: Design, Fill, Send move on their own, right to left; pause on hover ----
+// ---- tour: Design, Fill, Send move on their own; the timer waits while the pointer is on the picture ----
 let tab = 0, wrapping = false;
+const PALETTES = { paper: ['#efeeeb', '#151515', '#e8401c'], midsheet: ['#0f0f10', '#f4f3f1', '#ff7a45'], wave: ['#000000', '#1d1d1f', '#3b6dff', '#ff5a4a'] };
+// ways an invoice PDF can reach a client: a plain icon and the name shown on hover
+const WAYS = [['mail', 'E-mail'], ['inbox', 'Outlook'], ['sms', 'SMS'], ['call', 'WhatsApp'], ['pdf', 'PDF'], ['forum', 'Messenger'], ['camera', 'Instagram'], ['like', 'Facebook'], ['chat', 'WeChat'], ['code', 'GitHub'], ['tag', 'Slack']];
 function drawSlides() {
   const track = $('[data-track]');
   if (!track) return;
+  const fill = '<div class="zoom" aria-hidden="true"><img src="assets/img/shot-form.jpg" width="1100" height="1430" alt="" decoding="async" loading="lazy" draggable="false"></div>';
+  const send = `<div class="send" aria-hidden="true"><div class="send-doc">${ic('form')}</div><div class="send-way">${WAYS.map(([w, n], k) => `<span style="--k:${k}"><i>${ic(w)}</i><b>${n}</b></span>`).join('')}</div></div>`;
   const sheets = '<div class="sl-sheets"></div>';
-  // Fill: a close-up of the client form, turned a little to the side
-  const fill = `<div class="zoom" aria-hidden="true"><img src="assets/img/shot-form.jpg" width="920" height="1020" alt="" decoding="async" loading="lazy" draggable="false"></div>`;
-  // Send: the invoice goes out along a line of ways to deliver it, fading into the distance
-  const ways = ['mail', 'inbox', 'chat', 'pdf', 'cloud', 'forum', 'link', 'drive', 'share', 'print', 'qr'];
-  const send = `<div class="send" aria-hidden="true"><div class="send-doc">${ic('form')}</div><div class="send-way">${ways.map((w, k) => `<span style="--k:${k}">${ic(w)}</span>`).join('')}</div></div>`;
-  const slides = [sheets, fill, send];
-  track.innerHTML = [...slides, slides[0]].map((h, i) => `<div class="slide" ${i === 3 ? 'aria-hidden="true"' : ''}>${h}</div>`).join('');
-  $$('.sl-sheets', track).forEach((row) => row.replaceChildren(...['paper', 'midsheet', 'wave'].map((id) => sheetFrame(sampleInvoice(id, lang)))));
+  track.innerHTML = [sheets, fill, send, sheets].map((h, i) => `<div class="slide" ${i === 3 ? 'aria-hidden="true"' : ''}>${h}</div>`).join('');
+  $$('.sl-sheets', track).forEach((row) => row.replaceChildren(...['paper', 'midsheet', 'wave'].map((id) => {
+    const el = document.createElement('div');
+    el.className = 'tpl';
+    el.innerHTML = `<span class="tpl-name">${TEMPLATES.find((x) => x.id === id).name}</span><div class="tpl-info"><p>${t(`l.tpl.${id}`, {}, lang)}</p><span class="tpl-pal">${PALETTES[id].map((c) => `<i style="background:${c}"></i>`).join('')}</span></div>`;
+    el.prepend(sheetFrame(sampleInvoice(id, lang)));
+    return el;
+  })));
+  const row = [1, 2, 3].map((n) => `<span>${t(`l.t${n}`, {}, lang)}</span>`).join('');
+  $('[data-ti]').innerHTML = `<div class="ti-row">${row}</div><div class="ti-fill"><div class="ti-row">${row}</div></div>`;
   goTab(tab, false);
+}
+// puts the bubble on the chosen tab; the labels inside move the opposite way and stay in place on screen
+function layoutTab(animate) {
+  const ind = $('[data-ti]'), btns = $$('[data-tab]'), b = btns[tab];
+  if (!ind || !b?.offsetWidth) return;
+  const parts = [ind, ...$$('.ti-row', ind)];
+  if (!animate) parts.forEach((e) => { e.style.transition = 'none'; });
+  ind.style.transform = `translateX(${b.offsetLeft}px)`;
+  ind.style.width = `${b.offsetWidth}px`;
+  $$('.ti-row', ind).forEach((r) => {
+    r.style.transform = `translateX(${-b.offsetLeft}px)`;
+    [...r.children].forEach((sp, k) => { sp.style.left = `${btns[k].offsetLeft}px`; sp.style.width = `${btns[k].offsetWidth}px`; });
+  });
+  if (!animate) { void ind.offsetWidth; parts.forEach((e) => { e.style.transition = ''; }); }
+}
+// starts the timer from zero; the orange that was there fades out while the bubble travels
+function startTimer() {
+  const fill = $('.ti-fill.run') || $('.ti-fill');
+  if (!fill) return;
+  const ghost = fill.cloneNode(true);
+  ghost.className = 'ti-fill ghost';
+  ghost.style.clipPath = getComputedStyle(fill).clipPath;
+  fill.classList.remove('run');
+  fill.before(ghost);
+  void ghost.offsetWidth;
+  ghost.style.opacity = '0';
+  setTimeout(() => ghost.remove(), 520);
+  fill.classList.add('run');
+}
+let textT = 0;
+function setTabText(text, animate) {
+  const el = $('[data-tab-text]');
+  clearTimeout(textT);
+  if (!animate || reduceMotion()) { el.textContent = text; el.classList.remove('out', 'pre'); return; }
+  el.classList.add('out');
+  textT = setTimeout(() => {
+    el.textContent = text;
+    el.classList.remove('out'); el.classList.add('pre');
+    void el.offsetWidth;
+    el.classList.remove('pre');
+  }, 280);
 }
 function goTab(i, animate = true) {
   const track = $('[data-track]');
-  const wrap = i === 0 && tab === 2 && animate;
+  const wrap = i === 0 && tab === 2 && animate && !reduceMotion();
   tab = i;
   $$('[data-tab]').forEach((b, k) => { b.setAttribute('aria-selected', String(k === i)); b.tabIndex = k === i ? 0 : -1; });
-  const text = $('[data-tab-text]');
-  text.textContent = t(`l.t${i + 1}d`, {}, lang);
+  setTabText(t(`l.t${i + 1}d`, {}, lang), animate);
+  startTimer();
+  layoutTab(animate);
   track.style.transition = animate ? '' : 'none';
-  // the content of the slide coming in plays its entrance; the copy at the end mirrors the first slide
-  const slides = $$('.slide', track);
-  slides.forEach((sl, k) => sl.classList.toggle('is-on', k === i || (wrap && k === 3)));
-  // the timer label needs the tab's width to line up with the label under it
-  $$('[data-tab]').forEach((b) => b.style.setProperty('--bw', `${b.offsetWidth}px`));
-  if (wrap) {
-    // slide on to the copy of the first slide, then jump back without anyone seeing
-    wrapping = true;
-    track.style.transform = 'translateX(-300%)';
-    track.addEventListener('transitionend', () => { track.style.transition = 'none'; track.style.transform = 'translateX(0)'; wrapping = false; }, { once: true });
-  } else {
-    track.style.transform = `translateX(${-i * 100}%)`;
-  }
+  // the slide coming in plays its entrance; the copy at the end stands in for the first one
+  $$('.slide', track).forEach((sl, k) => sl.classList.toggle('is-on', k === i || (wrap && k === 3)));
+  wrapping = wrap;
+  track.style.transform = `translateX(${wrap ? -300 : -i * 100}%)`;
 }
 function tour() {
   const el = $('[data-tour]');
   if (!el) return;
-  const list = $('.tab-list', el);
-  // a click starts that slide's timer from zero
-  const restart = () => { const p = $('[data-tab][aria-selected="true"] .tab-prog', el); if (p) { p.style.animation = 'none'; void p.offsetWidth; p.style.animation = ''; } };
-  list.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) { goTab(+b.dataset.tab); restart(); } });
+  const list = $('.tab-list', el), track = $('[data-track]', el);
+  list.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) goTab(+b.dataset.tab); });
   list.addEventListener('keydown', (e) => {
     if (!['ArrowRight', 'ArrowLeft'].includes(e.key)) return;
     const n = (tab + (e.key === 'ArrowRight' ? 1 : 2)) % 3;
     goTab(n); $(`[data-tab="${n}"]`).focus();
   });
-  // each tab's progress bar is the timer: when it fills, the next slide comes in
-  list.addEventListener('animationend', (e) => { if (e.animationName === 'prog' && !wrapping) goTab((tab + 1) % 3); });
+  // after the copy of the first slide has come in, jump back to the real one without anyone seeing
+  track.addEventListener('transitionend', (e) => {
+    if (e.target !== track || !wrapping) return;
+    wrapping = false;
+    track.style.transition = 'none';
+    track.style.transform = 'translateX(0)';
+  });
+  // the orange fill is the timer: when it is full, the next slide comes in
+  list.addEventListener('animationend', (e) => { if (e.animationName === 'prog') goTab((tab + 1) % 3); });
   const hold = new Set();
   const sync = () => el.classList.toggle('paused', hold.size > 0);
   const view = $('.tour-view', el);
   view.addEventListener('pointerenter', () => { hold.add('hover'); sync(); });
   view.addEventListener('pointerleave', () => { hold.delete('hover'); sync(); });
-
-  if (reduceMotion()) { hold.add('motion'); sync(); }
   new IntersectionObserver(([en]) => { en.isIntersecting ? hold.delete('view') : hold.add('view'); sync(); }, { threshold: 0.35 }).observe(el);
+  addEventListener('resize', () => layoutTab(false));
+  document.fonts?.ready.then(() => layoutTab(false));
 }
 
 // ---- motion ----
