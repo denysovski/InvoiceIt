@@ -1200,8 +1200,7 @@ function edMarkup(inv) {
     <div class="ed-tabs"><div class="segc" role="tablist" data-mode="signin"><span class="seg-ind" aria-hidden="true"></span><button type="button" role="tab" aria-selected="true" data-tab-btn="form">${t('ed.showForm')}</button><button type="button" role="tab" aria-selected="false" data-tab-btn="preview">${t('ed.showPreview')}</button></div></div>
     <div class="ed-form" data-lenis-prevent aria-label="${t('ed.form')}">
       <div class="ed-top"><a class="back" href="invoices" data-route>${icon('back')}<span>${t('ed.back')}</span></a>
-        <div class="ed-top-row"><h1 data-ed-title>${esc(inv.number) || t('ed.untitled')}</h1><span class="ed-status" data-ed-status aria-live="polite">${persisted() ? t('ed.saved') : ''}</span></div>
-        <p class="ed-note">${icon('alert')}<span>${t('ed.autosave')}</span></p></div>
+        <div class="ed-top-row"><h1 data-ed-title>${esc(inv.number) || t('ed.untitled')}</h1><span class="sr" data-ed-status aria-live="polite">${persisted() ? t('ed.saved') : ''}</span><div class="field ed-info"><span></span><span class="help">${t('ed.autosave')}</span></div></div></div>
       <div class="secs">
       ${sec('ed.secDoc', `
         <div class="grid2"><label class="field"><span>${t('ed.type')}</span><select data-k="type"><option value="invoice" ${inv.type === 'invoice' ? 'selected' : ''}>${t('ed.typeInvoice')}</option><option value="proforma" ${inv.type === 'proforma' ? 'selected' : ''}>${t('ed.typeProforma')}</option></select></label>

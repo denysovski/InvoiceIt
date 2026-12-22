@@ -5,7 +5,7 @@ import { getLang } from './i18n.js';
 import { suggest } from './fields.js';
 
 let table = null;
-const load = () => (table ||= fetch(new URL('../data/psc-cz.json?v=35', import.meta.url)).then((r) => r.json()).catch(() => { table = null; return { regions: [], codes: {} }; }));
+const load = () => (table ||= fetch(new URL('../data/psc-cz.json?v=36', import.meta.url)).then((r) => r.json()).catch(() => { table = null; return { regions: [], codes: {} }; }));
 const plain = (s) => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^\p{L}\d]+/gu, ' ').trim();
 
 // what the Czech list says: the main town, or the village when the street line names it ("Panenská Rozsíčka 33")

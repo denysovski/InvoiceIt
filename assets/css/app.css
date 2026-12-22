@@ -346,12 +346,6 @@
 .ed-top .back { margin-bottom: 6px; }
 .ed-top-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .ed-top h1 { font: 400 26px/1.1 var(--fd); letter-spacing: -.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ed-note { display: flex; align-items: center; gap: 8px; color: var(--mute-dark); font-size: 13.5px; }
-.ed-note .icon { width: 16px; height: 16px; flex: none; }
-.ed-status { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--mute-dark); white-space: nowrap; }
-.ed-status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); transition: background-color .2s; }
-.ed-status.is-saving::before { background: var(--orange); }
-.ed-status:empty::before { display: none; }
 .secs { display: grid; gap: 8px; }
 .sec { border-radius: 18px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--edge); transition: box-shadow var(--fast) var(--ease); }
 .sec:hover { box-shadow: inset 0 0 0 1px var(--edge-2); }
@@ -800,3 +794,7 @@ button, button *, .sel, .sel *, .sel-pop, .sel-pop *, .check, .check * { cursor:
 .demo-zone > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .ed .grid3 { grid-template-columns: 1fr 1fr 1fr; }
 @media (max-width: 560px) { .owe-pie { width: 36px; height: 36px; right: 14px; top: 14px; } .ed .grid3 { grid-template-columns: 1fr; } }
+.ed-info { flex: none; }
+.ed-info > span:first-child { padding: 0; }
+.ed-info .tip { margin: 0; }
+.tip-pop, .tt { z-index: 96; }
