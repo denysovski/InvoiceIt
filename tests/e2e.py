@@ -105,6 +105,20 @@ with sync_playwright() as p:
     pg.click('.side-nav a[data-nav="profile"]'); pg.wait_for_timeout(400)
     pg.fill('[name="s.name"]', 'Test Studio'); pg.fill('[name="s.ico"]', '27082440'); pg.fill('[name="s.street"]', 'Dlouhá 1'); pg.fill('[name="s.city"]', 'Praha'); pg.fill('[name="s.zip"]', '110 00')
     pg.evaluate("(() => { const s = document.querySelector('[data-reg-kind]'); s.value = 'trade'; s.dispatchEvent(new Event('change', { bubbles: true })); })()"); pg.fill('[name="p.account"]', '19-2000145399/0800')
+    # postcode: the main town, or the village the street line names; own number arrows instead of the browser's
+    pg.route('https://nominatim.openstreetmap.org/**', lambda r: r.fulfill(status=200, body='[]', headers={'content-type': 'application/json', 'access-control-allow-origin': '*'}))
+    addr = [pg.input_value(f'[name="s.{k}"]') for k in ('street', 'zip', 'city', 'region', 'country')]
+    def town(street):
+        for k in ('street', 'zip', 'city', 'region', 'country'): pg.fill(f'[name="s.{k}"]', '')
+        pg.fill('[name="s.street"]', street); pg.click('[name="s.zip"]'); pg.keyboard.type('58901'); pg.wait_for_timeout(400)
+        return [pg.input_value(f'[name="s.{k}"]') for k in ('zip', 'city', 'region')]
+    a, b_ = town(''), town('Panenská Rozsíčka 33')
+    check('postcode gives the main town and region', a == ['589 01', 'Třešť', 'Kraj Vysočina'], str(a))
+    check('street line decides between villages', b_[1] == 'Panenská Rozsíčka', str(b_))
+    for k, v in zip(('street', 'zip', 'city', 'region', 'country'), addr): pg.fill(f'[name="s.{k}"]', v)
+    d0 = int(pg.input_value('[name="dueDays"]')); pg.click('.numf [data-d="1"]')
+    check('own number arrows change the value', int(pg.input_value('[name="dueDays"]')) == d0 + 1)
+    pg.click('.numf [data-d="-1"]')
     pg.click('.pf-form [type=submit]'); pg.wait_for_timeout(300)
 
     # library to editor: the editor starts empty
@@ -115,7 +129,7 @@ with sync_playwright() as p:
     pg.click('[data-tone="all"]'); pg.wait_for_timeout(600)
     pg.locator('.lib-card').nth(4).hover(); pg.wait_for_timeout(400)
     pg.locator('.lib-card').nth(4).locator('text=Use this design').click(); pg.wait_for_timeout(900)
-    empty = pg.evaluate("[...document.querySelectorAll('.ed-form input[data-k]:not([type=checkbox]):not([type=color]), .ed-form [data-f]')].filter(i => i.tagName === 'INPUT' && i.value.trim() !== '').map(i => i.dataset.k || i.dataset.f)")
+    empty = pg.evaluate("[...document.querySelectorAll('.ed-form input[data-k]:not([type=checkbox]):not([type=hidden]), .ed-form [data-f]')].filter(i => i.tagName === 'INPUT' && i.value.trim() !== '').map(i => i.dataset.k || i.dataset.f)")
     check('editor opens with every field empty', empty == [], empty)
     for k in ['ed.secSupplier', 'ed.secClient', 'ed.secDates', 'ed.secItems', 'ed.secCheck']: open_sec(pg, k)
     pg.click('[data-fill-profile]'); pg.wait_for_timeout(300)
@@ -160,6 +174,10 @@ with sync_playwright() as p:
     pg.click('.side-nav a[data-nav="overview"]'); pg.wait_for_timeout(60)
     v = pg.inner_text('.kpi.accent b')
     check('second visit shows numbers at once', '3,500' in v, v)
+    # changing a period touches one card only
+    pg.evaluate("document.querySelectorAll('.card').forEach((c) => { c.dataset.same = 1; })")
+    pg.click('.kpi--pick .sel-btn >> nth=0'); pg.click('.sel-pop .sel-opt >> nth=3'); pg.wait_for_timeout(400)
+    check('period filter keeps the page as it is', pg.evaluate("[...document.querySelectorAll('.card')].every((c) => c.dataset.same)"))
     # invoices list and client history
     pg.click('.side-nav a[data-nav="invoices"]'); pg.wait_for_timeout(500)
     check('invoice is in the list', pg.locator('.tbl tbody tr').count() == 1)

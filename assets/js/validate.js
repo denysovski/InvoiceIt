@@ -126,43 +126,6 @@ export function enhancePhones(root = document) {
   });
 }
 
-// ---- Czech postcodes: type a PSČ and the town and country fill in (GeoNames data, CC BY 4.0) ----
-let pscData = null;
-const loadPsc = () => (pscData ||= fetch(new URL('../data/psc-cz.json', import.meta.url)).then((r) => r.json()).catch(() => ({})));
-const sibling = (el, from, to) => {
-  const key = el.name ? 'name' : 'data-k';
-  const v = (el.getAttribute(key) || '').replace(new RegExp(from + '$'), to);
-  return (el.form || el.closest('form, .dlg-card, .view, .ed-form') || document).querySelector(`[${key}="${v}"]`);
-};
-const setVal = (el, v) => { if (!el) return; el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
-async function fillFromPsc(zipEl) {
-  const digits = zipEl.value.replace(/\D/g, '');
-  if (digits.length !== 5) return;
-  const data = await loadPsc();
-  const hit = data[digits];
-  if (!hit) return;
-  const places = hit.split('|');
-  if (zipEl.value !== `${digits.slice(0, 3)} ${digits.slice(3)}`) setVal(zipEl, `${digits.slice(0, 3)} ${digits.slice(3)}`);
-  const city = sibling(zipEl, 'zip', 'city'), country = sibling(zipEl, 'zip', 'country');
-  if (city) {
-    // the likely town goes in; every other place with this postcode is offered as a suggestion
-    let list = document.getElementById(`psc-${digits}`);
-    if (!list) { list = document.createElement('datalist'); list.id = `psc-${digits}`; list.innerHTML = places.map((p) => `<option value="${p.replace(/"/g, '&quot;')}">`).join(''); document.body.append(list); }
-    city.setAttribute('list', list.id);
-    if (!city.value.trim() || city.dataset.auto === '1') { setVal(city, places[0]); city.dataset.auto = '1'; }
-  }
-  if (country && (!country.value.trim() || country.dataset.auto === '1')) { setVal(country, getLang() === 'cs' ? 'Česká republika' : 'Czech Republic'); country.dataset.auto = '1'; }
-}
-if (typeof document !== 'undefined') {
-  document.addEventListener('input', (e) => {
-    const el = e.target;
-    if (!el.matches?.('input')) return;
-    const k = el.name || el.dataset.k || '';
-    if (/(^|\.)zip$/.test(k) && e.isTrusted) fillFromPsc(el);
-    if (/(^|\.)(city|country)$/.test(k) && e.isTrusted) el.dataset.auto = '0';
-  });
-}
-
 // ---- Register entry: pick the kind instead of writing the sentence by hand ----
 const COURTS = ['Městský soud v Praze', 'Krajský soud v Brně', 'Krajský soud v Ostravě', 'Krajský soud v Plzni', 'Krajský soud v Českých Budějovicích', 'Krajský soud v Hradci Králové', 'Krajský soud v Ústí nad Labem'];
 const SECTIONS = ['C', 'B', 'A', 'Pr', 'L', 'U', 'Dr'];

@@ -54,7 +54,8 @@ function prep(inv) {
   const party = (x) => {
     const lines = [];
     if (has(x.street)) lines.push(esc(x.street));
-    const city = [x.zip, x.city].filter(has).join(' ');
+    // the state belongs in the address line only in the US, Canada and Australia: Austin, Texas 78701
+    const city = has(x.region) && /^(us|usa|united states.*|spojené státy.*|canada|kanada|australia|austrálie)$/i.test(String(x.country).trim()) ? `${[x.city, x.region].filter(has).join(', ')} ${x.zip}`.trim() : [x.zip, x.city].filter(has).join(' ');
     if (city) lines.push(esc(city));
     if (has(x.country)) lines.push(esc(x.country));
     if (has(x.ico)) lines.push(`${L.ico}: ${esc(x.ico)}`);

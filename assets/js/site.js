@@ -42,9 +42,9 @@ function drawDash() {
   if (!host) return;
   const c = cs();
   const T = (en, czText) => (c ? czText : en);
-  const months = T('Jul Aug Sept Oct Nov Dec', 'čvc srp zář říj lis pro').split(' ');
+  const months = T('July August September October November December', 'Červenec Srpen Září Říjen Listopad Prosinec').split(' ');
   const nav = [[null, T('Work', 'Práce')], ['overview', T('Overview', 'Přehled'), 1], ['invoices', T('Invoices', 'Faktury'), 0, 1], ['clients', T('Clients', 'Klienti')], [null, 'Design'], ['editor', 'Editor'], ['library', T('Templates', 'Šablony')], ['bookmark', T('My Templates', 'Moje šablony')], [null, T('Account', 'Účet')], ['user', T('My profile', 'Můj profil')], ['settings', T('Settings', 'Nastavení')]];
-  const pick = (title, v, foot, spark = '') => `<div class="dm-card dm-kpi"><div class="dm-k dm-pick">${title}${ic('chev')}</div><div class="dm-v">${v}</div><div class="dm-f">${foot}</div>${spark}</div>`;
+  const pick = (title, when, v, foot, spark = '') => `<div class="dm-card dm-kpi"><div class="dm-k">${title}<span class="dm-pick">${when}${ic('chev')}</span></div><div class="dm-v">${v}</div><div class="dm-f">${foot}</div>${spark}</div>`;
   const spark = (id, d) => `<svg class="dm-spark" viewBox="0 0 250 40" preserveAspectRatio="none"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8612a" stop-opacity=".45"/><stop offset="1" stop-color="#e8612a" stop-opacity="0"/></linearGradient></defs><path d="${d}V40H0Z" fill="url(#${id})"/><path d="${d}" fill="none" stroke="#e8612a" stroke-width="2"/></svg>`;
   const st = { paid: T('Paid', 'Zaplacená'), issued: T('Issued', 'Vystavená'), overdue: T('Overdue', 'Po splatnosti'), draft: T('Draft', 'Koncept') };
   const pill = (k) => `<span class="dm-pill ${k}">${st[k]}</span>`;
@@ -60,16 +60,16 @@ function drawDash() {
       <div class="dm-h"><h3>${T('Hello, Daniel.', 'Dobrý den, Daniel.')}</h3><p>${t('ov.lead', {}, lang)}</p></div>
       <div class="dm-row dm-kpis">
         <div class="dm-card dm-kpi dm-owe"><div class="dm-k"><i>${ic('invoices')}</i>${T('Clients owe you', 'Klienti vám dluží')}</div><div class="dm-v">${czk(284700)}</div><div class="dm-cells">${'<b class="on"></b>'.repeat(12)}${'<b></b>'.repeat(8)}</div><div class="dm-f">${T('6 unpaid · 1 overdue · 60 % paid', 'Neuhrazené: 6 · po splatnosti: 1')}</div></div>
-        ${pick(T('Received this month', 'Přijato tento měsíc'), czk(98000), `<span class="up">+18 %</span>${T('vs last month', 'oproti minulému měsíci')}`, spark('ds1', 'M0 34C30 34 40 24 70 25S115 30 140 20 190 22 210 10 240 6 250 4'))}
-        ${pick(T('Invoiced to clients this year', 'Vyfakturováno klientům letos'), czk(652300), T('15 invoices issued', 'Vystavené faktury: 15'), spark('ds2', 'M0 36C40 35 60 28 90 27S140 22 165 16 215 10 250 5'))}
-        ${pick(T('How fast clients pay, all time', 'Jak rychle klienti platí'), T('9 days', '9 dní'), T('from 9 paid invoices', 'z 9 zaplacených faktur'))}
+        ${pick(T('Received', 'Přijato'), T('This month', 'Tento měsíc'), czk(98000), `<span class="up">+18 %</span>${T('vs last month', 'oproti minulému měsíci')}`, spark('ds1', 'M0 34C30 34 40 24 70 25S115 30 140 20 190 22 210 10 240 6 250 4'))}
+        ${pick(T('Invoiced', 'Vyfakturováno'), T('This year', 'Letos'), czk(652300), T('15 invoices issued', 'Vystavené faktury: 15'), spark('ds2', 'M0 36C40 35 60 28 90 27S140 22 165 16 215 10 250 5'))}
+        ${pick(T('Clients pay in', 'Klienti platí za'), T('All time', 'Celkem'), T('9 days', '9 dní'), T('from 9 paid invoices', 'z 9 zaplacených faktur'))}
       </div>
       <div class="dm-row dm-mid">
         <div class="dm-card"><h4>${T('Invoiced by month', 'Vyfakturováno po měsících')}<span class="dm-range"><span class="on">${T('6 months', '6 měsíců')}</span><span>${T('12 months', '12 měsíců')}</span></span></h4>
           <div class="dm-chart">${[150, 100, 50, 0].map((v) => `<hr style="top:${100 - v / 1.5}%"><small style="top:${100 - v / 1.5}%">${v ? `${v}${T('k', ' tis.')}` : 0}</small>`).join('')}
             <div class="dm-bars">${BARS.map(([a, b], k) => `<span><b style="height:${(a / 1.5).toFixed(1)}%" data-tip="${months[k]} · ${czk(a * 1000)}"><i style="height:${Math.round((b / a) * 100)}%"></i></b></span>`).join('')}</div></div>
           <div class="dm-axis">${months.map((m) => `<span>${m}</span>`).join('')}</div>
-          <div class="dm-leg"><span><i style="background:#e8612a"></i>${T('Paid', 'Zaplaceno')}</span><span><i style="background:#4a2413"></i>${T('Not paid yet', 'Zatím nezaplaceno')}</span></div></div>
+          <div class="dm-leg">${ic('info')}</div></div>
         <div class="dm-card"><h4>${T('By status', 'Podle stavu')}<u>${all}</u></h4>
           <div class="dm-seg">${stats.map(([, col, n]) => `<b style="flex:${n};background:${col}"></b>`).join('')}</div>
           ${stats.map(([k, col, n, v]) => `<div class="dm-stat"><span><i style="background:${col}"></i>${st[k]}</span><small>${n}</small><b>${czk(v)}</b></div>`).join('')}</div>
@@ -91,7 +91,7 @@ function fitDash() {
 }
 // callouts: glass cards in the space beside the flattened dashboard, each tied to its part by a thin line.
 // [x %, y % of the point on the dashboard, side of the card, y % of the card centre, i18n key]
-const CALLOUTS = [[21, 30, 'l', 14, 'l.c2'], [9, 47, 'l', 47, 'l.c1'], [24, 72, 'l', 80, 'l.c3'], [96.5, 53, 'r', 30, 'l.c4'], [96.5, 95, 'r', 72, 'l.c5']];
+const CALLOUTS = [[21, 30, 'l', 14, 'l.c2', 'bank'], [9, 47, 'l', 47, 'l.c1', 'panel'], [24, 72, 'l', 80, 'l.c3', 'overview'], [96.5, 53, 'r', 30, 'l.c4', 'list'], [96.5, 95, 'r', 72, 'l.c5', 'alert']];
 const CARD_W = 200, GAP = 26, END_ZOOM = 0.76;
 // Cards, lines and dots are built once; a language change only swaps the words.
 function drawCallouts() {
@@ -99,11 +99,11 @@ function drawCallouts() {
   if (!host) return;
   if (!host.querySelector('.co')) {
     $('[data-co-lines]').innerHTML = CALLOUTS.map(() => '<path pathLength="1" stroke-dashoffset="1"/><circle class="end" r="3"/><circle class="tip" r="3.5"/>').join('');
-    CALLOUTS.forEach(() => host.insertAdjacentHTML('beforeend', '<div class="co"><b></b><span></span></div>'));
+    CALLOUTS.forEach((c, i) => host.insertAdjacentHTML('beforeend', `<div class="co co-${i + 1}"><i class="co-ic">${ic(c[5])}</i><b></b><span></span></div>`));
   }
-  $$('.co', host).forEach((c, i) => { const k = CALLOUTS[i][4]; c.firstChild.textContent = t(k + 't', {}, lang); c.lastChild.textContent = t(k + 'd', {}, lang); });
+  $$('.co', host).forEach((c, i) => { const k = CALLOUTS[i][4]; c.querySelector('b').textContent = t(k + 't', {}, lang); c.lastChild.textContent = t(k + 'd', {}, lang); });
   const list = $('[data-show-list]');
-  if (list) list.innerHTML = CALLOUTS.map(([, , , , k]) => `<li><b>${t(k + 't', {}, lang)}</b><span>${t(k + 'd', {}, lang)}</span></li>`).join('');
+  if (list) list.innerHTML = CALLOUTS.map(([, , , , k, icn], i) => `<li class="co-${i + 1}"><i class="co-ic">${ic(icn)}</i><b>${t(k + 't', {}, lang)}</b><span>${t(k + 'd', {}, lang)}</span></li>`).join('');
   layoutCallouts();
 }
 // Places everything for the flat, settled dashboard. The geometry is worked out (not measured from the
@@ -186,7 +186,7 @@ function phone() {
   window.ScrollTrigger.create({ trigger: stage, start: 'top 85%', end: 'bottom 15%', scrub: 0.8, onUpdate: (s) => pose(s.progress) });
 }
 
-// ---- tour: Design, Fill, Send move on their own; the timer waits while the pointer is on the picture ----
+// ---- tour: Design, Fill, Send move on their own; the timer never waits for the pointer ----
 let tab = 0, wrapping = false;
 const PALETTES = { paper: ['#efeeeb', '#151515', '#e8401c'], midsheet: ['#0f0f10', '#f4f3f1', '#ff7a45'], wave: ['#000000', '#1d1d1f', '#3b6dff', '#ff5a4a'] };
 // ways an invoice PDF can reach a client: a plain icon and the name shown on hover
@@ -194,7 +194,7 @@ const WAYS = [['mail', 'E-mail'], ['inbox', 'Outlook'], ['sms', 'SMS'], ['call',
 function drawSlides() {
   const track = $('[data-track]');
   if (!track) return;
-  const fill = '<div class="zoom" aria-hidden="true"><img src="assets/img/shot-form.jpg" width="1100" height="1430" alt="" decoding="async" loading="lazy" draggable="false"></div>';
+  const fill = '<div class="zoom" aria-hidden="true"><img src="assets/img/shot-form.webp" width="1840" height="2392" alt="" decoding="async" loading="lazy" draggable="false"></div>';
   const send = `<div class="send" aria-hidden="true"><div class="send-doc">${ic('form')}</div><div class="send-way">${WAYS.map(([w, n], k) => `<span style="--k:${k}"><i>${ic(w)}</i><b>${n}</b></span>`).join('')}</div></div>`;
   const sheets = '<div class="sl-sheets"></div>';
   track.innerHTML = [sheets, fill, send, sheets].map((h, i) => `<div class="slide" ${i === 3 ? 'aria-hidden="true"' : ''}>${h}</div>`).join('');
@@ -283,12 +283,15 @@ function tour() {
   });
   // the orange fill is the timer: when it is full, the next slide comes in
   list.addEventListener('animationend', (e) => { if (e.animationName === 'prog') goTab((tab + 1) % 3); });
-  const hold = new Set();
-  const sync = () => el.classList.toggle('paused', hold.size > 0);
-  const view = $('.tour-view', el);
-  view.addEventListener('pointerenter', () => { hold.add('hover'); sync(); });
-  view.addEventListener('pointerleave', () => { hold.delete('hover'); sync(); });
-  new IntersectionObserver(([en]) => { en.isIntersecting ? hold.delete('view') : hold.add('view'); sync(); }, { threshold: 0.35 }).observe(el);
+  // the timer runs only while the section is on screen, and starts over from Design each time it is reached
+  let seen = false;
+  el.classList.add('paused');
+  new IntersectionObserver(([en]) => {
+    if (en.isIntersecting === seen) return;
+    seen = en.isIntersecting;
+    el.classList.toggle('paused', !seen);
+    if (seen) { wrapping = false; goTab(0, false); }
+  }, { threshold: 0.35 }).observe(el);
   addEventListener('resize', () => layoutTab(false));
   document.fonts?.ready.then(() => layoutTab(false));
 }

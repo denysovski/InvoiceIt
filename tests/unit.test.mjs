@@ -131,3 +131,12 @@ test('the template escapes what the user typed', () => {
   const inv = blankInvoice({ supplier: { ...blankInvoice().supplier, name: '<img src=x onerror=alert(1)>' } });
   assert.ok(!renderInvoice(inv).includes('<img src=x'));
 });
+
+test('dates: every format is shown and read back', async () => {
+  const { DATE_FORMATS, showDate, parseDate, todayIn } = await import('../assets/js/dates.js');
+  for (const f of DATE_FORMATS) assert.equal(parseDate(showDate('2027-02-09', f), f), '2027-02-09', f);
+  assert.equal(showDate('2027-02-09'), '09.02.2027');
+  assert.equal(parseDate('31.2.2027'), '');
+  assert.equal(todayIn('Asia/Tokyo', new Date('2026-12-31T16:00:00Z')), '2027-01-01');
+  assert.equal(todayIn('America/New_York', new Date('2027-01-01T02:00:00Z')), '2026-12-31');
+});

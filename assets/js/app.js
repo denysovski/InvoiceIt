@@ -3,15 +3,18 @@ import { STR, applyI18n, getLang, setLang, t as tr } from './i18n.js';
 import { store, uid, validEmail } from './store.js';
 import { TEMPLATES, renderInvoice, sampleInvoice } from './templates.js';
 import { BACKDROPS, backdropById } from './backdrops.js';
-import { blankInvoice, totals, money, fmtDate, addDays, nextNumber, legalCheck, bestInk, esc, num, VAT_RATES, CURRENCIES, czIban, groupIban } from './invoice.js';
+import { blankInvoice, totals, money, addDays, nextNumber, legalCheck, bestInk, esc, num, VAT_RATES, CURRENCIES, czIban, groupIban } from './invoice.js';
 import { convert, refreshRates, onRates, ratesInfo, DISPLAY_CURRENCIES } from './rates.js';
+import { enhanceFields, closeField, tooltips } from './fields.js';
+import './address.js';
+import { DATE_FORMATS, setDatePrefs, showDate, showTime, todayIn, monthName, timeZones, deviceZone } from './dates.js';
 import { checkAll, enhancePhones, syncPhones, validFullName, enhanceRegistry, syncRegistry } from './validate.js';
 import { $, $$, sheetFrame, smoothScroll, getLenis, toast, confirmDialog, promptDialog, reduceMotion, enhanceSelects, setSelect, syncSelects, closeSel, helpTips, withLoader } from './ui.js';
 
 let lang = getLang();
 const t = (k, v) => tr(k, v, lang);
 const view = () => $('[data-view]');
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => todayIn();
 const initials = (s) => (String(s || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('') || '?');
 const icon = (id, cls = 'icon') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 const SIDE_KEY = 'invoiceit:sidebar';
@@ -74,6 +77,7 @@ function render() {
   shellOnce();
   drawShellUser(user);
   applyTheme(store.data()?.settings.theme);
+  usePrefs();
   closeSideMobile(false);
   const [name, id] = path.split('/');
   const routes = { '': drawOverview, library: drawLibrary, editor: drawEditor, invoices: drawInvoices, clients: drawClients, templates: drawPresets, profile: drawProfile, settings: drawSettings };
@@ -93,6 +97,8 @@ function render() {
   enhancePhones(view());
   enhanceRegistry(view());
   enhanceSelects(view());
+  closeField();
+  enhanceFields(view());
   helpTips(view());
   if (!tipObs) { let q = 0; tipObs = new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; helpTips(view()); }); }); tipObs.observe(view(), { childList: true, subtree: true }); }
   if (changed) {
@@ -374,7 +380,7 @@ function addSamples() {
     const mk = (c, tpl, status, issued, dueIn, items, extra = {}) => {
       const number = nextNumber(P.numbering, used); used.push(number);
       return blankInvoice({ id: uid(), number, autoNumber: true, lang: extra.lang || 'cs', currency: extra.currency || 'CZK', template: tpl, accent: sampleInvoice(tpl).accent, status, clientId: c.id, backdrop: 'coal',
-        supplier: { ...supplier }, client: { name: c.name, ico: c.ico, dic: c.dic, street: c.street, city: c.city, zip: c.zip, country: c.country, email: c.email },
+        supplier: { ...supplier }, client: { name: c.name, ico: c.ico, dic: c.dic, street: c.street, city: c.city, zip: c.zip, region: c.region || '', country: c.country, email: c.email },
         dates: { issued: day(issued), taxable: day(issued), due: day(issued + dueIn) },
         payment: { method: 'transfer', account, bank: '', iban: '', swift: '', vs: number.replace(/\D/g, '').slice(0, 10), ks: '', qr: true },
         items, reverse: !!extra.reverse, note: 'Děkujeme za spolupráci.', paidAt: status === 'paid' ? day(issued + Math.min(dueIn, 9)) : undefined,
@@ -418,7 +424,8 @@ function periodLabel(k) {
   if (k[0] === 'm') { const n = +k.slice(1); return t(lang === 'cs' && n < 5 ? 'p.mFew' : 'p.mN', { n }); }
   return t('p.' + k);
 }
-const kpiSelect = (card, title, val) => `<select data-kpi="${card}" data-chip aria-label="${esc(t('ov.period'))}">${PERIODS.map((k) => `<option value="${k}" ${k === val ? 'selected' : ''}>${esc(t(title, { p: periodLabel(k) }))}</option>`).join('')}</select>`;
+const kpiSelect = (card, title, val) => `<span class="kpi-t">${t(title)}</span><select data-kpi="${card}" data-chip aria-label="${esc(t(title))}, ${esc(t('ov.period'))}">${PERIODS.map((k) => `<option value="${k}" ${k === val ? 'selected' : ''}>${esc(cap1(periodLabel(k)))}</option>`).join('')}</select>`;
+const cap1 = (x) => x[0].toUpperCase() + x.slice(1);
 
 // every total on the overview is shown in one currency, converted at the latest rate
 const showCur = (d) => d.settings.displayCurrency || d.profile.currency || 'CZK';
@@ -427,25 +434,35 @@ function drawOverview() {
   const d = data(), u = store.session();
   const cur = showCur(d);
   const sum = (list) => list.reduce((s, i) => s + (conv(i, cur) ?? 0), 0);
-  const m = (n) => `<span title="${esc(money(n, cur, lang))}" data-count="${Math.round(n || 0)}" data-fmt="money" data-cur="${cur}">${esc(new Intl.NumberFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', { style: 'currency', currency: cur, maximumFractionDigits: 0 }).format(n || 0))}</span>`;
-  const now = new Date(), y = String(now.getFullYear()), ym = now.toISOString().slice(0, 7);
+  const m = (n) => `<span data-tip="${esc(money(n, cur, lang))}" data-count="${Math.round(n || 0)}" data-fmt="money" data-cur="${cur}">${esc(new Intl.NumberFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', { style: 'currency', currency: cur, maximumFractionDigits: 0 }).format(n || 0))}</span>`;
+  const now = new Date(today() + 'T12:00:00'), y = String(now.getFullYear()), ym = now.toISOString().slice(0, 7);
   const lastYm = new Date(now.getFullYear(), now.getMonth() - 1, 15).toISOString().slice(0, 7);
   const issuedAll = d.invoices.filter((i) => i.status !== 'draft');
   const open = d.invoices.filter((i) => i.status === 'issued');
   const overdue = open.filter((i) => statusOf(i) === 'overdue');
   const paidIn = (prefix) => d.invoices.filter((i) => i.status === 'paid' && (i.paidAt || i.dates?.due || i.dates?.issued || '').startsWith(prefix));
-  const kp = { paid: 'm1', inv: 'y0', avg: 'all', ...(d.settings.kpi || {}) };
-  const paidDate = (i) => i.paidAt || i.dates?.due || i.dates?.issued || '';
-  const paidList = (r) => d.invoices.filter((i) => i.status === 'paid' && inRange(paidDate(i), r));
-  const rPaid = periodRange(kp.paid), rInv = periodRange(kp.inv), rAvg = periodRange(kp.avg);
-  const paidNow = sum(paidList(rPaid)), paidLast = rPaid.prev ? sum(paidList(rPaid.prev)) : 0;
-  const delta = paidLast ? Math.round(((paidNow - paidLast) / paidLast) * 100) : null;
   const year = issuedAll.filter((i) => (i.dates?.issued || '').startsWith(y));
-  const invList = issuedAll.filter((i) => inRange(i.dates?.issued, rInv));
   const yearPaidShare = year.length ? Math.round((year.filter((i) => i.status === 'paid').length / year.length) * 100) : 0;
-  const withPay = d.invoices.filter((i) => i.status === 'paid' && i.paidAt && i.dates?.issued && inRange(i.paidAt, rAvg));
-  const avg = withPay.length ? Math.round(withPay.reduce((s, i) => s + Math.max(0, (new Date(i.paidAt) - new Date(i.dates.issued)) / 864e5), 0) / withPay.length) : null;
-  const deltaHtml = delta == null ? '' : `<span class="delta ${delta >= 0 ? 'up' : 'down'}">${icon(delta >= 0 ? 'up' : 'down')}${Math.abs(delta)} %</span> ${t(kp.paid === 'm1' ? 'ov.vsLast' : 'ov.vsPrev')}`;
+  // the three cards with a period picker; called again for one card when its period changes
+  const kpis = () => {
+    const kp = { paid: 'm1', inv: 'y0', avg: 'all', ...(data().settings.kpi || {}) };
+    const paidDate = (i) => i.paidAt || i.dates?.due || i.dates?.issued || '';
+    const paidList = (r) => d.invoices.filter((i) => i.status === 'paid' && inRange(paidDate(i), r));
+    const rPaid = periodRange(kp.paid), rInv = periodRange(kp.inv), rAvg = periodRange(kp.avg);
+    const paidNow = sum(paidList(rPaid)), paidLast = rPaid.prev ? sum(paidList(rPaid.prev)) : 0;
+    const delta = paidLast ? Math.round(((paidNow - paidLast) / paidLast) * 100) : null;
+    const invList = issuedAll.filter((i) => inRange(i.dates?.issued, rInv));
+    const withPay = d.invoices.filter((i) => i.status === 'paid' && i.paidAt && i.dates?.issued && inRange(i.paidAt, rAvg));
+    const avg = withPay.length ? Math.round(withPay.reduce((s, i) => s + Math.max(0, (new Date(i.paidAt) - new Date(i.dates.issued)) / 864e5), 0) / withPay.length) : null;
+    const deltaHtml = delta == null ? '' : `<span class="delta ${delta >= 0 ? 'up' : 'down'}">${icon(delta >= 0 ? 'up' : 'down')}${Math.abs(delta)} %</span> ${t(kp.paid === 'm1' ? 'ov.vsLast' : 'ov.vsPrev')}`;
+    return {
+      kp,
+      paid: [m(paidNow), deltaHtml || (rPaid.prev ? t('ov.noComparePrev') : t('ov.allTime'))],
+      inv: [m(sum(invList)), t('ov.invYearFoot', { n: invList.length })],
+      avg: [avg == null ? '—' : `<span data-count="${avg}" data-fmt="days">${t('ov.days', { n: avg })}</span>`, avg == null ? t('ov.noPaid') : t('ov.avgFoot', { n: withPay.length })],
+    };
+  };
+  const K = kpis(), kp = K.kp;
   const cells = 20, on = Math.round((yearPaidShare / 100) * cells);
   const months8 = Array.from({ length: 8 }, (_, k) => new Date(now.getFullYear(), now.getMonth() - (7 - k), 15).toISOString().slice(0, 7));
   const sparkPaid = months8.map((k) => sum(paidIn(k)));
@@ -463,13 +480,13 @@ function drawOverview() {
       <section class="card hov kpi accent c3"><div class="kpi-top"><span class="kpi-ic">${icon('invoices')}</span>${t('ov.outstanding')}</div><b>${m(sum(open))}</b>
         <div class="kpi-bar" aria-hidden="true">${Array.from({ length: cells }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</div>
         <div class="kpi-foot">${t('ov.outFoot', { n: open.length, o: overdue.length })} · ${t('ov.paidShare', { p: yearPaidShare })}</div></section>
-      <section class="card hov kpi kpi--pick c3"><div class="kpi-top">${kpiSelect('paid', 'ov.kPaid', kp.paid)}</div><b>${m(paidNow)}</b><div class="kpi-foot">${deltaHtml || (rPaid.prev ? t('ov.noComparePrev') : t('ov.allTime'))}</div>${spark(sparkPaid)}</section>
-      <section class="card hov kpi kpi--pick c3"><div class="kpi-top">${kpiSelect('inv', 'ov.kInv', kp.inv)}</div><b>${m(sum(invList))}</b><div class="kpi-foot">${t('ov.invYearFoot', { n: invList.length })}</div>${spark(sparkInv)}</section>
-      <section class="card hov kpi kpi--pick c3"><div class="kpi-top">${kpiSelect('avg', 'ov.kAvg', kp.avg)}</div><b>${avg == null ? '—' : `<span data-count="${avg}" data-fmt="days">${t('ov.days', { n: avg })}</span>`}</b><div class="kpi-foot">${avg == null ? t('ov.noPaid') : t('ov.avgFoot', { n: withPay.length })}</div></section>
+      <section class="card hov kpi kpi--pick c3"><div class="kpi-top">${kpiSelect('paid', 'ov.kPaid', kp.paid)}</div><b>${K.paid[0]}</b><div class="kpi-foot">${K.paid[1]}</div>${spark(sparkPaid)}</section>
+      <section class="card hov kpi kpi--pick c3"><div class="kpi-top">${kpiSelect('inv', 'ov.kInv', kp.inv)}</div><b>${K.inv[0]}</b><div class="kpi-foot">${K.inv[1]}</div>${spark(sparkInv)}</section>
+      <section class="card hov kpi kpi--pick c3"><div class="kpi-top">${kpiSelect('avg', 'ov.kAvg', kp.avg)}</div><b>${K.avg[0]}</b><div class="kpi-foot">${K.avg[1]}</div></section>
 
       <section class="card hov c8"><div class="card-h"><h2>${t('ov.chart')}</h2><div class="toggle" role="group" aria-label="${t('ov.chart')}">${[6, 12].map((n) => `<button type="button" data-range="${n}" aria-pressed="${ovRange === n}">${t('ov.m' + n)}</button>`).join('')}</div></div>
         <div class="chart" data-chart></div>
-        <div class="legend"><span><i style="background:var(--orange)"></i>${t('ov.legPaid')}</span><span><i style="background:var(--coal-4)"></i>${t('ov.legOpen')}</span></div></section>
+        <div class="field leg"><span></span><span class="help legend"><span><i style="background:var(--orange)"></i>${t('ov.legPaid')}</span><span><i style="background:var(--coal-4)"></i>${t('ov.legOpen')}</span></span></div></section>
       <section class="card hov c4">${statusCard(d, cur)}</section>
 
       <section class="card hov c8"><div class="card-h"><h2>${t('ov.recent')}</h2>${hasData ? `<a href="invoices" data-route>${t('ov.all')}</a>` : ''}</div>
@@ -492,10 +509,13 @@ function drawOverview() {
     w.style.height = '0px';
     setTimeout(() => w.remove(), reduceMotion() ? 0 : 2000);
   });
-  // each KPI card keeps its own period
+  // each KPI card keeps its own period; only its number and the line under it change, nothing is drawn again
   $$('[data-kpi]').forEach((sel) => sel.addEventListener('change', () => {
     store.update((dd) => { dd.settings.kpi = { ...(dd.settings.kpi || {}), [sel.dataset.kpi]: sel.value }; });
-    current = ''; render();
+    const card = sel.closest('.kpi'), next = kpis()[sel.dataset.kpi];
+    const parts = [card.querySelector(':scope > b'), card.querySelector('.kpi-foot')];
+    parts.forEach((el) => el.classList.add('is-changing'));
+    setTimeout(() => parts.forEach((el, k) => { el.innerHTML = next[k]; el.classList.remove('is-changing'); }), reduceMotion() ? 0 : 160);
   }));
   $('[data-sample]').addEventListener('click', async () => {
     if (!(await confirmDialog(t('ov.sampleQ'), { ok: t('ov.sample') }))) return;
@@ -506,6 +526,7 @@ function drawOverview() {
 }
 // Numbers count up from a smaller value on the first visit after a page load; moving between pages
 // later shows them at once.
+tooltips();
 let countedOnce = false;
 function countUp() {
   const els = $$('[data-count]', view());
@@ -578,10 +599,8 @@ function attentionCard(d, cur) {
 function drawChart(d, cur) {
   const box = $('[data-chart]');
   if (!box) return;
-  const n = ovRange, now = new Date();
+  const n = ovRange, now = new Date(today() + 'T12:00:00');
   const months = Array.from({ length: n }, (_, k) => { const dt = new Date(now.getFullYear(), now.getMonth() - (n - 1 - k), 15); return { key: dt.toISOString().slice(0, 7), dt }; });
-  const fmtM = new Intl.DateTimeFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', { month: 'short' });
-  const fmtL = new Intl.DateTimeFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', { month: 'long', year: 'numeric' });
   for (const mo of months) {
     const list = d.invoices.filter((i) => i.status !== 'draft' && conv(i, cur) != null && (i.dates?.issued || '').startsWith(mo.key));
     mo.total = list.reduce((s, i) => s + conv(i, cur), 0);
@@ -602,16 +621,17 @@ function drawChart(d, cur) {
     const hT = Math.max(mo.total ? 3 : 0, yv(0) - yv(mo.total)), hP = mo.paid ? Math.max(3, yv(0) - yv(mo.paid)) : 0;
     const r = Math.min(8, bw / 2);
     return `<g class="col${i === n - 1 ? ' now' : ''}" data-i="${i}"><rect class="bar" x="${x}" y="${yv(0) - hT}" width="${bw}" height="${hT}" rx="${r}"/>${hP ? `<rect class="bar paid" x="${x}" y="${yv(0) - hP}" width="${bw}" height="${hP}" rx="${r}"/>` : ''}
-      <text class="ax" x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${fmtM.format(mo.dt)}</text><rect class="bar-hit" x="${padL + cw * i}" y="0" width="${cw}" height="${H}"/></g>`;
+      <text class="ax" x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${monthName(mo.dt.getMonth(), cw < 74)}</text><rect class="bar-hit" x="${padL + cw * i}" y="0" width="${cw}" height="${H}"/></g>`;
   }).join('');
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('ov.chartSummary', { n }))}"><defs><linearGradient id="bar-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--orange-3)"/><stop offset="1" style="stop-color:var(--orange)"/></linearGradient></defs>${g}${cols}</svg><div class="chart-tip" aria-hidden="true"></div>
-    <table class="sr"><caption>${esc(t('ov.chart'))}</caption><tbody>${months.map((mo) => `<tr><th>${fmtL.format(mo.dt)}</th><td>${money(mo.total, cur, lang)}</td><td>${money(mo.paid, cur, lang)}</td></tr>`).join('')}</tbody></table>`;
+    <table class="sr"><caption>${esc(t('ov.chart'))}</caption><tbody>${months.map((mo) => `<tr><th>${monthName(mo.dt.getMonth())} ${mo.dt.getFullYear()}</th><td>${money(mo.total, cur, lang)}</td><td>${money(mo.paid, cur, lang)}</td></tr>`).join('')}</tbody></table>`;
   const tip = $('.chart-tip', box);
   box.querySelectorAll('g.col').forEach((gEl) => {
     gEl.addEventListener('pointerenter', () => {
       const mo = months[+gEl.dataset.i];
       const b = box.getBoundingClientRect(), bar = gEl.querySelector('.bar').getBoundingClientRect(), hit = gEl.querySelector('.bar-hit').getBoundingClientRect();
-      tip.innerHTML = `${fmtL.format(mo.dt)}<b>${money(mo.total, cur, lang)}</b>${t('ov.legPaid')}: ${money(mo.paid, cur, lang)}`;
+      const end = new Date(mo.dt.getFullYear(), mo.dt.getMonth() + 1, 0).getDate();
+      tip.innerHTML = `<b>${money(mo.total, cur, lang)}</b><i>${money(mo.paid, cur, lang)}</i><span>${showDate(mo.key + '-01')} – ${showDate(`${mo.key}-${end}`)}</span>`;
       const half = tip.offsetWidth / 2 + 4;
       tip.style.left = `${Math.min(b.width - half, Math.max(half, hit.left - b.left + hit.width / 2))}px`;
       tip.style.top = `${Math.max(tip.offsetHeight + 12, (bar.height ? bar.top : bar.bottom) - b.top)}px`;
@@ -632,8 +652,8 @@ function invoiceTable(list) {
     ${list.map((i) => `<tr data-id="${esc(i.id)}">
       <td data-c="number" class="num"><a class="rowlink" href="editor/${esc(i.id)}" data-route>${esc(i.number) || `<span class="mute">${t('inv.noNumber')}</span>`}</a></td>
       <td data-c="client"><span class="cli"><i aria-hidden="true">${esc(initials(i.client?.name))}</i><span>${esc(i.client?.name) || '<span class="mute">—</span>'}</span></span></td>
-      <td data-c="date">${fmtDate(i.dates?.issued, lang)}</td>
-      <td data-c="due">${fmtDate(i.dates?.due, lang)}</td>
+      <td data-c="date">${showDate(i.dates?.issued)}</td>
+      <td data-c="due">${showDate(i.dates?.due)}</td>
       <td data-c="total" class="amt">${money(invTotal(i), i.currency, lang)}</td>
       <td data-c="status">${pill(i)}</td>
       <td class="act"><button class="icon-btn" type="button" data-row-menu aria-haspopup="menu" aria-label="${t('inv.actions')}">${icon('dots')}</button></td></tr>`).join('')}
@@ -712,7 +732,7 @@ function drawLibrary() {
       li.className = 'lib-card card hov';
       li.style.setProperty('--i', i);
       li.innerHTML = `<div style="position:relative"><button class="lib-thumb" type="button" data-preview="${tp.id}" aria-label="${esc(t('lib.preview', { name: tp.name }))}"></button>
-        <div class="lib-hover"><a class="btn btn--primary btn--sm" href="editor?t=${tp.id}" data-route>${t('lib.use')}</a><button class="btn btn--light btn--sm" type="button" data-save="${tp.id}" aria-label="${t('lib.save')}" title="${t('lib.save')}">${icon('bookmark')}</button></div></div>
+        <div class="lib-hover"><a class="btn btn--primary btn--sm" href="editor?t=${tp.id}" data-route>${t('lib.use')}</a><button class="btn btn--light btn--sm" type="button" data-save="${tp.id}" aria-label="${t('lib.save')}" data-tip="${t('lib.save')}">${icon('bookmark')}</button></div></div>
         <p class="lib-meta"><b>${tp.name}</b><span>${t('lib.sample')} · ${t(tp.tone === 'dark' ? 'c.dark' : 'c.light')}</span></p>`;
       $('.lib-thumb', li).append(sheetFrame(sampleInvoice(tp.id, lang)));
       return li;
@@ -800,7 +820,7 @@ function drawClients(id) {
       const last = sortByDate(inv)[0];
       return `<a class="cl-card card hov" style="--i:${i}" href="clients/${esc(c.id)}" data-route><div class="cl-top"><span class="cl-av">${esc(initials(c.name))}</span><div style="min-width:0"><b>${esc(c.name)}</b><span>${[c.ico && 'IČO ' + esc(c.ico), esc(c.city)].filter(Boolean).join(' · ') || '&nbsp;'}</span></div></div>
         <div class="cl-nums"><div><span>${t('cl.billed')}</span><b>${fmt(byCur)}</b></div><div><span>${t('cl.open')}</span><b>${fmt(openCur)}</b></div></div>
-        <p class="sub" style="font-size:13px">${n === 0 ? t('cl.invoices0') : n === 1 ? t('cl.invoices1') : t('cl.invoices', { n })}${last ? ` · ${t('cl.lastInv')} ${fmtDate(last.dates?.issued, lang)}` : ''}</p></a>`;
+        <p class="sub" style="font-size:13px">${n === 0 ? t('cl.invoices0') : n === 1 ? t('cl.invoices1') : t('cl.invoices', { n })}${last ? ` · ${t('cl.lastInv')} ${showDate(last.dates?.issued)}` : ''}</p></a>`;
     }).join('')}<button class="cl-add" type="button" data-add>${icon('plus')}<span>${t('cl.add')}</span></button></div>` : `<div class="empty"><h3>${t('cl.title2')}</h3><p>${t('cl.empty')}</p><button class="btn btn--primary btn--sm" type="button" data-add>${t('cl.add')}</button></div>`}
   </div>`;
   $$('[data-add]').forEach((b) => b.addEventListener('click', () => clientDialog()));
@@ -839,9 +859,9 @@ function drawClient(id) {
     go('clients');
   });
 }
-const pickClientFields = (c) => ({ name: c.name || '', ico: c.ico || '', dic: c.dic || '', street: c.street || '', city: c.city || '', zip: c.zip || '', country: c.country || '', email: c.email || '' });
+const pickClientFields = (c) => ({ name: c.name || '', ico: c.ico || '', dic: c.dic || '', street: c.street || '', city: c.city || '', zip: c.zip || '', region: c.region || '', country: c.country || '', email: c.email || '' });
 function clientDialog(c = null, onSave) {
-  const x = c || { id: '', name: '', ico: '', dic: '', street: '', city: '', zip: '', country: '', email: '', template: 'studio', dueDays: '', notes: '' };
+  const x = c || { id: '', name: '', ico: '', dic: '', street: '', city: '', zip: '', region: '', country: '', email: '', template: 'studio', dueDays: '', notes: '' };
   const d = document.createElement('dialog');
   d.className = 'dlg dlg-wide';
   const f = (k, label, type = 'text', extra = '') => `<label class="field"><span>${t(label)}</span><input name="${k}" type="${type}" value="${esc(x[k] ?? '')}" ${extra}></label>`;
@@ -850,7 +870,7 @@ function clientDialog(c = null, onSave) {
     ${f('name', 'ed.name', 'text', 'required autocomplete="organization"')}
     <div class="grid2">${f('ico', 'ed.ico', 'text', 'inputmode="numeric"')}${f('dic', 'ed.dic')}</div>
     ${f('street', 'ed.street')}
-    <div class="grid3">${f('city', 'ed.city')}${f('zip', 'ed.zip')}${f('country', 'ed.country')}</div>
+    <div class="grid-zip">${f('zip', 'ed.zip')}${f('city', 'ed.city')}</div><div class="grid2">${f('region', 'ed.region')}${f('country', 'ed.country')}</div>
     <div class="grid2">${f('email', 'ed.email', 'email')}${f('phone', 'ed.phone', 'tel')}</div>
     <div class="grid2">${f('dueDays', 'cl.defaultDue', 'number', 'min="0" max="365"')}</div>
     <label class="field"><span>${t('cl.defaultTpl')}</span><select name="template">${TEMPLATES.map((tp) => `<option value="${tp.id}" ${tp.id === x.template ? 'selected' : ''}>${tp.name}</option>`).join('')}</select></label>
@@ -859,6 +879,7 @@ function clientDialog(c = null, onSave) {
   document.body.append(d);
   enhancePhones(d);
   enhanceSelects(d);
+  enhanceFields(d);
   const close = () => { closeSel(true); d.classList.add('out'); setTimeout(() => { d.close(); d.remove(); }, 200); };
   $$('[data-x]', d).forEach((b) => b.addEventListener('click', close));
   d.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
@@ -868,7 +889,7 @@ function clientDialog(c = null, onSave) {
     if (!form.name.value.trim()) { form.name.setAttribute('aria-invalid', 'true'); form.name.focus(); return; }
     if (!checkAll(form)) { toast(t('v.fix')); return; }
     const out = { ...x, id: x.id || uid() };
-    for (const k of ['name', 'ico', 'dic', 'street', 'city', 'zip', 'country', 'email', 'phone', 'dueDays', 'template', 'notes']) out[k] = form[k].value.trim();
+    for (const k of ['name', 'ico', 'dic', 'street', 'city', 'zip', 'region', 'country', 'email', 'phone', 'dueDays', 'template', 'notes']) out[k] = form[k].value.trim();
     store.update((dd) => { const i = dd.clients.findIndex((k) => k.id === out.id); if (i >= 0) dd.clients[i] = out; else dd.clients.push(out); });
     close();
     toast(t('cl.saved'));
@@ -918,7 +939,7 @@ function drawProfile() {
         ${f('s.name', 'ed.name', s.name, 'text', 'autocomplete="organization"')}
         <div class="grid2">${f('s.ico', 'ed.ico', s.ico, 'text', 'inputmode="numeric"')}${f('s.dic', 'ed.dic', s.dic)}</div>
         ${f('s.street', 'ed.street', s.street, 'text', 'autocomplete="street-address"')}
-        <div class="grid3">${f('s.city', 'ed.city', s.city, 'text', 'autocomplete="address-level2"')}${f('s.zip', 'ed.zip', s.zip, 'text', 'autocomplete="postal-code"')}${f('s.country', 'ed.country', s.country, 'text', 'autocomplete="country-name"')}</div>
+        <div class="grid-zip">${f('s.zip', 'ed.zip', s.zip, 'text', 'autocomplete="postal-code"')}${f('s.city', 'ed.city', s.city, 'text', 'autocomplete="address-level2"')}</div><div class="grid2">${f('s.region', 'ed.region', s.region, 'text', 'autocomplete="address-level1"')}${f('s.country', 'ed.country', s.country, 'text', 'autocomplete="country-name"')}</div>
         <div class="grid2">${f('s.email', 'ed.email', s.email, 'email')}${f('s.phone', 'ed.phone', s.phone, 'tel')}</div>
         ${f('s.web', 'ed.web', s.web, 'url')}
         <label class="field"><span>${t('ed.registry')}</span><input name="s.registry" value="${esc(s.registry)}"><span class="help">${t('ed.registryHelp')}</span></label>
@@ -939,7 +960,7 @@ function drawProfile() {
       <div><button class="btn btn--primary" type="submit">${t('pf.save')}</button></div>
     </form>
     <aside class="pf-side">
-      <section class="card"><h2>${t('pf.account')}</h2><p><b style="color:var(--on-dark);font-weight:500">${esc(u.name)}</b><br>${esc(u.email)}</p><button class="btn btn--quiet btn--sm" type="button" data-signout2 style="justify-self:start">${icon('logout')}<span>${t('app.signout')}</span></button></section>
+      <section class="card"><h2>${t('pf.account')}</h2><p><b style="color:var(--on-dark);font-weight:500">${esc(u.name)}</b><br>${esc(u.email)}</p></section>
     </aside></div></div>`;
   const form = $('[data-pf]');
   const files = { logo: p.logo, signature: p.signature };
@@ -962,10 +983,11 @@ function drawProfile() {
     });
     toast(t('pf.saved'));
   });
-  $('[data-signout2]').addEventListener('click', () => { store.signOut(); go('signin', { replace: true }); });
 }
 // ---------- settings: theme, language, currency and your data ----------
-const THEMES = [['ember', '#e8612a'], ['ocean', '#5b8cff'], ['lime', '#c3f05c'], ['violet', '#a78bfa'], ['rose', '#ff6f9c'], ['mono', '#e9e8e4']];
+const THEMES = [['ember', '#e8612a'], ['ocean', '#3f72f0'], ['lime', '#c3f05c'], ['violet', '#8566ee'], ['rose', '#e8457a'], ['mono', '#e9e8e4']];
+// date, time and zone come from the settings of whoever is signed in
+function usePrefs() { const x = store.session() ? data().settings : {}; setDatePrefs({ df: x.df || DATE_FORMATS[0], tf: x.tf || '24', tz: x.tz || '', lang }); }
 function applyTheme(id) {
   if (id && id !== 'ember') document.documentElement.dataset.theme = id;
   else delete document.documentElement.dataset.theme;
@@ -978,7 +1000,7 @@ function drawSettings() {
   const th = d.settings.theme || 'ember';
   view().innerHTML = `<div class="view">
     <div class="view-head"><div><h1>${t('app.settings')}</h1><p>${t('set.lead')}</p></div></div>
-    <div class="toggle set-tabs" role="tablist" aria-label="${t('app.settings')}">${[['theme', 'set.theme'], ['prefs', 'set.prefs'], ['data', 'pf.dataTitle']].map(([k, l]) => `<button type="button" role="tab" data-set-tab="${k}" aria-pressed="${setTab === k}" aria-selected="${setTab === k}">${t(l)}</button>`).join('')}</div>
+    <div class="toggle set-tabs" role="tablist" aria-label="${t('app.settings')}">${[['theme', 'set.theme'], ['prefs', 'set.prefs'], ['time', 'set.time'], ['data', 'pf.dataTitle']].map(([k, l]) => `<button type="button" role="tab" data-set-tab="${k}" aria-pressed="${setTab === k}" aria-selected="${setTab === k}">${t(l)}</button>`).join('')}</div>
     <div class="set-grid">
       <section class="card" data-set-pane="theme" ${setTab === 'theme' ? '' : 'hidden'}><h2>${t('set.theme')}</h2><p class="sub">${t('set.themeSub')}</p>
         <div class="themes" role="radiogroup" aria-label="${t('set.theme')}">${THEMES.map(([id, c]) => `<button class="theme" type="button" role="radio" aria-checked="${id === th}" data-theme-pick="${id}" style="--sw:${c}"><span class="theme-sw" aria-hidden="true"><i style="height:40%"></i><i style="height:75%"></i><i style="height:55%"></i><i style="height:100%"></i></span>${t('set.th.' + id)}</button>`).join('')}</div></section>
@@ -986,6 +1008,11 @@ function drawSettings() {
         <div class="set-row"><span>${t('lang.label')}</span><div class="lang" role="group" aria-label="${t('lang.label')}"><button type="button" data-lang-btn="en" aria-pressed="${lang === 'en'}">EN</button><button type="button" data-lang-btn="cs" aria-pressed="${lang === 'cs'}">CZ</button></div></div>
         <label class="field"><span>${t('set.currency')}</span><select data-show-cur>${DISPLAY_CURRENCIES.map((c) => `<option ${c === cur ? 'selected' : ''}>${c}</option>`).join('')}</select><span class="help">${t('set.currencyHelp')}</span></label>
         <div data-rates></div></section>
+      <section class="card" data-set-pane="time" ${setTab === 'time' ? '' : 'hidden'}><h2>${t('set.time')}</h2>
+        <p class="now-is" aria-live="off"><b data-now-time></b><span data-now-date></span></p>
+        <label class="field"><span>${t('set.zone')}</span><select data-date-pref="tz"><option value="">${t('set.zoneAuto')} (${esc(deviceZone().replace(/_/g, ' '))})</option>${timeZones().map((z) => `<option value="${z.id}" ${d.settings.tz === z.id ? 'selected' : ''}>${esc(z.label)}</option>`).join('')}</select></label>
+        <div class="grid2"><label class="field"><span>${t('set.dateFormat')}</span><select data-date-pref="df">${DATE_FORMATS.map((f) => `<option value="${f}" ${(d.settings.df || DATE_FORMATS[0]) === f ? 'selected' : ''}>${showDate(today(), f)}  (${lang === 'cs' ? f.replace(/Y/g, 'R') : f})</option>`).join('')}</select><span class="help">${t('set.dateHelp')}</span></label>
+        <label class="field"><span>${t('set.timeFormat')}</span><select data-date-pref="tf"><option value="24" ${d.settings.tf === '12' ? '' : 'selected'}>${t('set.h24')}</option><option value="12" ${d.settings.tf === '12' ? 'selected' : ''}>${t('set.h12')}</option></select></label></div></section>
       <section class="card" data-set-pane="data" ${setTab === 'data' ? '' : 'hidden'}><h2>${t('pf.dataTitle')}</h2><p>${t('pf.dataBody')}</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn--light btn--sm" type="button" data-export>${icon('download')}<span>${t('pf.export')}</span></button>
         <label class="btn btn--quiet btn--sm" style="cursor:pointer"><span>${t('pf.import')}</span><input type="file" accept="application/json,.json" data-import class="sr"></label></div>
@@ -1003,11 +1030,22 @@ function drawSettings() {
     const infoEl = document.querySelector('[data-rate-info]');
     if (!info) { if (infoEl) infoEl.textContent = t('set.rateNone'); box.innerHTML = `<p class="rate-meta">${refresh}</p>`; return; }
     // source and date sit in the info icon next to the heading
-    const day = /^\d{4}-\d{2}-\d{2}$/.test(info.date || '') ? new Intl.DateTimeFormat(loc, { day: 'numeric', month: lang === 'cs' ? 'numeric' : 'short', year: 'numeric' }).format(new Date(info.date + 'T12:00:00')) : (info.date || '');
+    const day = showDate(info.date) || info.date || '';
     if (infoEl) infoEl.textContent = t('set.rateSrc', { src: /ECB/.test(info.source) ? 'ECB' : info.source, date: day });
     box.innerHTML = `<div class="rate-list">${others.map((o) => { const v = convert(1, o, c); return v == null ? '' : `<div><span>1 ${o}</span><span>${fmt.format(v)} ${c}</span></div>`; }).join('')}</div>
       <p class="rate-meta">${refresh}</p>`;
   };
+  const drawNow = () => {
+    const el = $('[data-now-time]');
+    if (!el) return;
+    el.textContent = showTime(); $('[data-now-date]').textContent = showDate(today());
+    setTimeout(() => { if (el.isConnected) drawNow(); }, 60050 - (Date.now() % 60000));
+  };
+  drawNow();
+  $$('[data-date-pref]').forEach((el) => el.addEventListener('change', () => {
+    store.update((dd) => { dd.settings[el.dataset.datePref] = el.value; });
+    usePrefs(); $('[data-now-time]').textContent = showTime(); $('[data-now-date]').textContent = showDate(today()); toast(t('set.saved'));
+  }));
   drawRates();
   offRates?.();
   offRates = onRates(() => { if (current === 'settings') drawRates(); });
@@ -1053,9 +1091,9 @@ function drawSettings() {
   });
 }
 function fileField(name, label, value) {
-  return `<div class="field"><span>${label}</span><div class="file-row" data-file="${name}">${value ? `<img src="${esc(value)}" alt="">` : ''}
-    <label class="btn btn--quiet btn--sm" style="cursor:pointer">${t('ed.upload')}<input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" data-file-input="${name}"></label>
-    ${value ? `<button class="btn btn--quiet btn--sm" type="button" data-file-remove="${name}">${t('ed.remove')}</button>` : ''}</div><span class="help">${t('ed.fileHelp')}</span></div>`;
+  return `<div class="field"><span>${label}</span><div class="file-row" data-file="${name}"><span class="file-pic file-pic--${name}">${value ? `<img src="${esc(value)}" alt="">` : icon(name === 'logo' ? 'image' : 'editor')}</span>
+    <label class="btn btn--quiet btn--sm file-btn">${icon('upload')}<span>${t(value ? 'ed.change' : 'ed.upload')}</span><input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" data-file-input="${name}"></label>
+    ${value ? `<button class="btn btn--quiet btn--sm file-btn" type="button" data-file-remove="${name}">${t('ed.remove')}</button>` : ''}</div><span class="help">${t(name === 'logo' ? 'ed.logoHelp' : 'ed.fileHelp')}</span></div>`;
 }
 function bindFiles(root, target, onChange) {
   root.addEventListener('change', (e) => {
@@ -1154,7 +1192,7 @@ function edMarkup(inv) {
         ${p('supplier.name', 'ed.name', { extra: 'autocomplete="organization"' })}
         <div class="grid2">${p('supplier.ico', 'ed.ico', { extra: 'inputmode="numeric" autocomplete="off"' })}${p('supplier.dic', 'ed.dic', { opt: true })}</div>
         ${p('supplier.street', 'ed.street')}
-        <div class="grid3">${p('supplier.city', 'ed.city')}${p('supplier.zip', 'ed.zip')}${p('supplier.country', 'ed.country', { opt: true })}</div>
+        <div class="grid-zip">${p('supplier.zip', 'ed.zip')}${p('supplier.city', 'ed.city')}</div><div class="grid2">${p('supplier.region', 'ed.region', { opt: true })}${p('supplier.country', 'ed.country', { opt: true })}</div>
         <div class="grid2">${p('supplier.email', 'ed.email', { type: 'email', opt: true })}${p('supplier.phone', 'ed.phone', { type: 'tel', opt: true })}</div>
         ${p('supplier.registry', 'ed.registry', { help: t('ed.registryHelp') })}
         <label class="field"><span>${t('ed.vat')}</span><select data-k="supplier.vat">${vatOpts}</select></label>
@@ -1164,12 +1202,12 @@ function edMarkup(inv) {
         ${p('client.name', 'ed.name')}
         <div class="grid2">${p('client.ico', 'ed.ico', { extra: 'inputmode="numeric" autocomplete="off"', opt: true })}${p('client.dic', 'ed.dic', { opt: true })}</div>
         ${p('client.street', 'ed.street')}
-        <div class="grid3">${p('client.city', 'ed.city')}${p('client.zip', 'ed.zip')}${p('client.country', 'ed.country', { opt: true })}</div>
+        <div class="grid-zip">${p('client.zip', 'ed.zip')}${p('client.city', 'ed.city')}</div><div class="grid2">${p('client.region', 'ed.region', { opt: true })}${p('client.country', 'ed.country', { opt: true })}</div>
         ${p('client.email', 'ed.email', { type: 'email', opt: true })}`)}
       ${sec('ed.secDates', `
         <div class="grid2">${p('dates.issued', 'ed.issuedOn', { type: 'date' })}<div data-taxable>${p('dates.taxable', 'ed.taxable', { type: 'date' })}</div></div>
         ${p('dates.due', 'ed.dueOn', { type: 'date' })}
-        <div class="quick" aria-label="${t('ed.dueIn')}"><button type="button" data-today>${t('ed.issuedOn')}: ${fmtDate(today(), lang)}</button>${[7, 14, 30].map((n) => `<button type="button" data-due="${n}">${t('ed.dueIn')} ${t('ed.days', { n })}</button>`).join('')}</div>`)}
+        <div class="quick" aria-label="${t('ed.dueIn')}"><button type="button" data-today>${t('ed.issuedOn')}: ${showDate(today())}</button>${[7, 14, 30].map((n) => `<button type="button" data-due="${n}">${t('ed.dueIn')} ${t('ed.days', { n })}</button>`).join('')}</div>`)}
       ${sec('ed.secPayment', `
         <label class="field"><span>${t('ed.method')}</span><select data-k="payment.method">${['transfer', 'cash', 'card'].map((m) => `<option value="${m}" ${inv.payment.method === m ? 'selected' : ''}>${t('ed.' + m)}</option>`).join('')}</select></label>
         <div data-bank class="sec-in" style="padding:0">
@@ -1190,7 +1228,7 @@ function edMarkup(inv) {
         <label class="sr" for="ed-tpl">${t('ed.design')}</label>
         <div class="sb-group"><select id="ed-tpl" data-chip data-k="template" aria-label="${t('ed.design')}">${TEMPLATES.map((tp) => `<option value="${tp.id}" ${inv.template === tp.id ? 'selected' : ''}>${tp.name}</option>`).join('')}</select></div>
         <div class="sb-group"><button class="sb-btn" type="button" data-bd-btn aria-haspopup="dialog" aria-expanded="false"><span class="sb-swatch" data-bd-sw></span><span class="sb-label">${t('ed.backdrop')}</span></button></div>
-        <div class="sb-group" role="group" aria-label="${t('ed.zoom')}"><button class="sb-btn icon-only" type="button" data-zoom="-" aria-label="−">${icon('minus')}</button><button class="sb-btn sb-zoom" type="button" data-zoom="fit" title="${t('ed.fit')}"></button><button class="sb-btn icon-only" type="button" data-zoom="+" aria-label="+">${icon('plus')}</button></div>
+        <div class="sb-group" role="group" aria-label="${t('ed.zoom')}"><button class="sb-btn icon-only" type="button" data-zoom="-" aria-label="−">${icon('minus')}</button><button class="sb-btn sb-zoom" type="button" data-zoom="fit" data-tip="${t('ed.fit')}"></button><button class="sb-btn icon-only" type="button" data-zoom="+" aria-label="+">${icon('plus')}</button></div>
         <span class="grow"></span>
         <div class="sb-group" data-status-group></div>
         <button class="btn btn--primary btn--sm" type="button" data-export>${icon('download')}<span>${t('ed.export')}</span><span class="ck-badge" data-ck-badge></span></button>
@@ -1339,7 +1377,7 @@ function edSummaries(r) {
     'ed.secDoc': [[t(i.type === 'proforma' ? 'ed.typeProforma' : 'ed.typeInvoice'), i.number || '', i.lang.toUpperCase(), i.currency].filter(Boolean).join(' · '), has(i.number)],
     'ed.secSupplier': [[s.name, s.ico && 'IČO ' + s.ico].filter(has).join(' · '), has(s.name) && has(s.street) && has(s.city) && has(s.registry)],
     'ed.secClient': [[c.name, c.city].filter(has).join(' · '), has(c.name)],
-    'ed.secDates': [[fmtDate(i.dates.issued, lang), i.dates.due && '→ ' + fmtDate(i.dates.due, lang)].filter(has).join(' '), has(i.dates.issued) && has(i.dates.due)],
+    'ed.secDates': [[showDate(i.dates.issued), i.dates.due && '→ ' + showDate(i.dates.due)].filter(has).join(' '), has(i.dates.issued) && has(i.dates.due)],
     'ed.secPayment': [p.method === 'transfer' ? [t('ed.transfer'), p.account || p.iban].filter(has).join(' · ') : t('ed.' + p.method), p.method !== 'transfer' || has(p.account) || has(p.iban)],
     'ed.secItems': [items.length ? t('ed.itemsN', { n: items.length, t: money(T.total, i.currency, lang) }) : '', items.length > 0],
     'ed.secNotes': [i.note ? i.note.slice(0, 60) : '', has(i.note) || has(i.logo)],
@@ -1369,7 +1407,7 @@ function edStatus() {
   const s = ed.inv.status || 'draft';
   if (!ed.persisted) { g.hidden = true; return; }
   g.hidden = false;
-  g.innerHTML = s === 'draft' ? `<button class="sb-btn" type="button" data-status-btn="issued" aria-label="${t('ed.issue')}" title="${t('ed.issue')}">${icon('check')}<span>${t('ed.issue')}</span></button>`
+  g.innerHTML = s === 'draft' ? `<button class="sb-btn" type="button" data-status-btn="issued" aria-label="${t('ed.issue')}" data-tip="${t('ed.issue')}">${icon('check')}<span>${t('ed.issue')}</span></button>`
     : s === 'issued' ? `<span class="sb-btn" style="cursor:default">${pill(ed.inv)}</span><button class="sb-btn" type="button" data-status-btn="paid">${t('ed.paid')}</button>`
       : `<span class="sb-btn" style="cursor:default">${pill(ed.inv)}</span>`;
 }
@@ -1405,7 +1443,7 @@ function edBackdropPop(btn) {
   const draw = () => {
     const cur = backdropById(ed.inv.backdrop);
     const ink = bestInk(cur.stops);
-    pop.innerHTML = `<p>${t('ed.backdrop')}</p><div class="bd-list">${BACKDROPS.map((b) => `<button type="button" class="bd-opt" style="background:${b.bg}" data-bd="${b.id}" aria-pressed="${b.id === cur.id}" aria-label="${b.name}" title="${b.name}"></button>`).join('')}</div>
+    pop.innerHTML = `<p>${t('ed.backdrop')}</p><div class="bd-list">${BACKDROPS.map((b) => `<button type="button" class="bd-opt" style="background:${b.bg}" data-bd="${b.id}" aria-pressed="${b.id === cur.id}" aria-label="${b.name}" data-tip="${b.name}"></button>`).join('')}</div>
       <p class="bd-name"><b>${cur.name}</b><span>${t('ed.contrast', { ratio: ink.ratio.toFixed(1), level: ink.level })}</span></p>`;
   };
   draw();
@@ -1451,6 +1489,7 @@ function edFillProfile() {
   syncPhones($('.ed-form'));
   syncRegistry($('.ed-form'));
   enhanceSelects($('.ed-form'));
+  enhanceFields($('.ed-form'));
   syncSelects($('.ed-form'));
   for (const k of ['account', 'iban', 'swift']) { const el = $(`[data-k="payment.${k}"]`); if (el) el.value = ed.inv.payment[k]; }
   edToggleVat();

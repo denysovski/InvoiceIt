@@ -161,6 +161,26 @@ function openSel(sel, btn) {
   const opts = [...sel.options];
   pop.innerHTML = opts.map((o, i) => `<div class="sel-opt" role="option" id="${pop.id}-${i}" data-i="${i}" aria-selected="${o.selected}"><span></span>${tick}</div>`).join('');
   pop.querySelectorAll('.sel-opt span').forEach((s, i) => { s.textContent = opts[i].textContent; });
+  // long lists (time zones, phone codes) get a search line at the top
+  const os = [...pop.children];
+  let shown = opts.map((_, i) => i);
+  let find = null;
+  if (opts.length > 24) {
+    find = document.createElement('input');
+    find.className = 'sel-find';
+    find.type = 'text'; find.autocomplete = 'off'; find.spellcheck = false;
+    find.placeholder = document.documentElement.lang === 'cs' ? 'Hledat' : 'Search';
+    find.setAttribute('aria-label', find.placeholder);
+    pop.prepend(find);
+    const flat = (x) => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+    find.addEventListener('input', (e) => {
+      e.stopPropagation();
+      const q = flat(find.value.trim());
+      shown = opts.map((_, i) => i).filter((i) => flat(opts[i].textContent).includes(q));
+      os.forEach((o, i) => { o.hidden = !shown.includes(i); });
+      if (shown.length) mark(shown[0]);
+    });
+  }
   // Lenis must not take the wheel while the pointer is over the list: the list scrolls, the page stays
   pop.setAttribute('data-lenis-prevent', '');
   document.body.append(pop);
@@ -185,11 +205,11 @@ function openSel(sel, btn) {
   btn.setAttribute('aria-controls', pop.id);
   let cur = Math.max(0, sel.selectedIndex);
   const mark = (i) => {
-    cur = (i + opts.length) % opts.length;
+    cur = i;
     pop.querySelectorAll('.sel-opt').forEach((o, k) => o.classList.toggle('on', k === cur));
-    const el = pop.children[cur];
+    const el = os[cur], head = find ? find.offsetHeight + 6 : 0;
     // keep the active option visible without scrolling anything outside the list
-    if (el) { if (el.offsetTop < pop.scrollTop) pop.scrollTop = el.offsetTop - 6; else if (el.offsetTop + el.offsetHeight > pop.scrollTop + pop.clientHeight) pop.scrollTop = el.offsetTop + el.offsetHeight - pop.clientHeight + 6; }
+    if (el) { if (el.offsetTop - head < pop.scrollTop) pop.scrollTop = el.offsetTop - head - 6; else if (el.offsetTop + el.offsetHeight > pop.scrollTop + pop.clientHeight) pop.scrollTop = el.offsetTop + el.offsetHeight - pop.clientHeight + 6; }
     pop.setAttribute('aria-activedescendant', el?.id || '');
   };
   const choose = (i) => {
@@ -202,19 +222,20 @@ function openSel(sel, btn) {
     closeSel();
     btn.focus();
   };
+  const go = (d) => { if (!shown.length) return; const at = shown.indexOf(cur); mark(shown[(at + d + shown.length) % shown.length]); };
   mark(cur);
   pop.addEventListener('pointermove', (e) => { const o = e.target.closest('.sel-opt'); if (o) mark(+o.dataset.i); });
   pop.addEventListener('click', (e) => { const o = e.target.closest('.sel-opt'); if (o) choose(+o.dataset.i); });
   let typed = '', typedAt = 0;
   const onKey = (e) => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeSel(); btn.focus(); return; }
-    if (e.key === 'ArrowDown') { e.preventDefault(); mark(cur + 1); }
-    else if (e.key === 'ArrowUp') { e.preventDefault(); mark(cur - 1); }
-    else if (e.key === 'Home') { e.preventDefault(); mark(0); }
-    else if (e.key === 'End') { e.preventDefault(); mark(opts.length - 1); }
-    else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(cur); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); go(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); go(-1); }
+    else if (e.key === 'Home') { if (find) return; e.preventDefault(); mark(0); }
+    else if (e.key === 'End') { if (find) return; e.preventDefault(); mark(opts.length - 1); }
+    else if (e.key === 'Enter' || (e.key === ' ' && !find)) { e.preventDefault(); if (shown.includes(cur)) choose(cur); }
     else if (e.key === 'Tab') closeSel();
-    else if (e.key.length === 1) {
+    else if (!find && e.key.length === 1) {
       const now = Date.now();
       typed = (now - typedAt < 600 ? typed : '') + e.key.toLowerCase();
       typedAt = now;
@@ -233,6 +254,7 @@ function openSel(sel, btn) {
     raf = requestAnimationFrame(() => { raf = 0; const r = place(); if (r.bottom < 0 || r.top > innerHeight) closeSel(); });
   };
   btn.addEventListener('keydown', onKey);
+  if (find) { find.addEventListener('keydown', onKey); find.focus({ preventScroll: true }); }
   setTimeout(() => document.addEventListener('pointerdown', onDoc), 0);
   addEventListener('scroll', onScroll, { capture: true, passive: true });
   addEventListener('resize', closeSel);

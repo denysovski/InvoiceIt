@@ -18,8 +18,8 @@ export function blankInvoice(over = {}) {
   return {
     id: '', number: '', type: 'invoice', lang: 'en', currency: 'CZK', template: 'studio', accent: '#ff7a45',
     status: 'draft', clientId: '', backdrop: 'coal',
-    supplier: { name: '', ico: '', dic: '', street: '', city: '', zip: '', country: '', email: '', phone: '', web: '', registry: '', vat: 'non' },
-    client: { name: '', ico: '', dic: '', street: '', city: '', zip: '', country: '', email: '' },
+    supplier: { name: '', ico: '', dic: '', street: '', city: '', zip: '', region: '', country: '', email: '', phone: '', web: '', registry: '', vat: 'non' },
+    client: { name: '', ico: '', dic: '', street: '', city: '', zip: '', region: '', country: '', email: '' },
     dates: { issued: '', taxable: '', due: '' },
     payment: { method: 'transfer', account: '', bank: '', iban: '', swift: '', vs: '', ks: '', qr: true },
     items: [{ desc: '', qty: '', unit: '', price: '', vat: 21 }],

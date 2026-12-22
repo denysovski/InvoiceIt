@@ -21,7 +21,7 @@ export function emptyData(name = '') {
   return {
     version: 1,
     profile: {
-      supplier: { name, ico: '', dic: '', street: '', city: '', zip: '', country: '', email: '', phone: '', web: '', registry: '', vat: 'non' },
+      supplier: { name, ico: '', dic: '', street: '', city: '', zip: '', region: '', country: '', email: '', phone: '', web: '', registry: '', vat: 'non' },
       payment: { account: '', iban: '', swift: '' },
       numbering: '{YYYY}NNN', dueDays: 14, lang: 'en', currency: 'CZK', logo: '', signature: '',
     },
