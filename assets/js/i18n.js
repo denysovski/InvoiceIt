@@ -122,6 +122,7 @@ export const STR = {
     'set.time': 'Date and time', 'set.zone': 'Time zone', 'set.zoneAuto': 'By this device', 'set.dateFormat': 'Date format', 'set.dateHelp': 'Used across the app. An invoice keeps the date form of its own language.', 'set.timeFormat': 'Time format', 'set.h24': '24 hours (14:30)', 'set.h12': '12 hours (2:30 PM)',
     'ov.nUnpaid': '{n} unpaid', 'ov.nOverdue': '{n} overdue',
     'set.demo': 'Randomize my data', 'set.demoBody': 'Fill the app with made-up clients and invoices to try it out. Your own entries stay as they are.', 'set.demoOff': 'Remove test data', 'set.demoDone': 'New test data are ready.', 'set.demoGone': 'Test data removed.',
+    'ed.pickTitle': 'Saved clients', 'ed.pickBtn': 'Select', 'ed.picked': 'Selected', 'ed.pickSearch': 'Search by name or email', 'ed.pickNoMail': 'No email', 'ed.pickNone': 'No client matches.', 'ed.pickEmpty': 'Create a profile for your regular client and fill it into any invoice with one click.', 'ed.pickCreate': 'Create a client profile',
     'nf.title': 'This page does not exist', 'nf.body': 'The link may be old or mistyped.', 'nf.home': 'Back to the home page',
 
     // auth
@@ -153,7 +154,7 @@ export const STR = {
     'ed.design': 'Design', 'ed.backdrop': 'Backdrop', 'ed.zoom': 'Zoom', 'ed.fit': 'Fit', 'ed.contrast': 'Contrast {ratio}:1 ({level})',
     'ed.secDoc': 'Document', 'ed.secSupplier': 'Supplier (you)', 'ed.secClient': 'Client', 'ed.secDates': 'Dates', 'ed.secPayment': 'Payment', 'ed.secItems': 'Items', 'ed.secNotes': 'Notes and files', 'ed.secCheck': 'Legal check',
     'ed.type': 'Document type', 'ed.typeInvoice': 'Invoice', 'ed.typeProforma': 'Proforma invoice', 'ed.number': 'Invoice number', 'ed.docLang': 'Invoice language', 'ed.currency': 'Currency', 'ed.accent': 'Accent colour',
-    'ed.fillProfile': 'Fill in my details', 'ed.pickClient': 'Choose a saved client', 'ed.saveClient': 'Save as a client', 'ed.clientSaved': 'Client saved.', 'ed.noClients': 'No saved clients yet.',
+    'ed.fillProfile': 'Fill in my details', 'ed.pickClient': 'Choose a saved client', 'ed.saveClient': 'Save as a client', 'ed.clientSaved': 'Client saved.', 'ed.noClients': 'No saved clients',
     'ed.name': 'Name or company', 'ed.street': 'Street and number', 'ed.city': 'City', 'ed.zip': 'Postcode', 'ed.country': 'Country', 'ed.ico': 'IČO', 'ed.dic': 'DIČ (VAT ID)', 'ed.email': 'Email', 'ed.phone': 'Phone', 'ed.web': 'Website',
     'ed.registry': 'Register entry', 'ed.registryHelp': 'For example: “Sole trader registered in the Trade Register.” A company writes its Commercial Register entry.',
     'ed.vat': 'VAT status', 'ed.vatNon': 'Not a VAT payer', 'ed.vatPayer': 'VAT payer', 'ed.vatIdentified': 'Identified person',
@@ -330,6 +331,7 @@ export const STR = {
     'set.time': 'Datum a čas', 'set.zone': 'Časové pásmo', 'set.zoneAuto': 'Podle zařízení', 'set.dateFormat': 'Formát data', 'set.dateHelp': 'Platí v celé aplikaci. Faktura si drží zápis data podle svého jazyka.', 'set.timeFormat': 'Formát času', 'set.h24': '24 hodin (14:30)', 'set.h12': '12 hodin (2:30 PM)',
     'ov.nUnpaid': 'Neuhrazené: {n}', 'ov.nOverdue': 'Po splatnosti: {n}',
     'set.demo': 'Vygenerovat testovací data', 'set.demoBody': 'Naplní aplikaci smyšlenými klienty a fakturami na vyzkoušení. Vaše vlastní záznamy zůstanou beze změny.', 'set.demoOff': 'Odebrat testovací data', 'set.demoDone': 'Nová testovací data jsou připravená.', 'set.demoGone': 'Testovací data odebrána.',
+    'ed.pickTitle': 'Uložení klienti', 'ed.pickBtn': 'Vybrat', 'ed.picked': 'Vybráno', 'ed.pickSearch': 'Hledat podle jména nebo e-mailu', 'ed.pickNoMail': 'Bez e-mailu', 'ed.pickNone': 'Žádný klient neodpovídá.', 'ed.pickEmpty': 'Vytvořte profil pro vašeho stálého klienta a do faktury ho vložíte jedním kliknutím.', 'ed.pickCreate': 'Vytvořit profil klienta',
     'nf.title': 'Tato stránka neexistuje', 'nf.body': 'Odkaz může být starý nebo chybně napsaný.', 'nf.home': 'Zpět na úvodní stránku',
 
     'auth.signin': 'Přihlášení', 'auth.signup': 'Registrace', 'auth.name': 'Vaše jméno', 'auth.email': 'E-mail', 'auth.password': 'Heslo',
@@ -356,7 +358,7 @@ export const STR = {
     'ed.design': 'Design', 'ed.backdrop': 'Pozadí', 'ed.zoom': 'Přiblížení', 'ed.fit': 'Na výšku', 'ed.contrast': 'Kontrast {ratio}:1 ({level})',
     'ed.secDoc': 'Doklad', 'ed.secSupplier': 'Dodavatel (vy)', 'ed.secClient': 'Odběratel', 'ed.secDates': 'Data', 'ed.secPayment': 'Platba', 'ed.secItems': 'Položky', 'ed.secNotes': 'Poznámka a soubory', 'ed.secCheck': 'Kontrola náležitostí',
     'ed.type': 'Typ dokladu', 'ed.typeInvoice': 'Faktura', 'ed.typeProforma': 'Proforma faktura', 'ed.number': 'Číslo faktury', 'ed.docLang': 'Jazyk faktury', 'ed.currency': 'Měna', 'ed.accent': 'Barva akcentu',
-    'ed.fillProfile': 'Doplnit moje údaje', 'ed.pickClient': 'Vybrat uloženého klienta', 'ed.saveClient': 'Uložit jako klienta', 'ed.clientSaved': 'Klient uložen.', 'ed.noClients': 'Zatím žádní uložení klienti.',
+    'ed.fillProfile': 'Doplnit moje údaje', 'ed.pickClient': 'Vybrat uloženého klienta', 'ed.saveClient': 'Uložit jako klienta', 'ed.clientSaved': 'Klient uložen.', 'ed.noClients': 'Žádní uložení klienti',
     'ed.name': 'Jméno nebo firma', 'ed.street': 'Ulice a číslo', 'ed.city': 'Město', 'ed.zip': 'PSČ', 'ed.country': 'Země', 'ed.ico': 'IČO', 'ed.dic': 'DIČ', 'ed.email': 'E-mail', 'ed.phone': 'Telefon', 'ed.web': 'Web',
     'ed.registry': 'Zápis v rejstříku', 'ed.registryHelp': 'Například: „Fyzická osoba zapsaná v živnostenském rejstříku.“ Firma uvede zápis v obchodním rejstříku.',
     'ed.vat': 'Plátce DPH', 'ed.vatNon': 'Neplátce DPH', 'ed.vatPayer': 'Plátce DPH', 'ed.vatIdentified': 'Identifikovaná osoba',

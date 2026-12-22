@@ -1220,7 +1220,7 @@ function edMarkup(inv) {
         <label class="field"><span>${t('ed.vat')}</span><select data-k="supplier.vat">${vatOpts}</select></label>
         <label class="check"><input type="checkbox" data-k="reverse" ${inv.reverse ? 'checked' : ''}><span>${t('ed.reverse')}</span></label>`)}
       ${sec('ed.secClient', `
-        <div class="quick"><button type="button" data-pick-client>${t('ed.pickClient')}</button><button type="button" data-save-client>${t('ed.saveClient')}</button></div>
+        <div class="quick"><button type="button" data-pick-client aria-haspopup="dialog">${t('ed.pickClient')}</button><button type="button" data-save-client>${t('ed.saveClient')}</button></div>
         ${p('client.name', 'ed.name')}
         <div class="grid2">${p('client.ico', 'ed.ico', { extra: 'inputmode="numeric" autocomplete="off"' })}${p('client.dic', 'ed.dic')}</div>
         ${p('client.street', 'ed.street')}
@@ -1317,7 +1317,7 @@ function edBind() {
     const due = e.target.closest('[data-due]');
     if (due) { if (!ed.inv.dates.issued) edSetDate('dates.issued', today()); edSetDate('dates.due', addDays(ed.inv.dates.issued, +due.dataset.due)); edChanged(); return; }
     if (e.target.closest('[data-fill-profile]')) { edFillProfile(); return; }
-    if (e.target.closest('[data-pick-client]')) { edPickClient(e.target.closest('[data-pick-client]')); return; }
+    if (e.target.closest('[data-pick-client]')) { edPickClient(); return; }
     if (e.target.closest('[data-save-client]')) { edSaveClient(); return; }
     if (e.target.closest('[data-add-item]')) { ed.inv.items.push({ desc: '', qty: '', unit: '', price: '', vat: 21 }); edChanged({ redrawItems: true }); setTimeout(() => $$('[data-item] [data-f="desc"]').at(-1)?.focus(), 30); return; }
     const rm = e.target.closest('[data-rm-item]');
@@ -1522,15 +1522,41 @@ function edFillProfile() {
   edToggleVat();
   edChanged({ redrawItems: true });
 }
-function edPickClient(btn) {
-  const cl = data().clients;
-  if (!cl.length) { toast(t('ed.noClients')); return; }
-  openMenu(btn, cl.map((c) => ({ label: c.name, icon: 'clients', run: () => {
+// clients get their colours in the order they were added, so neighbours never look the same
+const CLIENT_COLORS = ['#e8612a', '#3f72f0', '#1f9d5b', '#8566ee', '#d3193c', '#0f8b9d', '#b8790a', '#c23a7e'];
+const clientColor = (c) => CLIENT_COLORS[Math.max(0, data().clients.findIndex((x) => x.id === c.id)) % CLIENT_COLORS.length];
+function edPickClient() {
+  const cl = [...data().clients].sort((a, b) => a.name.localeCompare(b.name, lang));
+  const d = document.createElement('dialog');
+  d.className = 'dlg dlg-pick';
+  d.setAttribute('aria-labelledby', 'pick-h');
+  const head = `<div class="dlg-head"><h2 id="pick-h">${t('ed.pickTitle')}</h2><button class="icon-btn" type="button" data-x aria-label="${t('c.close')}">${icon('x')}</button></div>`;
+  d.innerHTML = cl.length ? `<div class="dlg-card">${head}
+    ${cl.length > 6 ? `<label class="search pick-find">${icon('search')}<span class="sr">${t('ed.pickSearch')}</span><input type="text" autocomplete="off" placeholder="${t('ed.pickSearch')}"></label>` : ''}
+    <ul class="pick">${cl.map((c, i) => `<li style="--i:${Math.min(i, 10)}"><span class="pick-c" style="background:${clientColor(c)}" aria-hidden="true">${esc(initials(c.name))}</span><span class="pick-t"><b>${esc(c.name)}</b><span>${esc(c.email) || t('ed.pickNoMail')}</span></span><button class="btn btn--quiet btn--sm" type="button" data-pick="${esc(c.id)}" aria-label="${t('ed.pickBtn')}: ${esc(c.name)}">${c.id === ed.inv.clientId ? icon('check') : ''}<span>${t(c.id === ed.inv.clientId ? 'ed.picked' : 'ed.pickBtn')}</span></button></li>`).join('')}</ul>
+    <p class="pick-none" hidden>${t('ed.pickNone')}</p></div>`
+    : `<div class="dlg-card">${head}<div class="pick-empty"><span class="pick-ic">${icon('clients')}</span><b>${t('ed.noClients')}</b><p>${t('ed.pickEmpty')}</p><a class="btn btn--primary" href="clients" data-route>${icon('plus')}<span>${t('ed.pickCreate')}</span></a></div></div>`;
+  const close = openDialog(d);
+  const rows = $$('.pick li', d), flat = (x) => x.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const find = $('.pick-find input', d);
+  find?.addEventListener('input', () => {
+    const q = flat(find.value.trim());
+    rows.forEach((r) => { r.hidden = !flat($('.pick-t', r).textContent).includes(q); });
+    $('.pick-none', d).hidden = rows.some((r) => !r.hidden);
+  });
+  (find || $('[data-pick], .pick-empty a', d)).focus({ preventScroll: true });
+  d.addEventListener('click', (e) => {
+    if (e.target.closest('a[data-route]')) { close(); return; }
+    // the whole row picks the client, the button is there to say so
+    const b = e.target.closest('.pick li')?.querySelector('[data-pick]');
+    const c = b && cl.find((x) => x.id === b.dataset.pick);
+    if (!c || !ed) return;
     ed.inv.client = pickClientFields(c);
     ed.inv.clientId = c.id;
     for (const [k, v] of Object.entries(ed.inv.client)) { const el = $(`[data-k="client.${k}"]`); if (el) el.value = v; }
     edChanged();
-  } })));
+    close();
+  });
 }
 function edSaveClient() {
   const c = ed.inv.client;

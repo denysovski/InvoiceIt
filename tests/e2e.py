@@ -220,6 +220,14 @@ with sync_playwright() as p:
     pg.goto(BASE + 'nowhere'); pg.wait_for_timeout(600)
     check('unknown page shows 404', pg.locator('.nf-code').count() == 1)
 
+    # saved clients open in a window, with a way out when there are none
+    pg.set_viewport_size({'width': 1440, 'height': 900})
+    pg.goto(BASE + 'app/?r=editor'); pg.wait_for_timeout(1200)
+    if pg.locator('.ed').count():
+        pg.locator('[data-sec="ed.secClient"] [data-sec-btn]').click(); pg.wait_for_timeout(500)
+        pg.click('[data-pick-client]'); pg.wait_for_timeout(700)
+        who = pg.locator('.pick li b').first.inner_text(); pg.locator('[data-pick]').first.click(); pg.wait_for_timeout(700)
+        check('a saved client fills the invoice', pg.input_value('[data-k="client.name"]') == who and pg.locator('dialog').count() == 0, who)
     # test data replaces only test data; windows close on a click beside them
     pg.set_viewport_size({'width': 1440, 'height': 900})
     pg.goto(BASE + 'app/?r=settings'); pg.wait_for_timeout(800)
