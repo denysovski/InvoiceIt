@@ -7,15 +7,18 @@ import { blankInvoice, totals, money, addDays, nextNumber, legalCheck, bestInk, 
 import { convert, refreshRates, onRates, ratesInfo, DISPLAY_CURRENCIES } from './rates.js';
 import { enhanceFields, closeField, tooltips } from './fields.js';
 import './address.js';
+import { randomData } from './demo.js';
 import { DATE_FORMATS, setDatePrefs, showDate, showTime, todayIn, monthName, timeZones, deviceZone } from './dates.js';
 import { checkAll, enhancePhones, syncPhones, validFullName, enhanceRegistry, syncRegistry } from './validate.js';
-import { $, $$, sheetFrame, smoothScroll, getLenis, toast, confirmDialog, promptDialog, reduceMotion, enhanceSelects, setSelect, syncSelects, closeSel, helpTips, withLoader } from './ui.js';
+import { $, $$, sheetFrame, smoothScroll, getLenis, toast, confirmDialog, promptDialog, reduceMotion, openDialog, enhanceSelects, setSelect, syncSelects, closeSel, helpTips, withLoader } from './ui.js';
 
 let lang = getLang();
 const t = (k, v) => tr(k, v, lang);
 const view = () => $('[data-view]');
 const today = () => todayIn();
 const initials = (s) => (String(s || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join('') || '?');
+// a small star marks what must be filled in; nothing marks what may stay empty
+const star = '<i class="req" aria-hidden="true">*</i>';
 const icon = (id, cls = 'icon') => `<svg class="${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
 const SIDE_KEY = 'invoiceit:sidebar';
 
@@ -84,9 +87,7 @@ function render() {
   const fn = routes[name] ?? drawNotFound;
   const navKey = name === '' ? 'overview' : name;
   $$('[data-nav]').forEach((a) => (a.dataset.nav === navKey ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
-  const od = (store.data()?.invoices || []).filter((i) => statusOf(i) === 'overdue').length;
-  const odEl = $('[data-overdue-count]');
-  odEl.hidden = !od; odEl.textContent = od || '';
+  navCounts();
   const titleKey = { '': 'app.overview', library: 'app.library', editor: 'app.editor', invoices: 'app.invoices', clients: 'app.clients', templates: 'app.mytemplates', profile: 'app.profile', settings: 'app.settings' }[name];
   document.title = (titleKey ? t(titleKey) + ' · ' : '') + 'InvoiceIt';
   const changed = path !== current;
@@ -120,9 +121,9 @@ function drawAuth(mode) {
         <button type="button" role="tab" aria-selected="${mode === 'signin'}" data-mode-btn="signin">${t('auth.signin')}</button>
         <button type="button" role="tab" aria-selected="${mode === 'signup'}" data-mode-btn="signup">${t('auth.signup')}</button></div>
       <form class="auth-fields" novalidate data-auth-form>
-        <div class="auth-name ${mode === 'signup' ? '' : 'is-hidden'}"><div><label class="field"><span>${t('auth.name')}</span><input name="name" autocomplete="name" ${mode === 'signup' ? '' : 'tabindex="-1"'}></label></div></div>
-        <label class="field"><span>${t('auth.email')}</span><input name="email" type="email" autocomplete="email" required></label>
-        <label class="field"><span>${t('auth.password')}</span><input name="password" type="password" autocomplete="${mode === 'signup' ? 'new-password' : 'current-password'}" required minlength="8"><span class="help">${t('auth.passwordHint')}</span></label>
+        <div class="auth-name ${mode === 'signup' ? '' : 'is-hidden'}"><div><label class="field"><span><span>${t('auth.name')}${star}</span></span><input name="name" autocomplete="name" ${mode === 'signup' ? '' : 'tabindex="-1"'}></label></div></div>
+        <label class="field"><span><span>${t('auth.email')}${star}</span></span><input name="email" type="email" autocomplete="email" required></label>
+        <label class="field"><span><span>${t('auth.password')}${star}</span></span><input name="password" type="password" autocomplete="${mode === 'signup' ? 'new-password' : 'current-password'}" required minlength="8"><span class="help">${t('auth.passwordHint')}</span></label>
         <p class="auth-err" role="alert" data-auth-err></p>
         <button class="btn btn--primary" type="submit" data-auth-submit><span>${mode === 'signup' ? t('auth.create') : t('auth.go')}</span><span class="chip">${icon('arrow')}</span></button>
       </form>
@@ -430,6 +431,17 @@ const cap1 = (x) => x[0].toUpperCase() + x.slice(1);
 // every total on the overview is shown in one currency, converted at the latest rate
 const showCur = (d) => d.settings.displayCurrency || d.profile.currency || 'CZK';
 const conv = (i, cur) => convert(invTotal(i), i.currency || 'CZK', cur);
+// how the invoices split: waiting, overdue and paid this year, as a small pie in the corner of the card
+function owePie(unpaid, late, paid, share) {
+  const total = unpaid + late + paid, parts = [[unpaid, 'o-un', t('ov.nUnpaid', { n: unpaid })], [late, 'o-over', t('ov.nOverdue', { n: late })], [paid, 'o-paid', t('ov.paidShare', { p: share })]].filter((x) => x[0]);
+  const at = (f) => [24 + 23 * Math.sin(f * 2 * Math.PI), 24 - 23 * Math.cos(f * 2 * Math.PI)].map((x) => x.toFixed(2)).join(' ');
+  let from = 0;
+  const cut = parts.map(([n, cls, tip]) => {
+    const f = n / total, a = from; from += f;
+    return parts.length === 1 ? `<circle class="${cls}" cx="24" cy="24" r="23" data-tip="${esc(tip)}"/>` : `<path class="${cls}" d="M24 24L${at(a)}A23 23 0 ${f > .5 ? 1 : 0} 1 ${at(a + f)}Z" data-tip="${esc(tip)}"/>`;
+  }).join('');
+  return `<svg class="owe-pie" viewBox="0 0 48 48" aria-hidden="true">${cut || '<circle class="o-none" cx="24" cy="24" r="23"/>'}</svg>`;
+}
 function drawOverview() {
   const d = data(), u = store.session();
   const cur = showCur(d);
@@ -470,16 +482,16 @@ function drawOverview() {
   const hasData = d.invoices.length > 0;
   // the reminder shows until the basics are in the profile, unless it was put off for a few days
   const S = d.profile.supplier;
-  const basics = ['ico', 'street', 'city', 'zip', 'country', 'email', ...(S.vat === 'payer' ? ['dic'] : [])];
+  const basics = ['name', 'ico', 'street', 'city', 'registry', ...(S.vat === 'payer' || S.vat === 'identified' ? ['dic'] : [])];
   const profileEmpty = basics.some((k) => !String(S[k] || '').trim()) && !(d.settings.nudgeUntil && Date.now() < d.settings.nudgeUntil);
   view().innerHTML = `<div class="view">
     <div class="view-head"><div><h1>${esc(t('ov.hello', { name: u.name.split(' ')[0] }))}</h1><p>${t('ov.lead')}</p></div>
       <button class="btn btn--quiet btn--sm" type="button" data-sample>${icon('plus')}<span>${t('ov.sample')}</span></button></div>
     ${profileEmpty ? `<div class="nudge-wrap" data-nudge><a class="nudge" href="profile" data-route><span class="nudge-t"><b>${t('ov.nudgeTitle')}</b><span>${t('ov.profileHint')}</span></span><span class="nudge-go">${t('ov.profileGo')}${icon('arrow')}</span></a><button class="nudge-x" type="button" data-nudge-x>${t('ov.later')}${icon('x')}</button></div>` : ''}
     <div class="bento">
-      <section class="card hov kpi accent c3"><div class="kpi-top"><span class="kpi-ic">${icon('invoices')}</span>${t('ov.outstanding')}</div><b>${m(sum(open))}</b>
+      <section class="card hov kpi accent c3"><div class="kpi-top"><span class="kpi-ic">${icon('invoices')}</span>${t('ov.outstanding')}</div>${owePie(open.length - overdue.length, overdue.length, year.filter((i) => i.status === 'paid').length, yearPaidShare)}<b>${m(sum(open))}</b>
         <div class="kpi-bar" aria-hidden="true">${Array.from({ length: cells }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</div>
-        <div class="kpi-foot">${t('ov.outFoot', { n: open.length, o: overdue.length })} · ${t('ov.paidShare', { p: yearPaidShare })}</div></section>
+        <div class="kpi-foot owe-foot"><span><i class="o-un"></i>${t('ov.nUnpaid', { n: open.length - overdue.length })}</span><span><i class="o-over"></i>${t('ov.nOverdue', { n: overdue.length })}</span><span><i class="o-paid"></i>${t('ov.paidShare', { p: yearPaidShare })}</span></div></section>
       <section class="card hov kpi kpi--pick c3"><div class="kpi-top">${kpiSelect('paid', 'ov.kPaid', kp.paid)}</div><b>${K.paid[0]}</b><div class="kpi-foot">${K.paid[1]}</div>${spark(sparkPaid)}</section>
       <section class="card hov kpi kpi--pick c3"><div class="kpi-top">${kpiSelect('inv', 'ov.kInv', kp.inv)}</div><b>${K.inv[0]}</b><div class="kpi-foot">${K.inv[1]}</div>${spark(sparkInv)}</section>
       <section class="card hov kpi kpi--pick c3"><div class="kpi-top">${kpiSelect('avg', 'ov.kAvg', kp.avg)}</div><b>${K.avg[0]}</b><div class="kpi-foot">${K.avg[1]}</div></section>
@@ -765,13 +777,9 @@ function previewDialog(id) {
   d.innerHTML = `<div class="dlg-card"><div data-frame></div><div class="dlg-side"><div class="dlg-head"><h2>${tp.name}</h2><button class="icon-btn" type="button" data-x aria-label="${t('c.close')}">${icon('x')}</button></div>
     <p>${t('lib.lead')}</p><a class="btn btn--primary" href="editor?t=${id}" data-route>${t('lib.use')}</a><button class="btn btn--quiet" type="button" data-s>${icon('bookmark')}<span>${t('lib.save')}</span></button></div></div>`;
   $('[data-frame]', d).append(sheetFrame(sampleInvoice(id, lang)));
-  document.body.append(d);
-  const close = () => { d.classList.add('out'); setTimeout(() => { d.close(); d.remove(); }, 200); };
-  $('[data-x]', d).addEventListener('click', close);
+  const close = openDialog(d);
   $('[data-s]', d).addEventListener('click', () => savePreset({ template: id }));
-  d.addEventListener('click', (e) => { if (e.target === d) close(); if (e.target.closest('a[data-route]')) { d.close(); d.remove(); } });
-  d.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
-  d.showModal();
+  d.addEventListener('click', (e) => { if (e.target.closest('a[data-route]')) close(); });
 }
 
 // ---------- invoices ----------
@@ -815,7 +823,8 @@ function drawClients(id) {
         byCur[k] = (byCur[k] || 0) + invTotal(x);
         if (x.status === 'issued') openCur[k] = (openCur[k] || 0) + invTotal(x);
       }
-      const fmt = (o) => Object.entries(o).map(([k, v]) => money(v, k, lang)).join(' + ') || money(0, d.profile.currency, lang);
+      const whole = (v, k) => new Intl.NumberFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', { style: 'currency', currency: k, maximumFractionDigits: 0 }).format(v || 0);
+      const fmt = (o) => Object.entries(o).map(([k, v]) => whole(v, k)).join(' + ') || whole(0, d.profile.currency || 'CZK');
       const n = inv.length;
       const last = sortByDate(inv)[0];
       return `<a class="cl-card card hov" style="--i:${i}" href="clients/${esc(c.id)}" data-route><div class="cl-top"><span class="cl-av">${esc(initials(c.name))}</span><div style="min-width:0"><b>${esc(c.name)}</b><span>${[c.ico && 'IČO ' + esc(c.ico), esc(c.city)].filter(Boolean).join(' · ') || '&nbsp;'}</span></div></div>
@@ -860,11 +869,12 @@ function drawClient(id) {
   });
 }
 const pickClientFields = (c) => ({ name: c.name || '', ico: c.ico || '', dic: c.dic || '', street: c.street || '', city: c.city || '', zip: c.zip || '', region: c.region || '', country: c.country || '', email: c.email || '' });
+const PF_REQ = new Set(['s.name', 's.ico', 's.dic', 's.street', 's.city']);
 function clientDialog(c = null, onSave) {
   const x = c || { id: '', name: '', ico: '', dic: '', street: '', city: '', zip: '', region: '', country: '', email: '', template: 'studio', dueDays: '', notes: '' };
   const d = document.createElement('dialog');
   d.className = 'dlg dlg-wide';
-  const f = (k, label, type = 'text', extra = '') => `<label class="field"><span>${t(label)}</span><input name="${k}" type="${type}" value="${esc(x[k] ?? '')}" ${extra}></label>`;
+  const f = (k, label, type = 'text', extra = '') => `<label class="field"><span><span>${t(label)}${k === 'name' ? star : ''}</span></span><input name="${k}" type="${type}" value="${esc(x[k] ?? '')}" ${extra}></label>`;
   d.innerHTML = `<form class="dlg-card" data-f novalidate>
     <div class="dlg-head"><h2>${c ? t('cl.edit') : t('cl.add')}</h2><button class="icon-btn" type="button" data-x aria-label="${t('c.close')}">${icon('x')}</button></div>
     ${f('name', 'ed.name', 'text', 'required autocomplete="organization"')}
@@ -876,26 +886,22 @@ function clientDialog(c = null, onSave) {
     <label class="field"><span>${t('cl.defaultTpl')}</span><select name="template">${TEMPLATES.map((tp) => `<option value="${tp.id}" ${tp.id === x.template ? 'selected' : ''}>${tp.name}</option>`).join('')}</select></label>
     <label class="field"><span>${t('cl.notes')}</span><textarea name="notes">${esc(x.notes || '')}</textarea></label>
     <div class="dlg-actions"><button class="btn btn--quiet btn--sm" type="button" data-x>${t('c.cancel')}</button><button class="btn btn--primary btn--sm" type="submit">${t('cl.save')}</button></div></form>`;
-  document.body.append(d);
+  const close = openDialog(d);
   enhancePhones(d);
   enhanceSelects(d);
   enhanceFields(d);
-  const close = () => { closeSel(true); d.classList.add('out'); setTimeout(() => { d.close(); d.remove(); }, 200); };
-  $$('[data-x]', d).forEach((b) => b.addEventListener('click', close));
-  d.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
   $('[data-f]', d).addEventListener('submit', (e) => {
     e.preventDefault();
     const form = e.target;
     if (!form.name.value.trim()) { form.name.setAttribute('aria-invalid', 'true'); form.name.focus(); return; }
     if (!checkAll(form)) { toast(t('v.fix')); return; }
-    const out = { ...x, id: x.id || uid() };
+    const out = { ...x, id: x.id || uid(), demo: undefined };
     for (const k of ['name', 'ico', 'dic', 'street', 'city', 'zip', 'region', 'country', 'email', 'phone', 'dueDays', 'template', 'notes']) out[k] = form[k].value.trim();
     store.update((dd) => { const i = dd.clients.findIndex((k) => k.id === out.id); if (i >= 0) dd.clients[i] = out; else dd.clients.push(out); });
     close();
     toast(t('cl.saved'));
     if (onSave) onSave(out); else render();
   });
-  d.showModal();
   setTimeout(() => d.querySelector('input').focus(), 50);
 }
 
@@ -932,7 +938,7 @@ function drawPresets() {
 // ---------- profile ----------
 function drawProfile() {
   const d = data(), p = d.profile, s = p.supplier, u = store.session();
-  const f = (k, label, v, type = 'text', extra = '') => `<label class="field"><span>${t(label)}</span><input name="${k}" type="${type}" value="${esc(v ?? '')}" ${extra}></label>`;
+  const f = (k, label, v, type = 'text', extra = '') => `<label class="field"><span><span>${t(label)}${PF_REQ.has(k) ? star : ''}</span></span><input name="${k}" ${PF_REQ.has(k) ? 'aria-required="true"' : ''} type="${type}" value="${esc(v ?? '')}" ${extra}></label>`;
   view().innerHTML = `<div class="view"><div class="view-head"><div><h1>${t('pf.title')}</h1><p>${t('pf.lead')}</p></div></div>
     <div class="pf"><form class="pf-form" data-pf novalidate>
       <section class="card"><h2>${t('pf.business')}</h2>
@@ -942,11 +948,11 @@ function drawProfile() {
         <div class="grid-zip">${f('s.zip', 'ed.zip', s.zip, 'text', 'autocomplete="postal-code"')}${f('s.city', 'ed.city', s.city, 'text', 'autocomplete="address-level2"')}</div><div class="grid2">${f('s.region', 'ed.region', s.region, 'text', 'autocomplete="address-level1"')}${f('s.country', 'ed.country', s.country, 'text', 'autocomplete="country-name"')}</div>
         <div class="grid2">${f('s.email', 'ed.email', s.email, 'email')}${f('s.phone', 'ed.phone', s.phone, 'tel')}</div>
         ${f('s.web', 'ed.web', s.web, 'url')}
-        <label class="field"><span>${t('ed.registry')}</span><input name="s.registry" value="${esc(s.registry)}"><span class="help">${t('ed.registryHelp')}</span></label>
+        <label class="field"><span><span>${t('ed.registry')}${star}</span></span><input name="s.registry" value="${esc(s.registry)}"><span class="help">${t('ed.registryHelp')}</span></label>
         <label class="field"><span>${t('ed.vat')}</span><select name="s.vat">${['non', 'payer', 'identified'].map((v) => `<option value="${v}" ${s.vat === v ? 'selected' : ''}>${t('ed.vat' + v[0].toUpperCase() + v.slice(1))}</option>`).join('')}</select></label>
       </section>
       <section class="card"><h2>${t('pf.bank')}</h2>
-        <label class="field"><span>${t('ed.account')}</span><input name="p.account" value="${esc(p.payment.account)}"><span class="help">${t('ed.accountHelp')}</span></label>
+        <label class="field"><span><span>${t('ed.account')}${star}</span></span><input name="p.account" value="${esc(p.payment.account)}"><span class="help">${t('ed.accountHelp')}</span></label>
         <div class="grid2">${f('p.iban', 'ed.iban', p.payment.iban)}${f('p.swift', 'ed.swift', p.payment.swift)}</div>
       </section>
       <section class="card"><h2>${t('pf.defaults')}</h2>
@@ -963,6 +969,9 @@ function drawProfile() {
       <section class="card"><h2>${t('pf.account')}</h2><p><b style="color:var(--on-dark);font-weight:500">${esc(u.name)}</b><br>${esc(u.email)}</p></section>
     </aside></div></div>`;
   const form = $('[data-pf]');
+  const vatSel = form.elements['s.vat'], dic = form.elements['s.dic'];
+  needDic(dic, vatSel.value);
+  vatSel.addEventListener('change', () => needDic(dic, vatSel.value));
   const files = { logo: p.logo, signature: p.signature };
   bindFiles(form, files, () => {});
   form.addEventListener('submit', (e) => {
@@ -986,6 +995,11 @@ function drawProfile() {
 }
 // ---------- settings: theme, language, currency and your data ----------
 const THEMES = [['ember', '#e8612a'], ['ocean', '#3f72f0'], ['lime', '#c3f05c'], ['violet', '#8566ee'], ['rose', '#e8457a'], ['mono', '#e9e8e4']];
+function navCounts() {
+  const od = (store.data()?.invoices || []).filter((i) => statusOf(i) === 'overdue').length;
+  const odEl = $('[data-overdue-count]');
+  odEl.hidden = !od; odEl.textContent = od || '';
+}
 // date, time and zone come from the settings of whoever is signed in
 function usePrefs() { const x = store.session() ? data().settings : {}; setDatePrefs({ df: x.df || DATE_FORMATS[0], tf: x.tf || '24', tz: x.tz || '', lang }); }
 function applyTheme(id) {
@@ -1016,6 +1030,8 @@ function drawSettings() {
       <section class="card" data-set-pane="data" ${setTab === 'data' ? '' : 'hidden'}><h2>${t('pf.dataTitle')}</h2><p>${t('pf.dataBody')}</p>
         <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn--light btn--sm" type="button" data-export>${icon('download')}<span>${t('pf.export')}</span></button>
         <label class="btn btn--quiet btn--sm" style="cursor:pointer"><span>${t('pf.import')}</span><input type="file" accept="application/json,.json" data-import class="sr"></label></div>
+        <div class="demo-zone"><p>${t('set.demoBody')}</p><div><button class="btn btn--primary btn--sm" type="button" data-demo>${icon('shuffle')}<span>${t('set.demo')}</span></button>
+        <button class="btn btn--quiet btn--sm" type="button" data-demo-off ${d.invoices.some((i) => i.demo) || d.clients.some((c) => c.demo) ? '' : 'hidden'}>${t('set.demoOff')}</button></div></div>
         <div class="danger-zone"><button class="btn btn--danger btn--sm" type="button" data-delacct style="justify-self:start">${icon('trash')}<span>${t('pf.deleteAccount')}</span></button></div></section>
     </div></div>`;
   const drawRates = () => {
@@ -1079,6 +1095,12 @@ function drawSettings() {
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   });
+  const clearDemo = (dd) => { dd.invoices = dd.invoices.filter((i) => !i.demo); dd.clients = dd.clients.filter((c) => !c.demo); };
+  $('[data-demo]').addEventListener('click', () => {
+    store.update((dd) => { const r = randomData(dd, today()); clearDemo(dd); dd.clients.push(...r.clients); dd.invoices.push(...r.invoices); });
+    $('[data-demo-off]').hidden = false; navCounts(); toast(t('set.demoDone'));
+  });
+  $('[data-demo-off]').addEventListener('click', () => { store.update(clearDemo); $('[data-demo-off]').hidden = true; navCounts(); toast(t('set.demoGone')); });
   $('[data-import]').addEventListener('change', async (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -1166,9 +1188,10 @@ function drawEditor(id) {
 }
 const SEC_ICONS = { 'ed.secDoc': 'invoices', 'ed.secSupplier': 'user', 'ed.secClient': 'clients', 'ed.secDates': 'clock', 'ed.secPayment': 'bank', 'ed.secItems': 'list', 'ed.secNotes': 'editor', 'ed.secCheck': 'shield' };
 const sec = (key, body, open = false) => `<section class="sec ${open ? '' : 'is-closed'}" data-sec="${key}"><h2 style="margin:0"><button class="sec-btn" type="button" aria-expanded="${open}" data-sec-btn><span class="sec-ic" data-sec-ic>${icon(SEC_ICONS[key] || 'editor')}</span><span class="sec-t">${t(key)}<small data-sec-sum></small></span>${icon('chev')}</button></h2><div class="sec-body"><div><div class="sec-in">${body}</div></div></div></section>`;
-function edField(path, label, { type = 'text', help = '', extra = '', opt = false } = {}) {
+const REQ = new Set(['supplier.name', 'supplier.ico', 'supplier.dic', 'supplier.street', 'supplier.city', 'supplier.registry', 'client.name', 'client.dic', 'dates.issued', 'payment.account']);
+function edField(path, label, { type = 'text', help = '', extra = '' } = {}) {
   const v = path.split('.').reduce((o, k) => o?.[k], ed.inv) ?? '';
-  return `<label class="field"><span><span>${t(label)}</span>${opt ? `<span class="opt">${t('c.optional')}</span>` : ''}</span><input data-k="${path}" type="${type}" value="${esc(v)}" ${extra}>${help ? `<span class="help">${help}</span>` : ''}</label>`;
+  return `<label class="field"><span><span>${t(label)}${REQ.has(path) ? star : ''}</span></span><input data-k="${path}" ${REQ.has(path) ? 'aria-required="true"' : ''} type="${type}" value="${esc(v)}" ${extra}>${help ? `<span class="help">${help}</span>` : ''}</label>`;
 }
 function edMarkup(inv) {
   const p = (k, l, o) => edField(k, l, o);
@@ -1182,7 +1205,7 @@ function edMarkup(inv) {
       <div class="secs">
       ${sec('ed.secDoc', `
         <div class="grid2"><label class="field"><span>${t('ed.type')}</span><select data-k="type"><option value="invoice" ${inv.type === 'invoice' ? 'selected' : ''}>${t('ed.typeInvoice')}</option><option value="proforma" ${inv.type === 'proforma' ? 'selected' : ''}>${t('ed.typeProforma')}</option></select></label>
-        <label class="field" data-num-field ${inv.autoNumber !== false ? 'hidden' : ''}><span>${t('ed.number')}</span><input data-k="number" value="${inv.autoNumber !== false ? '' : esc(inv.number)}" maxlength="10" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label></div>
+        <label class="field" data-num-field ${inv.autoNumber !== false ? 'hidden' : ''}><span><span>${t('ed.number')}${star}</span></span><input data-k="number" value="${inv.autoNumber !== false ? '' : esc(inv.number)}" maxlength="10" inputmode="numeric" pattern="[0-9]*" autocomplete="off"></label></div>
         <label class="check"><input type="checkbox" data-auto-num ${inv.autoNumber !== false ? 'checked' : ''}><span>${t('ed.autoNum')}</span></label>
         <div class="grid3"><label class="field"><span>${t('ed.docLang')}</span><select data-k="lang"><option value="en" ${inv.lang === 'en' ? 'selected' : ''}>English</option><option value="cs" ${inv.lang === 'cs' ? 'selected' : ''}>Čeština</option></select></label>
         <label class="field"><span>${t('ed.currency')}</span><select data-k="currency">${CURRENCIES.map((c) => `<option ${inv.currency === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
@@ -1190,20 +1213,20 @@ function edMarkup(inv) {
       ${sec('ed.secSupplier', `
         <div class="quick"><button type="button" data-fill-profile>${t('ed.fillProfile')}</button></div>
         ${p('supplier.name', 'ed.name', { extra: 'autocomplete="organization"' })}
-        <div class="grid2">${p('supplier.ico', 'ed.ico', { extra: 'inputmode="numeric" autocomplete="off"' })}${p('supplier.dic', 'ed.dic', { opt: true })}</div>
+        <div class="grid2">${p('supplier.ico', 'ed.ico', { extra: 'inputmode="numeric" autocomplete="off"' })}${p('supplier.dic', 'ed.dic')}</div>
         ${p('supplier.street', 'ed.street')}
-        <div class="grid-zip">${p('supplier.zip', 'ed.zip')}${p('supplier.city', 'ed.city')}</div><div class="grid2">${p('supplier.region', 'ed.region', { opt: true })}${p('supplier.country', 'ed.country', { opt: true })}</div>
-        <div class="grid2">${p('supplier.email', 'ed.email', { type: 'email', opt: true })}${p('supplier.phone', 'ed.phone', { type: 'tel', opt: true })}</div>
+        <div class="grid-zip">${p('supplier.zip', 'ed.zip')}${p('supplier.city', 'ed.city')}</div><div class="grid2">${p('supplier.region', 'ed.region')}${p('supplier.country', 'ed.country')}</div>
+        <div class="grid2">${p('supplier.email', 'ed.email', { type: 'email' })}${p('supplier.phone', 'ed.phone', { type: 'tel' })}</div>
         ${p('supplier.registry', 'ed.registry', { help: t('ed.registryHelp') })}
         <label class="field"><span>${t('ed.vat')}</span><select data-k="supplier.vat">${vatOpts}</select></label>
         <label class="check"><input type="checkbox" data-k="reverse" ${inv.reverse ? 'checked' : ''}><span>${t('ed.reverse')}</span></label>`)}
       ${sec('ed.secClient', `
         <div class="quick"><button type="button" data-pick-client>${t('ed.pickClient')}</button><button type="button" data-save-client>${t('ed.saveClient')}</button></div>
         ${p('client.name', 'ed.name')}
-        <div class="grid2">${p('client.ico', 'ed.ico', { extra: 'inputmode="numeric" autocomplete="off"', opt: true })}${p('client.dic', 'ed.dic', { opt: true })}</div>
+        <div class="grid2">${p('client.ico', 'ed.ico', { extra: 'inputmode="numeric" autocomplete="off"' })}${p('client.dic', 'ed.dic')}</div>
         ${p('client.street', 'ed.street')}
-        <div class="grid-zip">${p('client.zip', 'ed.zip')}${p('client.city', 'ed.city')}</div><div class="grid2">${p('client.region', 'ed.region', { opt: true })}${p('client.country', 'ed.country', { opt: true })}</div>
-        ${p('client.email', 'ed.email', { type: 'email', opt: true })}`)}
+        <div class="grid-zip">${p('client.zip', 'ed.zip')}${p('client.city', 'ed.city')}</div><div class="grid2">${p('client.region', 'ed.region')}${p('client.country', 'ed.country')}</div>
+        ${p('client.email', 'ed.email', { type: 'email' })}`)}
       ${sec('ed.secDates', `
         <div class="grid2">${p('dates.issued', 'ed.issuedOn', { type: 'date' })}<div data-taxable>${p('dates.taxable', 'ed.taxable', { type: 'date' })}</div></div>
         ${p('dates.due', 'ed.dueOn', { type: 'date' })}
@@ -1212,10 +1235,10 @@ function edMarkup(inv) {
         <label class="field"><span>${t('ed.method')}</span><select data-k="payment.method">${['transfer', 'cash', 'card'].map((m) => `<option value="${m}" ${inv.payment.method === m ? 'selected' : ''}>${t('ed.' + m)}</option>`).join('')}</select></label>
         <div data-bank class="sec-in" style="padding:0">
           ${p('payment.account', 'ed.account', { help: t('ed.accountHelp') })}
-          <div class="grid2">${p('payment.iban', 'ed.iban', { opt: true })}${p('payment.swift', 'ed.swift', { opt: true })}</div>
+          <div class="grid2">${p('payment.iban', 'ed.iban')}${p('payment.swift', 'ed.swift')}</div>
           <label class="check"><input type="checkbox" data-k="payment.qr" ${inv.payment.qr ? 'checked' : ''}><span>${t('ed.qr')}</span></label>
         </div>
-        <div class="grid2">${p('payment.vs', 'ed.vs', { extra: 'inputmode="numeric"' })}${p('payment.ks', 'ed.ks', { extra: 'inputmode="numeric"', opt: true })}</div>`)}
+        <div class="grid2">${p('payment.vs', 'ed.vs', { extra: 'inputmode="numeric"' })}${p('payment.ks', 'ed.ks', { extra: 'inputmode="numeric"' })}</div>`)}
       ${sec('ed.secItems', `<div class="items" data-items></div><div class="quick"><button type="button" data-add-item>${icon('plus')} ${t('ed.addItem')}</button></div><dl class="sum" data-sum></dl>`)}
       ${sec('ed.secNotes', `<label class="field"><span>${t('ed.note')}</span><textarea data-k="note">${esc(inv.note)}</textarea></label>${fileField('logo', t('ed.logo'), inv.logo)}${fileField('signature', t('ed.signature'), inv.signature)}`)}
       ${sec('ed.secCheck', `<div data-check></div>`)}
@@ -1245,6 +1268,7 @@ function edSet(path, value) {
   o[keys.at(-1)] = value;
 }
 function edChanged({ redrawItems = false } = {}) {
+  delete ed.inv.demo; // once edited, it is the person's own
   ed.dirty = true;
   const st = $('[data-ed-status]');
   if (st) { st.textContent = t('ed.saving'); st.classList.add('is-saving'); }
@@ -1346,9 +1370,13 @@ function edBind() {
   numEl.addEventListener('input', () => { const v = numEl.value.replace(/\D/g, '').slice(0, 10); if (v !== numEl.value) { numEl.value = v; edSet('number', v); } });
 }
 function edSetDate(k, v) { edSet(k, v); const el = $(`[data-k="${k}"]`); if (el) el.value = v; }
+// the star at DIČ shows only for those who have to state it
+const needDic = (el, vat) => el.closest('.field').classList.toggle('no-req', vat !== 'payer' && vat !== 'identified');
 function edToggleVat() {
   const payer = ed.inv.supplier.vat === 'payer';
   $('[data-taxable]').hidden = !payer;
+  needDic($('[data-k="supplier.dic"]'), ed.inv.supplier.vat);
+  const cd = $('[data-k="client.dic"]'); cd.closest('.field').classList.toggle('no-req', !ed.inv.reverse);
 }
 function edToggleBank() { $('[data-bank]').hidden = ed.inv.payment.method !== 'transfer'; }
 function edSyncItems() {
@@ -1356,11 +1384,11 @@ function edSyncItems() {
   if (!box) return;
   const payer = ed.inv.supplier.vat === 'payer' && !ed.inv.reverse;
   box.innerHTML = ed.inv.items.map((it, i) => `<div class="item ${payer ? '' : 'no-vat'}" data-item="${i}">
-    <label class="field"><span>${t('ed.desc')}</span><input data-f="desc" value="${esc(it.desc)}"></label>
+    <label class="field"><span><span>${t('ed.desc')}${star}</span></span><input data-f="desc" value="${esc(it.desc)}"></label>
     <button class="icon-btn" type="button" data-rm-item aria-label="${t('ed.removeItem')}">${icon('trash')}</button>
-    <label class="field"><span>${t('ed.qty')}</span><input data-f="qty" inputmode="decimal" value="${esc(it.qty)}"></label>
+    <label class="field"><span><span>${t('ed.qty')}${star}</span></span><input data-f="qty" inputmode="decimal" value="${esc(it.qty)}"></label>
     <label class="field"><span>${t('ed.unit')}</span><input data-f="unit" value="${esc(it.unit)}" maxlength="8"></label>
-    <label class="field" ${payer ? '' : 'style="grid-column:1/-1"'}><span>${t('ed.price')}</span><input data-f="price" inputmode="decimal" value="${esc(it.price)}"></label>
+    <label class="field" ${payer ? '' : 'style="grid-column:1/-1"'}><span><span>${t('ed.price')}${star}</span></span><input data-f="price" inputmode="decimal" value="${esc(it.price)}"></label>
     ${payer ? `<label class="field"><span>${t('ed.vatRate')}</span><select data-f="vat">${VAT_RATES.map((r) => `<option value="${r}" ${num(it.vat) === r ? 'selected' : ''}>${r} %</option>`).join('')}</select></label>` : ''}
     <p class="line"><span>${t('ed.lineTotal')}</span><b data-line>${money(num(it.qty) * num(it.price), ed.inv.currency, lang)}</b></p></div>`).join('');
   edSum();

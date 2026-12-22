@@ -120,6 +120,8 @@ export const STR = {
     'l.tpl.wave': 'An arc of light above a black sheet. For brands that want to be remembered.',
     'ed.region': 'Region or state', 'ed.change': 'Change', 'ed.logoHelp': 'PNG, JPG or SVG up to 1 MB. Recommended size: 124 × 124 px or larger.',
     'set.time': 'Date and time', 'set.zone': 'Time zone', 'set.zoneAuto': 'By this device', 'set.dateFormat': 'Date format', 'set.dateHelp': 'Used across the app. An invoice keeps the date form of its own language.', 'set.timeFormat': 'Time format', 'set.h24': '24 hours (14:30)', 'set.h12': '12 hours (2:30 PM)',
+    'ov.nUnpaid': '{n} unpaid', 'ov.nOverdue': '{n} overdue',
+    'set.demo': 'Randomize my data', 'set.demoBody': 'Fill the app with made-up clients and invoices to try it out. Your own entries stay as they are.', 'set.demoOff': 'Remove test data', 'set.demoDone': 'New test data are ready.', 'set.demoGone': 'Test data removed.',
     'nf.title': 'This page does not exist', 'nf.body': 'The link may be old or mistyped.', 'nf.home': 'Back to the home page',
 
     // auth
@@ -195,7 +197,7 @@ export const STR = {
 
     // common
     'side.work': 'Work', 'side.design': 'Design', 'side.account': 'Account', 'tb.search': 'Search invoices and clients', 'tb.noResults': 'Nothing found.',
-    'ov.outstanding': 'Clients owe you', 'ov.outFoot': '{n} unpaid · {o} overdue', 'ov.paidMonth': 'Paid this month', 'ov.vsLast': 'vs last month', 'ov.noCompare': 'Nothing paid last month to compare',
+    'ov.outstanding': 'Clients owe you', 'ov.paidMonth': 'Paid this month', 'ov.vsLast': 'vs last month', 'ov.noCompare': 'Nothing paid last month to compare',
     'ov.invYear': 'Invoiced this year', 'ov.invYearFoot': '{n} invoices issued', 'ov.avgPay': 'Average time to pay', 'ov.days': '{n} days', 'ov.avgFoot': 'from {n} paid invoices', 'ov.noPaid': 'Shown once an invoice is marked paid',
     'ov.paidShare': '{p} % of this year paid', 'ov.chart': 'Invoiced by month', 'ov.m6': '6 months', 'ov.m12': '12 months', 'ov.legPaid': 'Paid', 'ov.legOpen': 'Not paid yet',
     'ov.chartSummary': 'Bar chart of invoiced amounts for the last {n} months, paid part highlighted.', 'ov.status': 'By status', 'ov.attention': 'Needs attention',
@@ -203,7 +205,7 @@ export const STR = {
     'ov.topClients': 'Top clients this year', 'ov.updated': 'Updated {t}', 'ov.mainCur': 'totals in {c}',
     'ed.back': 'Invoices', 'ed.autosave': 'Drafts save on their own while you type.', 'ed.sumEmpty': 'Not filled in yet', 'ed.itemsN': '{n} items · {t}',
     'cl.open': 'Unpaid', 'cl.lastInv': 'last invoice',
-    'c.cancel': 'Cancel', 'c.confirm': 'Confirm', 'c.delete': 'Delete', 'c.save': 'Save', 'c.close': 'Close', 'c.ok': 'OK', 'c.optional': 'optional',
+    'c.cancel': 'Cancel', 'c.confirm': 'Confirm', 'c.delete': 'Delete', 'c.save': 'Save', 'c.close': 'Close', 'c.ok': 'OK',
     'c.light': 'Light', 'c.dark': 'Dark', 'c.notFound': 'This page does not exist.', 'c.back': 'Go back',
     'lg.legalTitle': 'Legal',
   },
@@ -326,6 +328,8 @@ export const STR = {
     'l.tpl.wave': 'Oblouk světla nad černým listem. Pro značky, které si chcete zapamatovat.',
     'ed.region': 'Kraj nebo stát (USA)', 'ed.change': 'Změnit', 'ed.logoHelp': 'PNG, JPG nebo SVG do 1 MB. Doporučená velikost: 124 × 124 px nebo větší.',
     'set.time': 'Datum a čas', 'set.zone': 'Časové pásmo', 'set.zoneAuto': 'Podle zařízení', 'set.dateFormat': 'Formát data', 'set.dateHelp': 'Platí v celé aplikaci. Faktura si drží zápis data podle svého jazyka.', 'set.timeFormat': 'Formát času', 'set.h24': '24 hodin (14:30)', 'set.h12': '12 hodin (2:30 PM)',
+    'ov.nUnpaid': 'Neuhrazené: {n}', 'ov.nOverdue': 'Po splatnosti: {n}',
+    'set.demo': 'Vygenerovat testovací data', 'set.demoBody': 'Naplní aplikaci smyšlenými klienty a fakturami na vyzkoušení. Vaše vlastní záznamy zůstanou beze změny.', 'set.demoOff': 'Odebrat testovací data', 'set.demoDone': 'Nová testovací data jsou připravená.', 'set.demoGone': 'Testovací data odebrána.',
     'nf.title': 'Tato stránka neexistuje', 'nf.body': 'Odkaz může být starý nebo chybně napsaný.', 'nf.home': 'Zpět na úvodní stránku',
 
     'auth.signin': 'Přihlášení', 'auth.signup': 'Registrace', 'auth.name': 'Vaše jméno', 'auth.email': 'E-mail', 'auth.password': 'Heslo',
@@ -391,15 +395,15 @@ export const STR = {
     'pf.dataBody': 'Vše je uložené jen v tomto prohlížeči. Občas si stáhněte zálohu, a vždy před vymazáním dat prohlížeče.',
 
     'side.work': 'Práce', 'side.design': 'Design', 'side.account': 'Účet', 'tb.search': 'Hledat faktury a klienty', 'tb.noResults': 'Nic nenalezeno.',
-    'ov.outstanding': 'Klienti vám dluží', 'ov.outFoot': 'Neuhrazené: {n} · po splatnosti: {o}', 'ov.paidMonth': 'Zaplaceno tento měsíc', 'ov.vsLast': 'oproti minulému měsíci', 'ov.noCompare': 'Minulý měsíc nebylo co porovnat',
+    'ov.outstanding': 'Klienti vám dluží', 'ov.paidMonth': 'Zaplaceno tento měsíc', 'ov.vsLast': 'oproti minulému měsíci', 'ov.noCompare': 'Minulý měsíc nebylo co porovnat',
     'ov.invYear': 'Vyfakturováno letos', 'ov.invYearFoot': 'Vystavené faktury: {n}', 'ov.avgPay': 'Průměrná doba úhrady', 'ov.days': '{n} dní', 'ov.avgFoot': 'ze zaplacených faktur: {n}', 'ov.noPaid': 'Zobrazí se po první zaplacené faktuře',
-    'ov.paidShare': 'letos zaplaceno {p} %', 'ov.chart': 'Vyfakturováno po měsících', 'ov.m6': '6 měsíců', 'ov.m12': '12 měsíců', 'ov.legPaid': 'Zaplaceno', 'ov.legOpen': 'Zatím nezaplaceno',
+    'ov.paidShare': 'Letos zaplaceno: {p} %', 'ov.chart': 'Vyfakturováno po měsících', 'ov.m6': '6 měsíců', 'ov.m12': '12 měsíců', 'ov.legPaid': 'Zaplaceno', 'ov.legOpen': 'Zatím nezaplaceno',
     'ov.chartSummary': 'Sloupcový graf vyfakturovaných částek za posledních {n} měsíců, zaplacená část zvýrazněná.', 'ov.status': 'Podle stavu', 'ov.attention': 'Vyžaduje pozornost',
     'ov.daysOver': '{n} dní po splatnosti', 'ov.dueIn': 'splatnost za {n} dní', 'ov.dueToday': 'splatná dnes', 'ov.high': 'Po splatnosti', 'ov.soon': 'Brzy splatná', 'ov.allClear': 'Nic není po splatnosti ani splatné tento týden.',
     'ov.topClients': 'Nejvýznamnější klienti letos', 'ov.updated': 'Aktualizováno {t}', 'ov.mainCur': 'součty v {c}',
     'ed.back': 'Faktury', 'ed.autosave': 'Koncepty se ukládají samy během psaní.', 'ed.sumEmpty': 'Zatím nevyplněno', 'ed.itemsN': 'Položky: {n} · {t}',
     'cl.open': 'Neuhrazeno', 'cl.lastInv': 'poslední faktura',
-    'c.cancel': 'Zrušit', 'c.confirm': 'Potvrdit', 'c.delete': 'Smazat', 'c.save': 'Uložit', 'c.close': 'Zavřít', 'c.ok': 'OK', 'c.optional': 'nepovinné',
+    'c.cancel': 'Zrušit', 'c.confirm': 'Potvrdit', 'c.delete': 'Smazat', 'c.save': 'Uložit', 'c.close': 'Zavřít', 'c.ok': 'OK',
     'c.light': 'Světlé', 'c.dark': 'Tmavé', 'c.notFound': 'Tato stránka neexistuje.', 'c.back': 'Zpět',
     'lg.legalTitle': 'Právní informace',
   },

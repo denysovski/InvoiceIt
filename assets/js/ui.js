@@ -2,6 +2,9 @@
 import Lenis from './vendor/lenis.mjs';
 import { renderInvoice } from './templates.js';
 import { t } from './i18n.js';
+import { ownScrollbars } from './bars.js';
+
+ownScrollbars();
 
 export const $ = (s, r = document) => r.querySelector(s);
 export const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -62,31 +65,50 @@ export function toast(msg, action) {
   return close;
 }
 
-// A confirm dialog built on <dialog>, so focus and Escape behave.
+// Every window opens and closes here: the close button, Escape and a click beside it all let it fade through.
+export function openDialog(d, onClose) {
+  let done = false, downOutside = false;
+  const close = (value = '') => {
+    if (done) return;
+    done = true;
+    closeSel(true);
+    onClose?.(value);
+    d.classList.add('out');
+    setTimeout(() => { d.close(); d.remove(); }, reduceMotion() ? 0 : 420);
+  };
+  document.body.append(d);
+  d.addEventListener('cancel', (e) => { if (e.target !== d) return; e.preventDefault(); close(); });
+  // the press must start outside too, so selecting text and letting go beside the window keeps it open
+  const outside = (e) => { if (e.target !== d) return false; const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
+  d.addEventListener('pointerdown', (e) => { downOutside = outside(e); });
+  d.addEventListener('click', (e) => { if (downOutside && outside(e)) close(); if (e.target.closest?.('[data-x]')) close(); });
+  d.querySelector('form[method="dialog"]')?.addEventListener('submit', (e) => { e.preventDefault(); close(e.submitter?.value || 'yes'); });
+  d.showModal();
+  return close;
+}
+// where a list, calendar or bubble belongs: inside the open window, otherwise it would stay under it
+export const layerOf = (el) => el.closest?.('dialog[open]') || document.body;
+
 export function confirmDialog(message, { ok = t('c.confirm'), danger = false } = {}) {
   return new Promise((resolve) => {
     const d = document.createElement('dialog');
     d.className = 'dlg';
     d.innerHTML = `<form method="dialog" class="dlg-card"><p class="dlg-msg"></p><div class="dlg-actions"><button class="btn btn--quiet btn--sm" value="no">${t('c.cancel')}</button><button class="btn btn--sm ${danger ? 'btn--danger' : 'btn--primary'}" value="yes">${ok}</button></div></form>`;
     d.querySelector('.dlg-msg').textContent = message;
-    document.body.append(d);
-    d.addEventListener('close', () => { resolve(d.returnValue === 'yes'); d.classList.add('out'); setTimeout(() => d.remove(), 300); });
-    d.showModal();
+    openDialog(d, (v) => resolve(v === 'yes'));
     d.querySelector('[value="yes"]').focus();
   });
 }
-
 export function promptDialog(label, value = '') {
   return new Promise((resolve) => {
     const d = document.createElement('dialog');
     d.className = 'dlg';
-    d.innerHTML = `<form method="dialog" class="dlg-card"><label class="field"><span></span><input name="v" required maxlength="80"></label><div class="dlg-actions"><button class="btn btn--quiet btn--sm" value="no" formnovalidate>${t('c.cancel')}</button><button class="btn btn--primary btn--sm" value="yes">${t('c.save')}</button></div></form>`;
+    d.innerHTML = `<form method="dialog" class="dlg-card" novalidate><label class="field"><span></span><input name="v" maxlength="80"></label><div class="dlg-actions"><button class="btn btn--quiet btn--sm" type="button" data-x>${t('c.cancel')}</button><button class="btn btn--primary btn--sm" value="yes">${t('c.save')}</button></div></form>`;
     d.querySelector('span').textContent = label;
     const input = d.querySelector('input');
     input.value = value;
-    document.body.append(d);
-    d.addEventListener('close', () => { resolve(d.returnValue === 'yes' ? input.value.trim() : null); setTimeout(() => d.remove(), 300); });
-    d.showModal();
+    d.querySelector('form').addEventListener('submit', (e) => { if (!input.value.trim()) { e.preventDefault(); e.stopImmediatePropagation(); input.setAttribute('aria-invalid', 'true'); input.focus(); } });
+    openDialog(d, (v) => resolve(v === 'yes' ? input.value.trim() : null));
     input.select();
   });
 }
@@ -183,7 +205,7 @@ function openSel(sel, btn) {
   }
   // Lenis must not take the wheel while the pointer is over the list: the list scrolls, the page stays
   pop.setAttribute('data-lenis-prevent', '');
-  document.body.append(pop);
+  layerOf(btn).append(pop);
   // as wide as the longest option needs (up to the window), never narrower than the field
   pop.style.width = 'max-content';
   const w = Math.max(btn.getBoundingClientRect().width, Math.min(pop.scrollWidth + 8, 520, innerWidth - 16));
@@ -297,7 +319,7 @@ export function helpTips(root = document) {
       help.style.left = `${left}px`; help.style.top = `${top}px`;
     };
     // shown from <body>, so no transformed card around it can move or clip it
-    const show = () => { document.body.append(help); place(); requestAnimationFrame(() => help.classList.add('on')); tip.classList.add('on'); };
+    const show = () => { layerOf(btn).append(help); place(); requestAnimationFrame(() => help.classList.add('on')); tip.classList.add('on'); };
     const hide = () => { help.classList.remove('on'); tip.classList.remove('on'); setTimeout(() => { if (!tip.classList.contains('on') && tip.isConnected) tip.append(help); else if (!tip.isConnected) help.remove(); }, 260); };
     btn.addEventListener('pointerenter', show);
     btn.addEventListener('pointerleave', () => { if (document.activeElement !== btn) hide(); });

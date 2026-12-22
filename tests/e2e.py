@@ -220,6 +220,20 @@ with sync_playwright() as p:
     pg.goto(BASE + 'nowhere'); pg.wait_for_timeout(600)
     check('unknown page shows 404', pg.locator('.nf-code').count() == 1)
 
+    # test data replaces only test data; windows close on a click beside them
+    pg.set_viewport_size({'width': 1440, 'height': 900})
+    pg.goto(BASE + 'app/?r=settings'); pg.wait_for_timeout(800)
+    if pg.locator('[data-set-tab=data]').count():
+        pg.click('[data-set-tab=data]'); pg.click('[data-demo]'); pg.click('[data-demo]')
+        pg.goto(BASE + 'app/?r=invoices'); pg.wait_for_timeout(900)
+        many = pg.locator('.tbl tbody tr').count(); check('random data fills the invoices', many > 20, many)
+        pg.goto(BASE + 'app/?r=clients'); pg.wait_for_timeout(900)
+        pg.locator('.view-head .btn').first.click(); pg.wait_for_timeout(900)
+        pg.mouse.click(20, 600); pg.wait_for_timeout(700)
+        check('window closes on a click beside it', pg.locator('dialog').count() == 0)
+        pg.goto(BASE + 'app/?r=settings'); pg.wait_for_timeout(900); pg.click('[data-set-tab=data]'); pg.click('[data-demo-off]')
+        pg.goto(BASE + 'app/?r=invoices'); pg.wait_for_timeout(900)
+        check('removing test data removes only test data', pg.locator('.tbl tbody tr').count() < 10)
     check('no console errors', not errors, errors[:5])
     b.close()
 

@@ -198,8 +198,6 @@
 /* fields: rounded, quiet until focused */
 .field { display: grid; gap: 7px; font-size: 13px; color: var(--mute-dark); min-width: 0; }
 .field > span:first-child { display: flex; align-items: center; gap: 2px; padding-left: 4px; }
-.field > span:first-child .opt { margin-left: auto; }
-.field .opt { color: #75746e; }
 .field input, .field textarea, .search input {
   width: 100%; min-height: 44px; padding: 10px 16px; border: 1px solid var(--edge); border-radius: var(--r-pill); background: var(--surface); color: var(--on-dark); font-size: 15px;
   transition: border-color .4s var(--ease), background-color .4s var(--ease), box-shadow .5s var(--ease); }
@@ -294,7 +292,11 @@
 .dlg { padding: 0; border: 0; background: transparent; color: inherit; max-width: min(92vw, 520px); width: 100%; }
 .dlg::backdrop { background: rgba(6, 6, 7, .6); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); animation: fade-in .2s var(--ease) both; }
 .dlg[open] .dlg-card { animation: dlg-in .28s var(--ease) both; }
-.dlg.out .dlg-card { animation: dlg-out .16s var(--ease-in) both; }
+.dlg.out .dlg-card { animation: dlg-through .42s var(--ease) both; }
+.dlg.out::backdrop { animation: veil-out .42s var(--ease) both; }
+/* closing: the window comes towards you, blurs and dissolves */
+@keyframes dlg-through { to { opacity: 0; transform: scale(1.09); filter: blur(14px); } }
+@keyframes veil-out { to { opacity: 0; -webkit-backdrop-filter: blur(0); backdrop-filter: blur(0); } }
 @keyframes fade-in { from { opacity: 0; } }
 @keyframes dlg-in { from { opacity: 0; transform: translateY(10px) scale(.985); } }
 @keyframes dlg-out { to { opacity: 0; transform: translateY(6px) scale(.985); } }
@@ -338,7 +340,7 @@
 @keyframes settle { from { opacity: 0; transform: translateY(24px) scale(1.03); } }
 
 /* editor: details in collapsible cards on the left, the sheet on the right */
-.ed { display: grid; grid-template-columns: minmax(380px, 460px) minmax(0, 1fr); height: calc(100vh - var(--tb)); height: calc(100dvh - var(--tb)); }
+.ed { display: grid; grid-template-columns: minmax(420px, 1.2fr) minmax(0, 1fr); height: calc(100vh - var(--tb)); height: calc(100dvh - var(--tb)); }
 .ed-form { overflow: auto; overscroll-behavior: contain; border-right: 1px solid var(--edge); padding: 20px 20px 120px; background: #0c0c0d; }
 .ed-top { display: grid; gap: 6px; margin-bottom: 18px; }
 .ed-top .back { margin-bottom: 6px; }
@@ -675,18 +677,18 @@
 .kpi--pick > * { min-width: 0; }
 .kpi--pick > b, .kpi--pick .kpi-foot { transition: opacity .16s var(--ease), filter .16s var(--ease); }
 .kpi--pick .is-changing { opacity: 0; filter: blur(3px); }
-.sel-pop::-webkit-scrollbar-track { margin: 10px 0; }
 
 /* our own number arrows, calendar, colour picker and tooltip: nothing here is drawn by the browser */
 .field input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
 .field input[type="number"]::-webkit-inner-spin-button, .field input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 .field textarea { resize: none; field-sizing: content; max-height: 320px; }
 .numf, .datef, .colf { position: relative; display: block; min-width: 0; }
-.numf input, .datef-t { width: 100%; padding-right: 48px !important; }
-.numf-b { position: absolute; right: 5px; top: 5px; bottom: 5px; width: 32px; display: grid; grid-template-rows: 1fr 1fr; gap: 2px; }
+.datef-t { width: 100%; padding-right: 48px !important; }
+.numf { display: grid; grid-template-columns: minmax(0, 1fr) 34px; gap: 6px; }
+.numf-b { display: grid; grid-template-rows: 1fr 1fr; gap: 3px; }
 .numf-b button { display: grid; place-items: center; padding: 0; border: 0; background: var(--coal-3); color: var(--mute-dark); touch-action: manipulation; transition: background-color .25s var(--ease), color .25s var(--ease); }
-.numf-b button:first-child { border-radius: 14px 14px 5px 5px; }
-.numf-b button:last-child { border-radius: 5px 5px 14px 14px; }
+.numf-b button:first-child { border-radius: 12px 12px 5px 5px; }
+.numf-b button:last-child { border-radius: 5px 5px 12px 12px; }
 .numf-b .icon { width: 14px; height: 14px; transition: transform .2s var(--ease); }
 .numf-b button:first-child .icon { transform: rotate(180deg); }
 .numf-b button:hover { background: var(--orange); color: var(--orange-ink); }
@@ -782,3 +784,19 @@ button, button *, .sel, .sel *, .sel-pop, .sel-pop *, .check, .check * { cursor:
 /* a narrow card puts the period under the title instead of cutting the title */
 .kpi--pick { container-type: inline-size; }
 @container (max-width: 215px) { .kpi--pick .kpi-top { flex-direction: column; align-items: flex-start; gap: 0; margin-right: 0; } .kpi--pick .sel { margin-left: -14px; } }
+.chart-tip { background: var(--orange); box-shadow: 0 18px 36px -14px rgba(0,0,0,.7); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.chart-tip b { color: var(--orange-ink); }
+.chart-tip i, .chart-tip span { color: var(--orange-ink); opacity: .82; }
+.req { color: var(--orange-2); font-style: normal; margin-left: 3px; }
+.no-req .req { display: none; }
+.owe-pie { position: absolute; right: 20px; top: 20px; width: 50px; height: 50px; overflow: visible; }
+.owe-pie path, .owe-pie circle { stroke: var(--surface); stroke-width: 2; stroke-linejoin: round; transform-origin: 24px 24px; transition: transform .3s var(--ease); }
+.owe-pie path:hover { transform: scale(1.08); }
+.o-paid { fill: var(--orange); background: var(--orange); } .o-un { fill: #f3f2ef; background: #f3f2ef; } .o-over { fill: #d3193c; background: #d3193c; } .o-none { fill: var(--coal-4); }
+[data-theme="mono"] .o-un { fill: #7d7c78; background: #7d7c78; }
+.owe-foot { gap: 4px 14px; }
+.owe-foot i { display: inline-block; width: 8px; height: 8px; border-radius: 3px; margin-right: 7px; }
+.demo-zone { display: grid; gap: 12px; padding-top: 18px; border-top: 1px solid var(--edge); }
+.demo-zone > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.ed .grid3 { grid-template-columns: 1fr 1fr 1fr; }
+@media (max-width: 560px) { .owe-pie { width: 36px; height: 36px; right: 14px; top: 14px; } .ed .grid3 { grid-template-columns: 1fr; } }

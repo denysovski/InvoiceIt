@@ -481,3 +481,5 @@
   .site :is(a, button, summary, label, .dm-new, .dm-tr:not(.dm-th), .dm-alert, .dm-bars b, .dm-pick, .dm-range span, .dm-card u), .site :is(a, button, summary, .dm-new, .dm-tr:not(.dm-th), .dm-alert, .dm-pick) * { cursor: url(../cursors/link.svg) 3 2, url(../cursors/link.png) 3 2, pointer !important; }
   .site input { cursor: text !important; }
 }
+.dm-pie { width: 46px; height: 46px; margin: 10px 0 0 auto; }
+.dm-pie path { stroke: #131315; stroke-width: 2; }

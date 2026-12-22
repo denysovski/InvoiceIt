@@ -5,7 +5,7 @@ const root = process.argv[2] || '/tmp/npmv/node_modules/@material-symbols/svg-40
 const map = {
   overview: 'grid_view', library: 'description', editor: 'edit', invoices: 'receipt_long', clients: 'apartment', bookmark: 'bookmark',
   user: 'person', panel: 'side_navigation', menu: 'menu', plus: 'add', x: 'close', check: 'check', alert: 'error', dots: 'more_horiz',
-  download: 'download', copy: 'content_copy', trash: 'delete', search: 'search', chev: 'keyboard_arrow_down', calendar: 'calendar_month', upload: 'upload', image: 'image', palette: 'palette',
+  download: 'download', copy: 'content_copy', trash: 'delete', search: 'search', chev: 'keyboard_arrow_down', calendar: 'calendar_month', upload: 'upload', shuffle: 'shuffle', image: 'image', palette: 'palette',
   minus: 'remove', logout: 'logout', home: 'home', eye: 'visibility', up: 'trending_up', down: 'trending_down', clock: 'schedule',
   bank: 'account_balance', list: 'list', shield: 'verified_user', send: 'send', mail: 'mail', qr: 'qr_code_2', bolt: 'bolt', info: 'info', settings: 'settings', chat: 'chat', cloud: 'cloud_upload', link: 'link', share: 'share', print: 'print', pdf: 'picture_as_pdf', form: 'contract', forum: 'forum', drive: 'add_to_drive', inbox: 'inbox', sms: 'sms', call: 'call', camera: 'photo_camera', like: 'thumb_up', tag: 'tag', code: 'code',
 };

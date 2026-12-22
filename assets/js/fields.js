@@ -1,6 +1,7 @@
 // Our own number arrows, calendar, colour picker and tooltips. The browser's versions are never shown.
 // The original <input> keeps the value and sends the same events, so forms and listeners work as before.
 import { esc } from './invoice.js';
+import { layerOf } from './ui.js';
 import { showDate, parseDate, datePattern, todayIn, monthName } from './dates.js';
 
 const ic = (id) => `<svg class="icon" aria-hidden="true"><use href="#i-${id}"/></svg>`;
@@ -30,7 +31,7 @@ function openField(anchor, field, pop) {
   pop.className += ' fpop';
   pop.setAttribute('role', 'dialog');
   pop.setAttribute('data-lenis-prevent', '');
-  document.body.append(pop);
+  layerOf(anchor).append(pop);
   const place = () => {
     const r = field.getBoundingClientRect(), h = pop.offsetHeight, w = pop.offsetWidth;
     const up = innerHeight - r.bottom - 14 < h && r.top - 14 > innerHeight - r.bottom - 14;
@@ -234,7 +235,7 @@ export function suggest(input, items) {
     pop.setAttribute('role', 'listbox');
     pop.setAttribute('data-lenis-prevent', '');
     pop.innerHTML = found.map((x) => `<div class="sel-opt" role="option" aria-selected="${x === input.value}"><span>${esc(x)}</span>${ic('check')}</div>`).join('');
-    document.body.append(pop);
+    layerOf(input).append(pop);
     const r = input.getBoundingClientRect(), h = Math.min(260, pop.scrollHeight), up = innerHeight - r.bottom - 12 < h && r.top > innerHeight - r.bottom;
     pop.style.cssText = `left:${r.left}px;width:${Math.max(r.width, 200)}px;max-height:260px;${up ? `bottom:${innerHeight - r.top + 6}px` : `top:${r.bottom + 6}px`}`;
     pop.addEventListener('pointerdown', (e) => { e.preventDefault(); const o = e.target.closest('.sel-opt'); if (o) take(o); });
@@ -266,7 +267,7 @@ export function tooltips() {
     timer = setTimeout(() => {
       if (!el.isConnected) return;
       tip.textContent = el.dataset.tip;
-      document.body.append(tip);
+      layerOf(el).append(tip);
       const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
       tip.style.left = `${Math.max(8, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 8))}px`;
       tip.style.top = `${r.top - h - 8 < 8 ? r.bottom + 8 : r.top - h - 8}px`;
