@@ -432,31 +432,34 @@ const cap1 = (x) => x[0].toUpperCase() + x.slice(1);
 // every total on the overview is shown in one currency, converted at the latest rate
 const showCur = (d) => d.settings.displayCurrency || d.profile.currency || 'CZK';
 const conv = (i, cur) => convert(invTotal(i), i.currency || 'CZK', cur);
-// A ring of rounded pieces with a gap between them. Every piece has a line from the middle of its outer edge to its own label.
+// A ring of rounded pieces with a gap between them. Every piece has one straight, level line from the middle of its outer edge
+// to its label, which stands at the same height. The ring is turned so that no two labels meet and no line leaves near the very top or bottom.
 // A piece is drawn smaller by its corner radius and stroked with the same colour, which rounds the corners. Tiny shares get a visible minimum.
-function donut(list) {
-  const CX = 220, CY = 118, R = 98, IN = 50, GAP = 5, MIN = 0.03, live = list.filter((x) => x.share > 0);
-  const small = live.filter((x) => x.share < MIN), rest = 1 - small.length * MIN, big = live.reduce((s, x) => s + (x.share < MIN ? 0 : x.share), 0);
+function donut(list, small = false) {
+  const [CX, CY, R, IN, MIN, ROOM] = small ? [195, 84, 72, 31, 0.05, 20] : [304, 146, 134, 70, 0.035, 30], GAP = 5, live = list.filter((x) => x.share > 0);
+  const tiny = live.filter((x) => x.share < MIN), rest = 1 - tiny.length * MIN, big = live.reduce((s, x) => s + (x.share < MIN ? 0 : x.share), 0);
   const xy = (a, r) => [CX + r * Math.sin(a), CY - r * Math.cos(a)], p = (a, r) => xy(a, r).map((v) => v.toFixed(2)).join(' ');
   let from = 0;
   live.forEach((x) => { x.w = x.share < MIN ? MIN : (x.share / big) * rest; x.mid = (from + x.w / 2) * 2 * Math.PI; x.h = x.w * Math.PI; from += x.w; });
+  let turn = 0, best = -1;
+  for (let deg = -180; deg < 180; deg += 2) {
+    const at = live.map((x) => x.mid + (deg * Math.PI) / 180);
+    let fit = Math.min(1, ...at.map((m) => (1 - Math.abs(Math.cos(m))) / 0.22));
+    at.forEach((m, i) => at.slice(i + 1).forEach((o) => { if (Math.sin(m) * Math.sin(o) > 0) fit = Math.min(fit, (Math.abs(Math.cos(m) - Math.cos(o)) * R) / ROOM); }));
+    fit -= Math.abs(deg) * 0.0004;
+    if (fit > best) { best = fit; turn = (deg * Math.PI) / 180; }
+  }
+  live.forEach((x) => { x.mid += turn; });
   const cuts = live.map((x) => {
-    const [tx, ty] = xy(x.mid, (R + IN) / 2 - 3), text = x.share >= 0.07 ? `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="central">${x.pct}</text>` : '';
+    const [tx, ty] = xy(x.mid, (R + IN) / 2), text = x.share >= 0.07 ? `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="central">${x.pct}</text>` : '';
     if (live.length === 1) return `<g class="yp yp-${x.k}" data-yp="${x.k}"><circle class="yp-ring" cx="${CX}" cy="${CY}" r="${(R + IN) / 2}" stroke-width="${R - IN}"/>${text}</g>`;
     const sn = Math.sin(Math.min(x.h, Math.PI / 2)), c = sn > 0.95 ? 8 : Math.min(8, Math.max(0.6, (0.9 * (IN * sn - GAP / 2)) / (1 - sn)));
     const ro = R - c, ri = IN + c, d = GAP / 2 + c, ho = x.h - Math.asin(d / ro), hi = Math.max(0.001, x.h - Math.asin(d / ri));
     return `<g class="yp yp-${x.k}" data-yp="${x.k}"><path stroke-width="${(c * 2).toFixed(2)}" d="M${p(x.mid - ho, ro)}A${ro} ${ro} 0 ${ho * 2 > Math.PI ? 1 : 0} 1 ${p(x.mid + ho, ro)}L${p(x.mid + hi, ri)}A${ri} ${ri} 0 ${hi * 2 > Math.PI ? 1 : 0} 0 ${p(x.mid - hi, ri)}Z"/>${text}</g>`;
   }).join('');
-  // labels stand left and right of the ring; two on one side keep their distance, in the order of their pieces, so lines never cross
-  const STEP = 38, TOP = 18, BOTTOM = 214;
-  [1, -1].forEach((side) => {
-    const col = live.filter((x) => (Math.sin(x.mid) >= 0 ? 1 : -1) === side).sort((a, b) => Math.cos(b.mid) - Math.cos(a.mid));
-    col.forEach((x, i) => { x.side = side; x.y = Math.min(BOTTOM, Math.max(i ? col[i - 1].y + STEP : TOP, xy(x.mid, R + 12)[1])); });
-    for (let i = col.length - 2; i >= 0; i--) col[i].y = Math.min(col[i].y, col[i + 1].y - STEP);
-  });
   const tags = live.map((x) => {
-    const [x0, y0] = xy(x.mid, R), [x1, y1] = xy(x.mid, R + 9), ex = CX + x.side * Math.max(R + 8, Math.abs(x1 - CX)), lx = ex + x.side * 9, n = (v) => v.toFixed(1), two = x.share < 0.07;
-    return `<g class="yp-tag yp-t-${x.k}" data-yp="${x.k}"><path d="M${n(x0)} ${n(y0)}L${n(x1)} ${n(y1)}L${n(ex)} ${n(x.y)}H${n(lx)}"/><circle cx="${n(x0)}" cy="${n(y0)}" r="3"/><text x="${n(lx + x.side * 5)}" y="${n(x.y)}" text-anchor="${x.side > 0 ? 'start' : 'end'}" dominant-baseline="central">${x.name}${two ? `<tspan x="${n(lx + x.side * 5)}" dy="1.25em">${x.pct}</tspan>` : ''}</text></g>`;
+    const [x0, y0] = xy(x.mid, R), side = Math.sin(x.mid) >= 0 ? 1 : -1, x1 = CX + side * (R + (small ? 9 : 30)), n = (v) => v.toFixed(1);
+    return `<g class="yp-tag yp-t-${x.k}" data-yp="${x.k}"><path d="M${n(x0)} ${n(y0)}H${n(x1)}"/><circle cx="${n(x0)}" cy="${n(y0)}" r="${small ? 2.6 : 3.4}"/><text x="${n(x1 + side * (small ? 5 : 9))}" y="${n(y0)}" text-anchor="${side > 0 ? 'start' : 'end'}" dominant-baseline="central">${x.name}${x.share < 0.07 ? `<tspan dx="5">${x.pct}</tspan>` : ''}</text></g>`;
   }).join('');
   return { cuts, tags };
 }
@@ -465,8 +468,13 @@ function yearPie(year, cur) {
   const part = (k) => { const l = year.filter((i) => (i.status === 'paid' ? 'paid' : statusOf(i) === 'overdue' ? 'over' : 'un') === k); return { k, n: l.length, v: l.reduce((s, i) => s + (conv(i, cur) ?? 0), 0) }; };
   const parts = ['paid', 'over', 'un'].map(part), total = parts.reduce((s, x) => s + x.v, 0);
   const pct = parts.map((x) => (total ? (x.v / total) * 100 : 0)), show = (x) => new Intl.NumberFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', { maximumFractionDigits: x && x < 1 ? 1 : 0 }).format(x);
-  const { cuts, tags } = donut(parts.map((x, i) => ({ k: x.k, share: total ? x.v / total : 0, name: t('ov.pie_' + x.k), pct: `${show(pct[i])} %` })));
-  return `<div class="card-h"><h2>${t('ov.pie')}</h2></div>${total ? `<div class="yp-wrap"><svg class="yp-svg" viewBox="0 0 440 236" role="img" aria-label="${esc(parts.map((x, i) => `${t('ov.pie_' + x.k)} ${show(pct[i])} %`).join(', '))}"><mask id="yp-m" maskUnits="userSpaceOnUse" x="110" y="8" width="220" height="220"><circle class="yp-sweep" cx="220" cy="118" r="60" pathLength="100"/></mask><g mask="url(#yp-m)">${cuts}</g>${tags}</svg>
+  const label = esc(parts.map((x, i) => `${t('ov.pie_' + x.k)} ${show(pct[i])} %`).join(', '));
+  // two drawings, one for a wide card and one for a phone; CSS shows the one that fits
+  const ring = (small) => {
+    const { cuts, tags } = donut(parts.map((x, i) => ({ k: x.k, share: total ? x.v / total : 0, name: t('ov.pie_' + x.k), pct: `${show(pct[i])} %` })), small), id = small ? 'yp-s' : 'yp-m', [w, h, cx, cy, sweep] = small ? [390, 168, 195, 84, 42] : [608, 292, 304, 146, 72];
+    return `<svg class="yp-svg ${small ? 'is-small' : 'is-wide'}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}"><mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><circle class="yp-sweep" cx="${cx}" cy="${cy}" r="${sweep}" stroke-width="${sweep * 2}" style="transform-origin:${cx}px ${cy}px" pathLength="100"/></mask><g mask="url(#${id})">${cuts}</g>${tags}</svg>`;
+  };
+  return `<div class="card-h"><h2>${t('ov.pie')}</h2></div>${total ? `<div class="yp-wrap">${ring(false)}${ring(true)}
     <ul class="yp-key">${parts.map((x, i) => `<li data-yp="${x.k}"><i class="yp-${x.k}"></i><span><b>${t('ov.pie_' + x.k)}</b><small>${t('ov.pie_' + x.k + 'D')}</small></span><span class="yp-n">${x.n}</span><span class="yp-w">${t(x.n === 1 ? 'ov.inv1' : x.n > 1 && x.n < 5 ? 'ov.inv2' : 'ov.inv5')}</span><b class="yp-v">${money(x.v, cur, lang)}</b></li>`).join('')}</ul></div>` : `<p class="sub">${t('ov.pieNone')}</p>`}`;
 }
 function drawOverview() {
