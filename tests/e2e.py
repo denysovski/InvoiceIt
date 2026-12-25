@@ -234,7 +234,8 @@ with sync_playwright() as p:
     if pg.locator('[data-set-tab=data]').count():
         pg.click('[data-set-tab=data]'); pg.click('[data-demo]'); pg.click('[data-demo]')
         pg.goto(BASE + 'app/?r=invoices'); pg.wait_for_timeout(900)
-        many = pg.locator('.tbl tbody tr').count(); check('random data fills the invoices', many > 20, many)
+        first = pg.locator('.tbl tbody tr').count(); pg.click('[data-more]'); pg.wait_for_timeout(500)
+        many = pg.locator('.tbl tbody tr').count(); check('random data fills the invoices, 20 at a time', first == 20 and many > 20, many)
         pg.goto(BASE + 'app/?r=clients'); pg.wait_for_timeout(900)
         pg.locator('.view-head .btn').first.click(); pg.wait_for_timeout(900)
         pg.mouse.click(20, 600); pg.wait_for_timeout(700)

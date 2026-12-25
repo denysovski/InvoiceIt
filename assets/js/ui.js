@@ -74,9 +74,13 @@ export function openDialog(d, onClose) {
     closeSel(true);
     onClose?.(value);
     d.classList.add('out');
-    setTimeout(() => { d.close(); d.remove(); }, reduceMotion() ? 0 : 420);
+    setTimeout(() => { d.close(); d.remove(); if (!document.querySelector('dialog[open]')) { document.documentElement.classList.remove('has-dlg'); lenis?.start(); } }, reduceMotion() ? 0 : 420);
   };
   document.body.append(d);
+  // the smooth page scroll rests while a window is open, and the wheel belongs to whatever scrolls inside it
+  d.querySelectorAll('.dlg-card').forEach((c) => c.setAttribute('data-lenis-prevent', ''));
+  lenis?.stop();
+  document.documentElement.classList.add('has-dlg');
   d.addEventListener('cancel', (e) => { if (e.target !== d) return; e.preventDefault(); close(); });
   // the press must start outside too, so selecting text and letting go beside the window keeps it open
   const outside = (e) => { if (e.target !== d) return false; const r = d.getBoundingClientRect(); return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom; };
@@ -310,6 +314,9 @@ export function helpTips(root = document) {
     tip.append(help);
     const text = label.firstElementChild && label.firstElementChild.tagName === 'SPAN' ? label.firstElementChild : null;
     if (text) text.after(tip); else label.append(tip);
+    // the label belongs to its input, not to the info button inside it; otherwise pointing at the input would light up the icon
+    const lab = tip.closest('label'), input = lab && [...lab.querySelectorAll('input, select, textarea')].find((x) => !tip.contains(x));
+    if (input && !lab.htmlFor) { input.id ||= `f-tip-${tipN}-${id}`; lab.htmlFor = input.id; }
     const btn = tip.firstElementChild;
     // the bubble is fixed to the window so a card's rounded clipping never cuts it off
     const place = () => {

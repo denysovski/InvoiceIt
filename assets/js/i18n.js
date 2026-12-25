@@ -174,6 +174,9 @@ export const STR = {
 
     // invoices
     'inv.title': 'Invoices', 'inv.lead': 'Every invoice you have saved, newest first.', 'inv.search': 'Search by number or client',
+    'ov.pie': 'This year in proportion', 'ov.pie_paid': 'Paid', 'ov.pie_un': 'Unpaid', 'ov.pie_over': 'Overdue',
+    'ov.pie_paidD': 'Already on your account', 'ov.pie_unD': 'Sent and not due yet', 'ov.pie_overD': 'Past the due date', 'ov.pieNone': 'Issue your first invoice this year and the split shows here.',
+    'inv.more': 'View more', 'cl.histOf': 'History of this client',
     'inv.all': 'All', 'inv.draft': 'Draft', 'inv.issued': 'Issued', 'inv.paid': 'Paid', 'inv.overdue': 'Overdue',
     'inv.number': 'Number', 'inv.client': 'Client', 'inv.date': 'Issued', 'inv.due': 'Due', 'inv.total': 'Total', 'inv.status': 'Status', 'inv.actions': 'Actions',
     'inv.open': 'Open', 'inv.duplicate': 'Duplicate', 'inv.markPaid': 'Mark as paid', 'inv.delete': 'Delete', 'inv.deleteQ': 'Delete invoice {n}? This cannot be undone.',
@@ -205,7 +208,7 @@ export const STR = {
     'ov.daysOver': '{n} days overdue', 'ov.dueIn': 'due in {n} days', 'ov.dueToday': 'due today', 'ov.high': 'Overdue', 'ov.soon': 'Due soon', 'ov.allClear': 'Nothing is overdue or due this week.',
     'ov.topClients': 'Top clients this year', 'ov.updated': 'Updated {t}', 'ov.mainCur': 'totals in {c}',
     'ed.back': 'Invoices', 'ed.autosave': 'Drafts save on their own while you type.', 'ed.sumEmpty': 'Not filled in yet', 'ed.itemsN': '{n} items · {t}',
-    'cl.open': 'Unpaid', 'cl.lastInv': 'last invoice',
+    'cl.open': 'Unpaid', 'cl.lastInv': 'Last invoice',
     'c.cancel': 'Cancel', 'c.confirm': 'Confirm', 'c.delete': 'Delete', 'c.save': 'Save', 'c.close': 'Close', 'c.ok': 'OK',
     'c.light': 'Light', 'c.dark': 'Dark', 'c.notFound': 'This page does not exist.', 'c.back': 'Go back',
     'lg.legalTitle': 'Legal',
@@ -377,6 +380,9 @@ export const STR = {
     'chk.taxable': 'Datum uskutečnění plnění', 'chk.clientDic': 'DIČ odběratele (platné)', 'chk.clientDicReverse': 'DIČ odběratele pro přenesení daňové povinnosti',
 
     'inv.title': 'Faktury', 'inv.lead': 'Všechny uložené faktury, od nejnovější.', 'inv.search': 'Hledat podle čísla nebo klienta',
+    'ov.pie': 'Letošní rok v poměru', 'ov.pie_paid': 'Zaplaceno', 'ov.pie_un': 'Neuhrazeno', 'ov.pie_over': 'Po splatnosti',
+    'ov.pie_paidD': 'Peníze už máte na účtu', 'ov.pie_unD': 'Odesláno, splatnost teprve přijde', 'ov.pie_overD': 'Termín splatnosti už uplynul', 'ov.pieNone': 'Vystavte letos první fakturu a rozdělení se ukáže tady.',
+    'inv.more': 'Zobrazit další', 'cl.histOf': 'Historie klienta',
     'inv.all': 'Vše', 'inv.draft': 'Koncept', 'inv.issued': 'Vystavená', 'inv.paid': 'Zaplacená', 'inv.overdue': 'Po splatnosti',
     'inv.number': 'Číslo', 'inv.client': 'Klient', 'inv.date': 'Vystaveno', 'inv.due': 'Splatnost', 'inv.total': 'Celkem', 'inv.status': 'Stav', 'inv.actions': 'Akce',
     'inv.open': 'Otevřít', 'inv.duplicate': 'Duplikovat', 'inv.markPaid': 'Označit jako zaplacenou', 'inv.delete': 'Smazat', 'inv.deleteQ': 'Smazat fakturu {n}? Tento krok nejde vrátit.',
@@ -404,7 +410,7 @@ export const STR = {
     'ov.daysOver': '{n} dní po splatnosti', 'ov.dueIn': 'splatnost za {n} dní', 'ov.dueToday': 'splatná dnes', 'ov.high': 'Po splatnosti', 'ov.soon': 'Brzy splatná', 'ov.allClear': 'Nic není po splatnosti ani splatné tento týden.',
     'ov.topClients': 'Nejvýznamnější klienti letos', 'ov.updated': 'Aktualizováno {t}', 'ov.mainCur': 'součty v {c}',
     'ed.back': 'Faktury', 'ed.autosave': 'Koncepty se ukládají samy během psaní.', 'ed.sumEmpty': 'Zatím nevyplněno', 'ed.itemsN': 'Položky: {n} · {t}',
-    'cl.open': 'Neuhrazeno', 'cl.lastInv': 'poslední faktura',
+    'cl.open': 'Neuhrazeno', 'cl.lastInv': 'Poslední faktura',
     'c.cancel': 'Zrušit', 'c.confirm': 'Potvrdit', 'c.delete': 'Smazat', 'c.save': 'Uložit', 'c.close': 'Zavřít', 'c.ok': 'OK',
     'c.light': 'Světlé', 'c.dark': 'Tmavé', 'c.notFound': 'Tato stránka neexistuje.', 'c.back': 'Zpět',
     'lg.legalTitle': 'Právní informace',

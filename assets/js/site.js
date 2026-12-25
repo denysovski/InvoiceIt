@@ -5,6 +5,8 @@ import { spayd } from './invoice.js';
 import { $, $$, sheetFrame, smoothScroll, reduceMotion, withLoader } from './ui.js';
 import { grainBackground } from './grain-bg.js';
 import { footer } from './footer.js';
+import { hexField } from './hex-bg.js';
+import { fillSlide, playFill, linkFill } from './fill-slide.js';
 
 let lang = getLang();
 const G = window.gsap;
@@ -59,7 +61,7 @@ function drawDash() {
     <div class="dm-main">
       <div class="dm-h"><h3>${T('Hello, Daniel.', 'Dobrý den, Daniel.')}</h3><p>${t('ov.lead', {}, lang)}</p></div>
       <div class="dm-row dm-kpis">
-        <div class="dm-card dm-kpi dm-owe"><div class="dm-k"><i>${ic('invoices')}</i>${T('Clients owe you', 'Klienti vám dluží')}<svg class="dm-pie" viewBox="0 0 48 48"><path fill="#f3f2ef" d="M24 24L24 1A23 23 0 0 1 45.87 31.11Z"/><path fill="#d3193c" d="M24 24L45.87 31.11A23 23 0 0 1 37.52 42.61Z"/><path fill="#e8612a" d="M24 24L37.52 42.61A23 23 0 1 1 24 1Z"/></svg></div><div class="dm-v">${czk(284700)}</div><div class="dm-cells">${'<b class="on"></b>'.repeat(12)}${'<b></b>'.repeat(8)}</div><div class="dm-f">${T('5 unpaid · 1 overdue · 60 % paid', 'Neuhrazené: 5 · po splatnosti: 1')}</div></div>
+        <div class="dm-card dm-kpi dm-owe"><div class="dm-k"><i>${ic('invoices')}</i>${T('Clients owe you', 'Klienti vám dluží')}<svg class="dm-pie" viewBox="0 0 48 48"><path fill="#ffc4a3" d="M24 24L24 1A23 23 0 0 1 45.87 31.11Z"/><path fill="#8a3410" d="M24 24L45.87 31.11A23 23 0 0 1 37.52 42.61Z"/><path fill="#e8612a" d="M24 24L37.52 42.61A23 23 0 1 1 24 1Z"/></svg></div><div class="dm-v">${czk(284700)}</div><div class="dm-cells">${'<b class="on"></b>'.repeat(12)}${'<b></b>'.repeat(8)}</div><div class="dm-f">${T('5 unpaid · 1 overdue · 60 % paid', 'Neuhrazené: 5 · po splatnosti: 1')}</div></div>
         ${pick(T('Received', 'Přijato'), T('This month', 'Tento měsíc'), czk(98000), `<span class="up">+18 %</span>${T('vs last month', 'oproti minulému měsíci')}`, spark('ds1', 'M0 34C30 34 40 24 70 25S115 30 140 20 190 22 210 10 240 6 250 4'))}
         ${pick(T('Invoiced', 'Vyfakturováno'), T('This year', 'Letos'), czk(652300), T('15 invoices issued', 'Vystavené faktury: 15'), spark('ds2', 'M0 36C40 35 60 28 90 27S140 22 165 16 215 10 250 5'))}
         ${pick(T('Clients pay in', 'Klienti platí za'), T('All time', 'Celkem'), T('9 days', '9 dní'), T('from 9 paid invoices', 'z 9 zaplacených faktur'))}
@@ -76,8 +78,8 @@ function drawDash() {
       </div>
       <div class="dm-row dm-bot">
         <div class="dm-card"><h4>${T('Recent invoices', 'Poslední faktury')}<u>${all}</u></h4>
-          <div class="dm-tr dm-th"><span>${T('Number', 'Číslo')}</span><span>${T('Client', 'Klient')}</span><span>${T('Issued', 'Vystaveno')}</span><span>${T('Due', 'Splatnost')}</span><span class="a">${T('Total', 'Celkem')}</span><span>${T('Status', 'Stav')}</span></div>
-          ${rows.map(([n, ini, cl, d1, d2, a, k]) => `<div class="dm-tr"><span class="n">${n}</span><span class="c"><i>${ini}</i>${cl}</span><span>${d1}</span><span>${d2}</span><span class="a">${czk(a)}</span>${pill(k)}${ic('dots')}</div>`).join('')}</div>
+          <div class="dm-tr dm-th"><span>${T('Number', 'Číslo')}</span><span>${T('Client', 'Klient')}</span><span>${T('Issued', 'Vystaveno')}</span><span>${T('Due', 'Splatnost')}</span><span>${T('Status', 'Stav')}</span><span class="a">${T('Total', 'Celkem')}</span></div>
+          ${rows.map(([n, ini, cl, d1, d2, a, k]) => `<div class="dm-tr"><span class="n">${n}</span><span class="c"><i>${ini}</i>${cl}</span><span>${d1}</span><span>${d2}</span>${pill(k)}<span class="a">${czk(a)}</span>${ic('dots')}</div>`).join('')}</div>
         <div class="dm-card"><h4>${T('Needs attention', 'Vyžaduje pozornost')}<u>${all}</u></h4>
           <div class="dm-alert"><span>Northbeam s.r.o. · 2026015</span><b>${czk(61200)}</b><span class="late">${ic('clock')}${T('7 days overdue', '7 dní po splatnosti')}</span>${pill('overdue')}</div></div>
       </div>
@@ -89,21 +91,21 @@ function fitDash() {
   const f = $('[data-dash-frame]');
   if (f) f.style.setProperty('--ds', f.clientWidth / 1536);
 }
-// callouts: glass cards in the space beside the flattened dashboard, each tied to its part by a thin line.
-// [x %, y % of the point on the dashboard, side of the card, y % of the card centre, i18n key]
-const CALLOUTS = [[21, 30, 'l', 14, 'l.c2', 'bank'], [9, 47, 'l', 47, 'l.c1', 'panel'], [24, 72, 'l', 80, 'l.c3', 'overview'], [96.5, 53, 'r', 30, 'l.c4', 'list'], [96.5, 95, 'r', 72, 'l.c5', 'alert']];
-const CARD_W = 200, GAP = 26, END_ZOOM = 0.76;
+// callouts: cards in the space beside the flattened dashboard, each tied by a thin line to the edge of its own part.
+// [the part, the side of it the line meets, how far down that side (0 to 1), side of the card, y % of the card centre, i18n key]
+const CALLOUTS = [['.dm-owe', 'l', 0.5, 'l', 12, 'l.c2'], ['.dm-side a:nth-of-type(5)', 'i', 0.5, 'l', 43, 'l.c1'], ['.dm-mid .dm-card', 'l', 0.42, 'l', 74, 'l.c3'], ['.dm-mid .dm-card:nth-child(2)', 'r', 0.5, 'r', 34, 'l.c4'], ['.dm-bot .dm-card:nth-child(2)', 'r', 0.5, 'r', 70, 'l.c5']];
+const CARD_W = 212, GAP = 26, END_ZOOM = 0.76;
 // Cards, lines and dots are built once; a language change only swaps the words.
 function drawCallouts() {
   const host = $('[data-callouts]');
   if (!host) return;
   if (!host.querySelector('.co')) {
     $('[data-co-lines]').innerHTML = CALLOUTS.map(() => '<path pathLength="1" stroke-dashoffset="1"/><circle class="end" r="3"/><circle class="tip" r="3.5"/>').join('');
-    CALLOUTS.forEach((c, i) => host.insertAdjacentHTML('beforeend', `<div class="co co-${i + 1}"><i class="co-ic">${ic(c[5])}</i><b></b><span></span></div>`));
+    CALLOUTS.forEach((_, i) => host.insertAdjacentHTML('beforeend', `<div class="co co-${i + 1}"><b></b><span></span></div>`));
   }
-  $$('.co', host).forEach((c, i) => { const k = CALLOUTS[i][4]; c.querySelector('b').textContent = t(k + 't', {}, lang); c.lastChild.textContent = t(k + 'd', {}, lang); });
+  $$('.co', host).forEach((c, i) => { const k = CALLOUTS[i][5]; c.querySelector('b').textContent = t(k + 't', {}, lang); c.lastChild.textContent = t(k + 'd', {}, lang); });
   const list = $('[data-show-list]');
-  if (list) list.innerHTML = CALLOUTS.map(([, , , , k, icn], i) => `<li class="co-${i + 1}"><i class="co-ic">${ic(icn)}</i><b>${t(k + 't', {}, lang)}</b><span>${t(k + 'd', {}, lang)}</span></li>`).join('');
+  if (list) list.innerHTML = CALLOUTS.map(([, , , , , k], i) => `<li class="co-${i + 1}"><b>${t(k + 't', {}, lang)}</b><span>${t(k + 'd', {}, lang)}</span></li>`).join('');
   layoutCallouts();
 }
 // Places everything for the flat, settled dashboard. The geometry is worked out (not measured from the
@@ -114,7 +116,16 @@ function layoutCallouts() {
   const W = frame.offsetWidth, H = frame.offsetHeight;
   const fw = W * END_ZOOM, fh = H * END_ZOOM, fx = W * 0.5 * (1 - END_ZOOM), fy = H * 0.4 * (1 - END_ZOOM);
   const cards = $$('.co', host), paths = $$('[data-co-lines] path'), ends = $$('[data-co-lines] .end'), tips = $$('[data-co-lines] .tip');
-  CALLOUTS.forEach(([x, y, side, cy], i) => {
+  const dm = $('[data-dash]', frame);
+  // where a part sits inside the dashboard, in its own 1536 x 960 pixels, so no transform can disturb it
+  const spot = (sel, edge, at) => {
+    const el = $(sel, dm);
+    let x = 0, y = 0;
+    for (let n = el; n && n !== dm; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
+    return [((x + (edge === 'r' ? el.offsetWidth : edge === 'i' ? 6 : 0)) / 1536) * 100, ((y + el.offsetHeight * at) / 960) * 100];
+  };
+  CALLOUTS.forEach(([sel, edge, at, side, cy], i) => {
+    const [x, y] = spot(sel, edge, at);
     const c = cards[i];
     c.style.width = `${CARD_W}px`;
     const h = c.offsetHeight;
@@ -161,14 +172,17 @@ function showcase() {
   // then the dashboard tilts away again. Only transforms, opacity and stroke offsets move.
   const cards = $$('.co'), paths = $$('[data-co-lines] path');
   const ends = $$('[data-co-lines] .end'), tips = $$('[data-co-lines] .tip');
-  const tl = G.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: '[data-show-pin]', start: 'top top', end: '+=220%', pin: true, scrub: 1 } });
-  // 1 the dashboard straightens, 2 the cards appear, 3 each line grows from its card to the dashboard, 4 the dot lights up
-  tl.fromTo(stage, { '--tilt': 1, '--zoom': 0.9 }, { '--tilt': 0, '--zoom': END_ZOOM, ease: 'power2.inOut', duration: 0.36 })
-    .fromTo(cards, { autoAlpha: 0, y: 12 }, { autoAlpha: 1, y: 0, ease: 'power2.out', duration: 0.1 }, 0.38)
-    .fromTo(ends, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.03 }, 0.46)
-    .fromTo(paths, { attr: { 'stroke-dashoffset': 1 } }, { attr: { 'stroke-dashoffset': 0 }, duration: 0.3 }, 0.48)
-    .fromTo(tips, { autoAlpha: 0, scale: 0.2, transformOrigin: '50% 50%' }, { autoAlpha: 1, scale: 1, duration: 0.06 }, 0.78)
-    .to({}, { duration: 0.16 });
+  const tl = G.timeline({ defaults: { ease: 'none' }, scrollTrigger: { trigger: '[data-show-pin]', start: 'top top', end: '+=420%', pin: true, scrub: 1.4 } });
+  // 1 the dashboard straightens, 2 one after another: a card fades in, its line grows to the dashboard, the dot lights up
+  tl.fromTo(stage, { '--tilt': 1, '--zoom': 0.9 }, { '--tilt': 0, '--zoom': END_ZOOM, ease: 'power2.inOut', duration: 0.24 });
+  cards.forEach((c, i) => {
+    const at = 0.25 + i * 0.13;
+    tl.fromTo(c, { autoAlpha: 0, y: 26, scale: 0.97 }, { autoAlpha: 1, y: 0, scale: 1, ease: 'sine.out', duration: 0.12 }, at)
+      .fromTo(ends[i], { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.02 }, at + 0.07)
+      .fromTo(paths[i], { attr: { 'stroke-dashoffset': 1 } }, { attr: { 'stroke-dashoffset': 0 }, duration: 0.1 }, at + 0.08)
+      .fromTo(tips[i], { autoAlpha: 0, scale: 0.2, transformOrigin: '50% 50%' }, { autoAlpha: 1, scale: 1, duration: 0.03 }, at + 0.17);
+  });
+  tl.to({}, { duration: 0.1 });
 }
 
 // ---- the phone: floats, and lies down further the more you scroll past it ----
@@ -194,10 +208,10 @@ const WAYS = [['mail', 'E-mail'], ['inbox', 'Outlook'], ['sms', 'SMS'], ['call',
 function drawSlides() {
   const track = $('[data-track]');
   if (!track) return;
-  const fill = '<div class="zoom" aria-hidden="true"><img src="assets/img/shot-form.webp" width="1840" height="2392" alt="" decoding="async" loading="lazy" draggable="false"></div>';
-  const send = `<div class="send" aria-hidden="true"><div class="send-doc">${ic('form')}</div><div class="send-way">${WAYS.map(([w, n], k) => `<span style="--k:${k}"><i>${ic(w)}</i><b>${n}</b></span>`).join('')}</div></div>`;
+  const send = `<div class="send" aria-hidden="true"><div class="send-from">${ic('share')}</div><div class="send-way">${WAYS.map(([w, n], k) => `<span style="--k:${k}"><i>${ic(w)}</i><b>${n}</b></span>`).join('')}</div></div>`;
   const sheets = '<div class="sl-sheets"></div>';
-  track.innerHTML = [sheets, fill, send, sheets].map((h, i) => `<div class="slide" ${i === 3 ? 'aria-hidden="true"' : ''}>${h}</div>`).join('');
+  track.innerHTML = [sheets, '<div class="fl" aria-hidden="true"></div>', send, sheets].map((h, i) => `<div class="slide" ${i === 3 ? 'aria-hidden="true"' : ''}>${h}</div>`).join('');
+  fillSlide($('.fl', track), lang);
   $$('.sl-sheets', track).forEach((row) => row.replaceChildren(...['paper', 'midsheet', 'wave'].map((id) => {
     const el = document.createElement('div');
     el.className = 'tpl';
@@ -261,6 +275,7 @@ function goTab(i, animate = true) {
   track.style.transition = animate ? '' : 'none';
   // the slide coming in plays its entrance; the copy at the end stands in for the first one
   $$('.slide', track).forEach((sl, k) => sl.classList.toggle('is-on', k === i || (wrap && k === 3)));
+  playFill($('.fl', track), i === 1);
   wrapping = wrap;
   track.style.transform = `translateX(${wrap ? -300 : -i * 100}%)`;
 }
@@ -292,7 +307,7 @@ function tour() {
     el.classList.toggle('paused', !seen);
     if (seen) { wrapping = false; goTab(0, false); }
   }, { threshold: 0.35 }).observe(el);
-  addEventListener('resize', () => layoutTab(false));
+  addEventListener('resize', () => { layoutTab(false); linkFill($('.fl', track)); });
   document.fonts?.ready.then(() => layoutTab(false));
 }
 
@@ -417,6 +432,7 @@ header(lenis);
 mobileMenu(lenis);
 faq();
 tour();
+hexField($('.tour-view'));
 dashHover();
 showcase();
 phone();
