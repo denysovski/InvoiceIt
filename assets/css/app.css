@@ -657,9 +657,8 @@
 .nudge-go { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 999px; background: rgba(255,255,255,.16); box-shadow: inset 0 0 0 1px rgba(255,255,255,.25); font-size: 14px; white-space: nowrap; }
 .nudge-go .icon { width: 12px; height: 12px; }
 .nudge-x { position: absolute; right: 16px; top: 50%; translate: 0 -50%; display: none; }
-.nudge-x { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 10px 0 14px; border: 0; border-radius: 999px; background: rgba(0,0,0,.18); color: #fff; font: inherit; font-size: 13.5px; cursor: pointer; transition: background-color .3s var(--ease); }
+.nudge-x { display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: rgba(0,0,0,.18); color: #fff; font: inherit; font-size: 13.5px; cursor: pointer; transition: background-color .3s var(--ease); }
 .nudge-x:hover { background: rgba(0,0,0,.3); }
-.nudge-x .icon { width: 16px; height: 16px; }
 .nudge-go { margin-right: 0; }
 @media (max-width: 720px) { .nudge { flex-wrap: wrap; padding: 18px 18px 64px; } .nudge-go { margin-left: 0; } .nudge-x { top: auto; bottom: 14px; translate: none; right: 14px; } }
 @media (prefers-reduced-motion: reduce) { .nudge-wrap { transition: none; } }

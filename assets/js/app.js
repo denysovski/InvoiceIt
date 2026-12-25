@@ -522,7 +522,7 @@ function drawOverview() {
   view().innerHTML = `<div class="view">
     <div class="view-head"><div><h1>${esc(t('ov.hello', { name: u.name.split(' ')[0] }))}</h1><p>${t('ov.lead')}</p></div>
       <button class="btn btn--quiet btn--sm" type="button" data-sample>${icon('plus')}<span>${t('ov.sample')}</span></button></div>
-    ${profileEmpty ? `<div class="nudge-wrap" data-nudge><a class="nudge" href="profile" data-route><span class="nudge-t"><b>${t('ov.nudgeTitle')}</b><span>${t('ov.profileHint')}</span></span><span class="nudge-go">${t('ov.profileGo')}${icon('arrow')}</span></a><button class="nudge-x" type="button" data-nudge-x>${t('ov.later')}${icon('x')}</button></div>` : ''}
+    ${profileEmpty ? `<div class="nudge-wrap" data-nudge><a class="nudge" href="profile" data-route><span class="nudge-t"><b>${t('ov.nudgeTitle')}</b><span>${t('ov.profileHint')}</span></span><span class="nudge-go">${t('ov.profileGo')}${icon('arrow')}</span></a><button class="nudge-x" type="button" data-nudge-x>${t('ov.later')}</button></div>` : ''}
     <div class="bento">
       <section class="card hov kpi accent c3"><div class="kpi-top kpi-main">${t('ov.outstanding')}</div><b>${m(sum(open))}</b>
         <div class="kpi-bar" aria-hidden="true">${Array.from({ length: cells }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</div>

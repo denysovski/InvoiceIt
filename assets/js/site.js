@@ -8,6 +8,7 @@ import { footer } from './footer.js';
 import { hexField } from './hex-bg.js';
 import { fillSlide, playFill, linkFill } from './fill-slide.js';
 
+$$('[data-grain]').forEach((c) => grainBackground(c));
 let lang = getLang();
 const G = window.gsap;
 const motion = !!G && !reduceMotion();
@@ -318,6 +319,7 @@ function heroMotion(first) {
   const h = $('[data-split]');
   split?.revert();
   split = new window.SplitText(h, { type: 'words', wordsClass: 'w' });
+  document.documentElement.classList.add('hero-ready');
   if (first) {
     G.from(split.words, { yPercent: 60, opacity: 0, filter: 'blur(8px)', duration: 1.1, ease: 'expo.out', stagger: 0.06, delay: 0.1 });
     G.from('[data-fade], .pill, .kicker', { y: 16, opacity: 0, duration: 1, ease: 'expo.out', stagger: 0.08, delay: 0.35 });
@@ -426,7 +428,6 @@ document.addEventListener('dragstart', (e) => { if (e.target.closest?.('a, img, 
 
 const lenis = smoothScroll();
 if (lenis && motion) { G.ticker.lagSmoothing(0); }
-$$('[data-grain]').forEach((c) => grainBackground(c));
 applyLanguage(lang, true);
 header(lenis);
 mobileMenu(lenis);
