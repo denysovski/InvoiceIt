@@ -87,6 +87,7 @@ function render() {
   const fn = routes[name] ?? drawNotFound;
   const navKey = name === '' ? 'overview' : name;
   $$('[data-nav]').forEach((a) => (a.dataset.nav === navKey ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
+  $('[data-acct]').classList.toggle('is-here', navKey === 'settings');
   navCounts();
   const titleKey = { '': 'app.overview', library: 'app.library', editor: 'app.editor', invoices: 'app.invoices', clients: 'app.clients', templates: 'app.mytemplates', profile: 'app.profile', settings: 'app.settings' }[name];
   document.title = (titleKey ? t(titleKey) + ' · ' : '') + 'InvoiceIt';
@@ -431,33 +432,42 @@ const cap1 = (x) => x[0].toUpperCase() + x.slice(1);
 // every total on the overview is shown in one currency, converted at the latest rate
 const showCur = (d) => d.settings.displayCurrency || d.profile.currency || 'CZK';
 const conv = (i, cur) => convert(invTotal(i), i.currency || 'CZK', cur);
-// how the invoices split: waiting, overdue and paid this year, as a small pie in the corner of the card
-function owePie(unpaid, late, paid, share) {
-  const total = unpaid + late + paid, parts = [[unpaid, 'o-un', t('ov.nUnpaid', { n: unpaid })], [late, 'o-over', t('ov.nOverdue', { n: late })], [paid, 'o-paid', t('ov.paidShare', { p: share })]].filter((x) => x[0]);
-  const at = (f) => [24 + 23 * Math.sin(f * 2 * Math.PI), 24 - 23 * Math.cos(f * 2 * Math.PI)].map((x) => x.toFixed(2)).join(' ');
+// A ring of rounded pieces with a gap between them. Every piece has a line from the middle of its outer edge to its own label.
+// A piece is drawn smaller by its corner radius and stroked with the same colour, which rounds the corners. Tiny shares get a visible minimum.
+function donut(list) {
+  const CX = 220, CY = 118, R = 98, IN = 50, GAP = 5, MIN = 0.03, live = list.filter((x) => x.share > 0);
+  const small = live.filter((x) => x.share < MIN), rest = 1 - small.length * MIN, big = live.reduce((s, x) => s + (x.share < MIN ? 0 : x.share), 0);
+  const xy = (a, r) => [CX + r * Math.sin(a), CY - r * Math.cos(a)], p = (a, r) => xy(a, r).map((v) => v.toFixed(2)).join(' ');
   let from = 0;
-  const cut = parts.map(([n, cls, tip]) => {
-    const f = n / total, a = from; from += f;
-    return parts.length === 1 ? `<circle class="${cls}" cx="24" cy="24" r="23" data-tip="${esc(tip)}"/>` : `<path class="${cls}" d="M24 24L${at(a)}A23 23 0 ${f > .5 ? 1 : 0} 1 ${at(a + f)}Z" data-tip="${esc(tip)}"/>`;
+  live.forEach((x) => { x.w = x.share < MIN ? MIN : (x.share / big) * rest; x.mid = (from + x.w / 2) * 2 * Math.PI; x.h = x.w * Math.PI; from += x.w; });
+  const cuts = live.map((x) => {
+    const [tx, ty] = xy(x.mid, (R + IN) / 2 - 3), text = x.share >= 0.07 ? `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="central">${x.pct}</text>` : '';
+    if (live.length === 1) return `<g class="yp yp-${x.k}" data-yp="${x.k}"><circle class="yp-ring" cx="${CX}" cy="${CY}" r="${(R + IN) / 2}" stroke-width="${R - IN}"/>${text}</g>`;
+    const sn = Math.sin(Math.min(x.h, Math.PI / 2)), c = sn > 0.95 ? 8 : Math.min(8, Math.max(0.6, (0.9 * (IN * sn - GAP / 2)) / (1 - sn)));
+    const ro = R - c, ri = IN + c, d = GAP / 2 + c, ho = x.h - Math.asin(d / ro), hi = Math.max(0.001, x.h - Math.asin(d / ri));
+    return `<g class="yp yp-${x.k}" data-yp="${x.k}"><path stroke-width="${(c * 2).toFixed(2)}" d="M${p(x.mid - ho, ro)}A${ro} ${ro} 0 ${ho * 2 > Math.PI ? 1 : 0} 1 ${p(x.mid + ho, ro)}L${p(x.mid + hi, ri)}A${ri} ${ri} 0 ${hi * 2 > Math.PI ? 1 : 0} 0 ${p(x.mid - hi, ri)}Z"/>${text}</g>`;
   }).join('');
-  return `<svg class="owe-pie" viewBox="0 0 48 48" aria-hidden="true">${cut || '<circle class="o-none" cx="24" cy="24" r="23"/>'}</svg>`;
+  // labels stand left and right of the ring; two on one side keep their distance, in the order of their pieces, so lines never cross
+  const STEP = 38, TOP = 18, BOTTOM = 214;
+  [1, -1].forEach((side) => {
+    const col = live.filter((x) => (Math.sin(x.mid) >= 0 ? 1 : -1) === side).sort((a, b) => Math.cos(b.mid) - Math.cos(a.mid));
+    col.forEach((x, i) => { x.side = side; x.y = Math.min(BOTTOM, Math.max(i ? col[i - 1].y + STEP : TOP, xy(x.mid, R + 12)[1])); });
+    for (let i = col.length - 2; i >= 0; i--) col[i].y = Math.min(col[i].y, col[i + 1].y - STEP);
+  });
+  const tags = live.map((x) => {
+    const [x0, y0] = xy(x.mid, R), [x1, y1] = xy(x.mid, R + 9), ex = CX + x.side * Math.max(R + 8, Math.abs(x1 - CX)), lx = ex + x.side * 9, n = (v) => v.toFixed(1), two = x.share < 0.07;
+    return `<g class="yp-tag yp-t-${x.k}" data-yp="${x.k}"><path d="M${n(x0)} ${n(y0)}L${n(x1)} ${n(y1)}L${n(ex)} ${n(x.y)}H${n(lx)}"/><circle cx="${n(x0)}" cy="${n(y0)}" r="3"/><text x="${n(lx + x.side * 5)}" y="${n(x.y)}" text-anchor="${x.side > 0 ? 'start' : 'end'}" dominant-baseline="central">${x.name}${two ? `<tspan x="${n(lx + x.side * 5)}" dy="1.25em">${x.pct}</tspan>` : ''}</text></g>`;
+  }).join('');
+  return { cuts, tags };
 }
 // this year's money split into paid, unpaid and overdue: a pie in shades of the theme colour, with every part explained beside it
 function yearPie(year, cur) {
   const part = (k) => { const l = year.filter((i) => (i.status === 'paid' ? 'paid' : statusOf(i) === 'overdue' ? 'over' : 'un') === k); return { k, n: l.length, v: l.reduce((s, i) => s + (conv(i, cur) ?? 0), 0) }; };
-  const parts = ['paid', 'un', 'over'].map(part), total = parts.reduce((s, x) => s + x.v, 0);
+  const parts = ['paid', 'over', 'un'].map(part), total = parts.reduce((s, x) => s + x.v, 0);
   const pct = parts.map((x) => (total ? (x.v / total) * 100 : 0)), show = (x) => new Intl.NumberFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', { maximumFractionDigits: x && x < 1 ? 1 : 0 }).format(x);
-  const at = (f, r) => [100 + r * Math.sin(f * 2 * Math.PI), 100 - r * Math.cos(f * 2 * Math.PI)].map((x) => x.toFixed(2)).join(' ');
-  let from = 0;
-  const cut = parts.map((x, i) => {
-    const f = pct[i] / 100, a = from; from += f;
-    if (!f) return '';
-    const shape = f > 0.9999 ? `<circle cx="100" cy="100" r="96"/>` : `<path d="M100 100L${at(a, 96)}A96 96 0 ${f > 0.5 ? 1 : 0} 1 ${at(a + f, 96)}Z"/>`;
-    const [tx, ty] = f > 0.9999 ? [100, 100] : at(a + f / 2, 60).split(' ');
-    return `<g class="yp yp-${x.k}" data-yp="${x.k}">${shape}${f >= 0.07 ? `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="central">${show(pct[i])} %</text>` : ''}</g>`;
-  }).join('');
-  return `<div class="card-h"><h2>${t('ov.pie')}</h2></div>${total ? `<div class="yp-wrap"><svg class="yp-svg" viewBox="0 0 200 200" role="img" aria-label="${esc(parts.map((x, i) => `${t('ov.pie_' + x.k)} ${show(pct[i])} %`).join(', '))}"><mask id="yp-m"><circle class="yp-sweep" cx="100" cy="100" r="50" pathLength="100"/></mask><g mask="url(#yp-m)">${cut}</g></svg>
-    <ul class="yp-key">${parts.map((x, i) => `<li data-yp="${x.k}"><i class="yp-${x.k}"></i><span><b>${t('ov.pie_' + x.k)}</b><small>${t('ov.pie_' + x.k + 'D')}</small></span><span class="yp-v"><b>${money(x.v, cur, lang)}</b><small>${show(pct[i])} % · ${x.n === 1 ? t('cl.invoices1') : t('cl.invoices', { n: x.n })}</small></span></li>`).join('')}</ul></div>` : `<p class="sub">${t('ov.pieNone')}</p>`}`;
+  const { cuts, tags } = donut(parts.map((x, i) => ({ k: x.k, share: total ? x.v / total : 0, name: t('ov.pie_' + x.k), pct: `${show(pct[i])} %` })));
+  return `<div class="card-h"><h2>${t('ov.pie')}</h2></div>${total ? `<div class="yp-wrap"><svg class="yp-svg" viewBox="0 0 440 236" role="img" aria-label="${esc(parts.map((x, i) => `${t('ov.pie_' + x.k)} ${show(pct[i])} %`).join(', '))}"><mask id="yp-m" maskUnits="userSpaceOnUse" x="110" y="8" width="220" height="220"><circle class="yp-sweep" cx="220" cy="118" r="60" pathLength="100"/></mask><g mask="url(#yp-m)">${cuts}</g>${tags}</svg>
+    <ul class="yp-key">${parts.map((x, i) => `<li data-yp="${x.k}"><i class="yp-${x.k}"></i><span><b>${t('ov.pie_' + x.k)}</b><small>${t('ov.pie_' + x.k + 'D')}</small></span><span class="yp-n">${x.n}</span><span class="yp-w">${t(x.n === 1 ? 'ov.inv1' : x.n > 1 && x.n < 5 ? 'ov.inv2' : 'ov.inv5')}</span><b class="yp-v">${money(x.v, cur, lang)}</b></li>`).join('')}</ul></div>` : `<p class="sub">${t('ov.pieNone')}</p>`}`;
 }
 function drawOverview() {
   const d = data(), u = store.session();
@@ -506,7 +516,7 @@ function drawOverview() {
       <button class="btn btn--quiet btn--sm" type="button" data-sample>${icon('plus')}<span>${t('ov.sample')}</span></button></div>
     ${profileEmpty ? `<div class="nudge-wrap" data-nudge><a class="nudge" href="profile" data-route><span class="nudge-t"><b>${t('ov.nudgeTitle')}</b><span>${t('ov.profileHint')}</span></span><span class="nudge-go">${t('ov.profileGo')}${icon('arrow')}</span></a><button class="nudge-x" type="button" data-nudge-x>${t('ov.later')}${icon('x')}</button></div>` : ''}
     <div class="bento">
-      <section class="card hov kpi accent c3"><div class="kpi-top"><span class="kpi-ic">${icon('invoices')}</span>${t('ov.outstanding')}</div>${owePie(open.length - overdue.length, overdue.length, year.filter((i) => i.status === 'paid').length, yearPaidShare)}<b>${m(sum(open))}</b>
+      <section class="card hov kpi accent c3"><div class="kpi-top kpi-main">${t('ov.outstanding')}</div><b>${m(sum(open))}</b>
         <div class="kpi-bar" aria-hidden="true">${Array.from({ length: cells }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</div>
         <div class="kpi-foot owe-foot"><span><i class="o-un"></i>${t('ov.nUnpaid', { n: open.length - overdue.length })}</span><span><i class="o-over"></i>${t('ov.nOverdue', { n: overdue.length })}</span><span><i class="o-paid"></i>${t('ov.paidShare', { p: yearPaidShare })}</span></div></section>
       <section class="card hov kpi kpi--pick c3"><div class="kpi-top">${kpiSelect('paid', 'ov.kPaid', kp.paid)}</div><b>${K.paid[0]}</b><div class="kpi-foot">${K.paid[1]}</div>${spark(sparkPaid)}</section>
@@ -518,15 +528,29 @@ function drawOverview() {
         <div class="field leg"><span></span><span class="help legend"><span><i style="background:var(--orange)"></i>${t('ov.legPaid')}</span><span><i style="background:var(--coal-4)"></i>${t('ov.legOpen')}</span></span></div></section>
       <section class="card hov c4">${statusCard(d, cur)}</section>
 
-      <section class="card hov c8 yp-card" data-yp-card>${yearPie(year, cur)}</section>
-      <section class="card hov c4">${attentionCard(d, cur)}</section>
+      <section class="card c12 yp-card" data-yp-card>${yearPie(year, cur)}</section>
 
-      <section class="card hov c12"><div class="card-h"><h2>${t('ov.recent')}</h2>${hasData ? `<a href="invoices" data-route>${t('ov.all')}</a>` : ''}</div>
-        ${hasData ? `<div class="tbl-wrap">${invoiceTable(sortByDate(d.invoices).slice(0, 6))}</div>` : `<div class="empty"><p>${t('ov.empty')}</p><a class="btn btn--primary btn--sm" href="library" data-route>${t('ov.pick')}</a></div>`}</section>
+      <section class="card hov c8"><div class="card-h"><h2>${t('ov.recent')}</h2>${hasData ? `<a href="invoices" data-route>${t('ov.all')}</a>` : ''}</div>
+        ${hasData ? `<div data-recent></div>` : `<div class="empty"><p>${t('ov.empty')}</p><a class="btn btn--primary btn--sm" href="library" data-route>${t('ov.pick')}</a></div>`}</section>
+      <section class="card hov c4">${attentionCard(d, cur)}</section>
     </div></div>`;
-  // pointing at a part of the pie, or at its line in the list, brings the two together
+  // five recent invoices, ten more on request; everything else lives on the Invoices page
+  const box = $('[data-recent]');
+  if (box) {
+    const list = sortByDate(d.invoices), LESS = 5, MORE = 15;
+    const draw = (n, first) => {
+      box.innerHTML = `<div class="tbl-wrap">${invoiceTable(list.slice(0, n))}</div>${list.length > LESS ? `<div class="more-row"><button class="btn btn--quiet more ${n > LESS ? 'is-open' : ''}" type="button" data-recent-more aria-expanded="${n > LESS}">${t(n > LESS ? 'inv.less' : 'inv.more')}${icon('chev')}</button></div>` : ''}`;
+      bindInvoiceTable();
+      $('[data-recent-more]')?.addEventListener('click', () => { draw(n > LESS ? LESS : MORE, n); $('[data-recent-more]').focus({ preventScroll: true }); });
+      if (first === undefined || reduceMotion()) return;
+      $$('.tbl tbody tr', box).forEach((tr, i) => { if (i >= first) { tr.classList.add('row-in'); tr.style.setProperty('--i', i - first); } });
+      getLenis()?.resize();
+    };
+    draw(LESS);
+  }
+  // a line of the list lights up and singles out its piece of the ring; the ring itself does not react
   const yp = $('[data-yp-card]');
-  yp.addEventListener('pointerover', (e) => { const k = e.target.closest('[data-yp]')?.dataset.yp; yp.classList.toggle('is-pick', !!k); $$('[data-yp]', yp).forEach((x) => x.classList.toggle('on', x.dataset.yp === k)); });
+  yp.addEventListener('pointerover', (e) => { const k = e.target.closest('li[data-yp]')?.dataset.yp; yp.classList.toggle('is-pick', !!k); $$('[data-yp]', yp).forEach((x) => x.classList.toggle('on', x.dataset.yp === k)); });
   yp.addEventListener('pointerleave', () => { yp.classList.remove('is-pick'); $$('[data-yp]', yp).forEach((x) => x.classList.remove('on')); });
   drawChart(d, cur);
   countUp();
@@ -683,10 +707,10 @@ function niceStep(raw) {
 
 // ---------- invoice table ----------
 function invoiceTable(list) {
-  return `<table class="tbl"><thead><tr><th>${t('inv.number')}</th><th>${t('inv.client')}</th><th>${t('inv.date')}</th><th>${t('inv.due')}</th><th>${t('inv.status')}</th><th class="amt">${t('inv.total')}</th><th class="act"><span class="sr">${t('inv.actions')}</span></th></tr></thead><tbody>
+  return `<table class="tbl"><colgroup><col class="w-num"><col><col class="w-date"><col class="w-date"><col class="w-st"><col class="w-amt"><col class="w-act"></colgroup><thead><tr><th>${t('inv.number')}</th><th>${t('inv.client')}</th><th>${t('inv.date')}</th><th>${t('inv.due')}</th><th>${t('inv.status')}</th><th class="amt">${t('inv.total')}</th><th class="act"><span class="sr">${t('inv.actions')}</span></th></tr></thead><tbody>
     ${list.map((i) => `<tr data-id="${esc(i.id)}">
       <td data-c="number" class="num"><a class="rowlink" href="editor/${esc(i.id)}" data-route>${esc(i.number) || `<span class="mute">${t('inv.noNumber')}</span>`}</a></td>
-      <td data-c="client"><span class="cli"><i aria-hidden="true">${esc(initials(i.client?.name))}</i><span>${esc(i.client?.name) || '<span class="mute">—</span>'}</span></span></td>
+      <td data-c="client"><span class="cli"><i aria-hidden="true">${esc(initials(i.client?.name))}</i><span title="${esc(i.client?.name || '')}">${esc(i.client?.name) || '<span class="mute">—</span>'}</span></span></td>
       <td data-c="date">${showDate(i.dates?.issued)}</td>
       <td data-c="due">${showDate(i.dates?.due)}</td>
       <td data-c="status">${pill(i)}</td>
@@ -761,25 +785,32 @@ function drawLibrary() {
       <div class="chips" role="group">${['all', 'dark', 'light'].map((f) => `<button class="chip-btn" type="button" data-tone="${f}" aria-pressed="${f === filter}">${t('lib.' + f)}</button>`).join('')}</div></div>
     <ul class="lib-grid" data-lib></ul></div>`;
   const grid = $('[data-lib]');
+  let turn = 0;
+  // a wireframe of the sheet stands in every card at once; the designs fade in over it one after another
+  const wire = (tone) => `<span class="wire ${tone}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>`;
   const draw = (f) => {
+    const mine = ++turn, late = [];
     grid.replaceChildren(...TEMPLATES.filter((x) => f === 'all' || x.tone === f).map((tp, i) => {
       const li = document.createElement('li');
       li.className = 'lib-card card hov';
       li.style.setProperty('--i', i);
       li.innerHTML = `<div style="position:relative"><button class="lib-thumb" type="button" data-preview="${tp.id}" aria-label="${esc(t('lib.preview', { name: tp.name }))}"></button>
         <div class="lib-hover"><a class="btn btn--primary btn--sm" href="editor?t=${tp.id}" data-route>${t('lib.use')}</a><button class="btn btn--light btn--sm" type="button" data-save="${tp.id}" aria-label="${t('lib.save')}" data-tip="${t('lib.save')}">${icon('bookmark')}</button></div></div>
-        <p class="lib-meta"><b>${tp.name}</b><span>${t('lib.sample')} · ${t(tp.tone === 'dark' ? 'c.dark' : 'c.light')}</span></p>`;
-      $('.lib-thumb', li).append(sheetFrame(sampleInvoice(tp.id, lang)));
+        <p class="lib-meta"><b>${tp.name}</b></p>`;
+      const box = $('.lib-thumb', li);
+      box.innerHTML = wire(tp.tone);
+      late.push(() => { const s = sheetFrame(sampleInvoice(tp.id, lang)); s.style.setProperty('--i', i); box.append(s); });
       return li;
     }));
+    requestAnimationFrame(() => requestAnimationFrame(() => { if (mine === turn) late.forEach((x) => x()); }));
   };
   draw(filter);
   $$('[data-tone]').forEach((b) => b.addEventListener('click', () => {
     const f = b.dataset.tone;
     $$('[data-tone]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     history.replaceState(null, '', base() + 'library' + (f === 'all' ? '' : '?tone=' + f));
-    $$('.lib-card', grid).forEach((c) => c.classList.add('is-hiding'));
-    setTimeout(() => draw(f), reduceMotion() ? 0 : 220);
+    grid.classList.add('is-filtered');
+    draw(f);
   }));
   grid.addEventListener('click', async (e) => {
     const s = e.target.closest('[data-save]');
@@ -818,19 +849,19 @@ function drawInvoices() {
   const list = $('[data-list]');
   const PAGE = 20;
   let shown = PAGE;
-  // rows from `first` on come in one after another; the card grows or shrinks to its new height with them
+  // rows from `first` on come in one after another in a card that already has its final height
   const draw = (first = 0) => {
     const all = data().invoices;
     if (!all.length) { list.innerHTML = `<div class="empty"><p>${t('inv.none')}</p><a class="btn btn--primary btn--sm" href="library" data-route>${t('ov.pick')}</a></div>`; return; }
-    const s = search.toLowerCase(), was = list.offsetHeight;
+    const s = search.toLowerCase();
     const rows = sortByDate(all).filter((i) => (status === 'all' || statusOf(i) === status) && (!s || (i.number || '').toLowerCase().includes(s) || (i.client?.name || '').toLowerCase().includes(s)));
     const left = rows.length - shown;
     list.innerHTML = rows.length ? `<section class="card"><div class="tbl-wrap">${invoiceTable(rows.slice(0, shown))}</div></section>${left > 0 ? `<button class="btn btn--quiet more" type="button" data-more>${t('inv.more')}<span class="n">${left}</span>${icon('chev')}</button>` : ''}` : `<div class="empty"><p>${t('inv.empty')}</p></div>`;
     bindInvoiceTable(() => draw(Infinity));
     $('[data-more]')?.addEventListener('click', () => { const from = shown; shown += PAGE; draw(from); $$('.tbl tbody tr', list)[from]?.querySelector('a')?.focus({ preventScroll: true }); });
+    getLenis()?.resize(); // the page has its full height at once, so it can be scrolled while the rows still come in
     if (reduceMotion()) return;
     $$('.tbl tbody tr', list).forEach((tr, i) => { if (i >= first) { tr.classList.add('row-in'); tr.style.setProperty('--i', i - first); } });
-    if (was && first !== Infinity) { const now = list.offsetHeight; list.getAnimations().forEach((x) => x.cancel()); list.animate([{ height: `${was}px`, overflow: 'clip' }, { height: `${now}px`, overflow: 'clip' }], { duration: 620, easing: 'cubic-bezier(.22,1,.36,1)' }); }
   };
   const sync = () => { const p = new URLSearchParams(); if (status !== 'all') p.set('status', status); if (search) p.set('q', search); history.replaceState(null, '', base() + 'invoices' + (p.toString() ? '?' + p : '')); };
   $('[data-q]').addEventListener('input', (e) => { search = e.target.value.trim(); shown = PAGE; sync(); draw(); });
@@ -840,14 +871,6 @@ function drawInvoices() {
 
 // ---------- clients ----------
 const clientInvoices = (c) => data().invoices.filter((i) => i.clientId === c.id);
-// an orange to black glow that belongs to one client: the same every time, but no two clients share it
-function glow(seed) {
-  let h = 2166136261;
-  for (const ch of String(seed)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
-  const rnd = (a, b) => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return Math.round(a + ((h >>> 0) / 4294967296) * (b - a)); };
-  const side = rnd(0, 1) ? rnd(70, 110) : rnd(-10, 30);
-  return `--gx:${side}%;--gy:${rnd(-25, 45)}%;--gw:${rnd(75, 125)}%;--gh:${rnd(90, 160)}%;--ga:${rnd(38, 58)}%;--hx:${100 - side}%;--hy:${rnd(70, 130)}%;--ha:${rnd(10, 26)}%`;
-}
 // every invoice of one client in a window; a row opens the invoice
 function historyDialog(c) {
   const list = sortByDate(clientInvoices(c)), d = document.createElement('dialog');
@@ -876,11 +899,11 @@ function drawClients(id) {
       const n = inv.length;
       const last = sortByDate(inv)[0];
       const lines = [['pin', esc(c.city || '')], ['call', esc(c.phone || '')], ['calendar', last ? `${t('cl.lastInv')} ${showDate(last.dates?.issued)}` : '']].filter(([, v]) => v);
-      const tile = (k, label, v) => `<div style="${glow(c.id + k)}"><span>${label}</span><b>${v}</b></div>`;
-      return `<article class="cl-card card hov" style="--i:${i}"><div class="cl-top"><span class="cl-av">${esc(initials(c.name))}</span><div class="cl-id"><a href="clients/${esc(c.id)}" data-route>${esc(c.name)}</a>${c.ico || c.dic ? `<span class="cl-ico">${c.ico ? `IČO ${esc(c.ico)}` : `DIČ ${esc(c.dic)}`}</span>` : ''}</div>
+      const tile = (label, v) => `<div><span>${label}</span><b>${v}</b></div>`;
+      return `<article class="cl-card card hov" style="--i:${i}"><div class="cl-top"><div class="cl-id"><a href="clients/${esc(c.id)}" data-route>${esc(c.name)}</a>${c.ico || c.dic ? `<span class="cl-ico">${c.ico ? `IČO ${esc(c.ico)}` : `DIČ ${esc(c.dic)}`}</span>` : ''}</div>
         ${n ? `<button class="cl-hist" type="button" data-hist="${esc(c.id)}" aria-haspopup="dialog" aria-label="${esc(t('cl.histOf'))}, ${n === 1 ? t('cl.invoices1') : t('cl.invoices', { n })}" data-tip="${esc(t('cl.histOf'))}">${icon('history')}<b>${n}</b></button>` : ''}</div>
         <ul class="cl-lines">${lines.map(([ic, v]) => `<li>${icon(ic)}<span>${v}</span></li>`).join('')}${n ? '' : `<li>${icon('invoices')}<span>${t('cl.invoices0')}</span></li>`}</ul>
-        <div class="cl-nums">${tile('b', t('cl.billed'), fmt(byCur))}${tile('o', t('cl.open'), fmt(openCur))}</div></article>`;
+        <div class="cl-nums">${tile(t('cl.billed'), fmt(byCur))}${tile(t('cl.open'), fmt(openCur))}</div></article>`;
     }).join('')}<button class="cl-add" type="button" data-add>${icon('plus')}<span>${t('cl.add')}</span></button></div>` : `<div class="empty"><h3>${t('cl.title2')}</h3><p>${t('cl.empty')}</p><button class="btn btn--primary btn--sm" type="button" data-add>${t('cl.add')}</button></div>`}
   </div>`;
   $$('[data-add]').forEach((b) => b.addEventListener('click', () => clientDialog()));
@@ -894,7 +917,7 @@ function drawClient(id) {
   const tp = TEMPLATES.find((x) => x.id === c.template);
   view().innerHTML = `<div class="view">
     <a class="back" href="clients" data-route>${icon('back')}<span>${t('cl.back')}</span></a>
-    <div class="view-head"><div style="display:flex;gap:16px;align-items:center"><span class="cl-av" style="width:56px;height:56px;font-size:17px">${esc(initials(c.name))}</span><h1>${esc(c.name)}</h1></div>
+    <div class="view-head"><h1>${esc(c.name)}</h1>
       <div class="actions"><button class="btn btn--primary" type="button" data-new>${icon('plus')}<span>${t('cl.newFor')}</span></button>${list.length ? `<button class="btn btn--quiet" type="button" data-copy>${icon('copy')}<span>${t('cl.copyLast')}</span></button>` : ''}<button class="btn btn--quiet" type="button" data-edit>${t('cl.edit')}</button></div></div>
     <div class="cl-detail"><section class="card"><div class="card-h"><h2>${t('cl.history')}</h2></div>${list.length ? `<div class="tbl-wrap">${invoiceTable(list)}</div>` : `<div class="empty"><p>${t('cl.noHistory')}</p></div>`}</section>
       <aside class="cl-info card"><dl>

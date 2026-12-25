@@ -98,9 +98,12 @@ with sync_playwright() as p:
     check('sidebar opens again', rect(pg, '.side')['w'] > 200)
 
     # navigation marks the current page
-    for key in ['library', 'invoices', 'clients', 'templates', 'profile', 'settings', 'overview']:
+    for key in ['library', 'invoices', 'clients', 'templates', 'profile', 'overview']:
         pg.click(f'.side-nav a[data-nav="{key}"]'); pg.wait_for_timeout(400)
         check(f'nav marks {key}', pg.get_attribute(f'.side-nav a[data-nav="{key}"]', 'aria-current') == 'page')
+    # settings live only in the account menu
+    pg.click('[data-acct]'); pg.click('[data-acct-menu] [data-nav=settings]'); pg.wait_for_timeout(500)
+    check('settings open from the account menu only', 'settings' in pg.url and pg.locator('.side-nav a[href*=settings]').count() == 0)
     check('top bar stays at the top after navigation', abs(rect(pg, '.topbar')['y']) < 0.5)
 
     # profile

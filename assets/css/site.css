@@ -313,7 +313,7 @@
 .dm-side a:hover { background: #1a1a1d; color: #fff; }
 .dm-side a.on { color: #ffa880; background: linear-gradient(90deg, rgba(232,97,42,.18), rgba(232,97,42,.05)); box-shadow: inset 0 0 0 1px rgba(232,97,42,.24); }
 .dm-side a.on .icon { color: #f2763f; }
-.dm-side a em { margin-left: auto; min-width: 22px; height: 22px; display: grid; place-items: center; border-radius: 999px; background: rgba(232,97,42,.22); color: #ffa880; font: 400 12px var(--ft); }
+.dm-side a em { margin-left: auto; min-width: 22px; height: 22px; display: grid; place-items: center; border-radius: 999px; background: linear-gradient(200deg, #f2763f, #c9450f); color: #fff; font: 500 12px var(--ft); }
 .dm-side .dm-me { margin-top: auto; height: 56px; padding: 0 6px; gap: 12px; color: #f4f3f1; line-height: 1.35; font-size: 13.5px; }
 .dm-me small { display: block; color: #a2a19d; font-size: 12.5px; }
 .dm-me .icon { margin-left: auto; color: #a2a19d; }
@@ -498,8 +498,6 @@
   .site :is(a, button, summary, label, .dm-new, .dm-tr:not(.dm-th), .dm-alert, .dm-bars b, .dm-pick, .dm-range span, .dm-card u), .site :is(a, button, summary, .dm-new, .dm-tr:not(.dm-th), .dm-alert, .dm-pick) * { cursor: url(../cursors/link.svg) 3 2, url(../cursors/link.png) 3 2, pointer !important; }
   .site input { cursor: text !important; }
 }
-.dm-pie { width: 46px; height: 46px; margin: 10px 0 0 auto; }
-.dm-pie path { stroke: #131315; stroke-width: 2; }
 /* a lower slide: the three pieces get tighter so they never touch */
 @media (min-width: 721px) and (max-width: 1240px) { .fl-c { gap: 8px; padding: 12px 14px 14px; } .fl-h i { width: 24px; height: 24px; } .fl-pick { padding-block: 4px; } .fl-pick b { width: 30px; height: 30px; } .fl-f > span { height: 30px; } .fl-f > .fl-sw { height: 28px; } .fl-sw u { width: 22px; height: 22px; } .fl-row { padding-block: 7px; } }
 @media (min-width: 721px) and (max-width: 1040px) { .slide { height: 470px; } }
@@ -509,3 +507,5 @@
   .fl-doc { right: 0; top: auto; bottom: 0; height: 152px; max-width: none; }
   .fl-done { left: 50%; right: auto; bottom: -34px; translate: -50% 0; white-space: nowrap; padding: 7px 18px 7px 7px; }
 }
+
+.dm-owe .dm-k { color: #fff; }

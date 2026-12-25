@@ -146,7 +146,7 @@ export const STR = {
 
     // library
     'lib.title': 'Templates', 'lib.lead': 'Each design is shown with sample content. Open one and the editor starts empty.',
-    'lib.all': 'All', 'lib.dark': 'Dark', 'lib.light': 'Light', 'lib.use': 'Use this design', 'lib.save': 'Save to My templates', 'lib.sample': 'Sample',
+    'lib.all': 'All', 'lib.dark': 'Dark', 'lib.light': 'Light', 'lib.use': 'Use this design', 'lib.save': 'Save to My templates',
     'lib.saved': 'Saved to My templates.', 'lib.preview': 'Preview {name}',
 
     // editor
@@ -176,7 +176,8 @@ export const STR = {
     'inv.title': 'Invoices', 'inv.lead': 'Every invoice you have saved, newest first.', 'inv.search': 'Search by number or client',
     'ov.pie': 'This year in proportion', 'ov.pie_paid': 'Paid', 'ov.pie_un': 'Unpaid', 'ov.pie_over': 'Overdue',
     'ov.pie_paidD': 'Already on your account', 'ov.pie_unD': 'Sent and not due yet', 'ov.pie_overD': 'Past the due date', 'ov.pieNone': 'Issue your first invoice this year and the split shows here.',
-    'inv.more': 'View more', 'cl.histOf': 'History of this client',
+    'ov.inv1': 'invoice', 'ov.inv2': 'invoices', 'ov.inv5': 'invoices',
+    'inv.more': 'View more', 'inv.less': 'View less', 'cl.histOf': 'History of this client',
     'inv.all': 'All', 'inv.draft': 'Draft', 'inv.issued': 'Issued', 'inv.paid': 'Paid', 'inv.overdue': 'Overdue',
     'inv.number': 'Number', 'inv.client': 'Client', 'inv.date': 'Issued', 'inv.due': 'Due', 'inv.total': 'Total', 'inv.status': 'Status', 'inv.actions': 'Actions',
     'inv.open': 'Open', 'inv.duplicate': 'Duplicate', 'inv.markPaid': 'Mark as paid', 'inv.delete': 'Delete', 'inv.deleteQ': 'Delete invoice {n}? This cannot be undone.',
@@ -354,7 +355,7 @@ export const STR = {
     'ov.profileHint': 'Vyplňte své údaje jednou v profilu a do každé faktury je pak doplníte jedním kliknutím.', 'ov.profileGo': 'Otevřít profil',
 
     'lib.title': 'Šablony', 'lib.lead': 'Každý design vidíte s ukázkovými daty. Když ho otevřete, editor začne prázdný.',
-    'lib.all': 'Vše', 'lib.dark': 'Tmavé', 'lib.light': 'Světlé', 'lib.use': 'Použít design', 'lib.save': 'Uložit do Mých šablon', 'lib.sample': 'Ukázka',
+    'lib.all': 'Vše', 'lib.dark': 'Tmavé', 'lib.light': 'Světlé', 'lib.use': 'Použít design', 'lib.save': 'Uložit do Mých šablon',
     'lib.saved': 'Uloženo do Mých šablon.', 'lib.preview': 'Náhled šablony {name}',
 
     'ed.title': 'Editor', 'ed.untitled': 'Nová faktura', 'ed.saved': 'Uloženo', 'ed.saving': 'Ukládám…', 'ed.export': 'Stáhnout PDF', 'ed.issue': 'Označit jako vystavenou', 'ed.issued': 'Vystavená', 'ed.paid': 'Označit jako zaplacenou',
@@ -382,7 +383,8 @@ export const STR = {
     'inv.title': 'Faktury', 'inv.lead': 'Všechny uložené faktury, od nejnovější.', 'inv.search': 'Hledat podle čísla nebo klienta',
     'ov.pie': 'Letošní rok v poměru', 'ov.pie_paid': 'Zaplaceno', 'ov.pie_un': 'Neuhrazeno', 'ov.pie_over': 'Po splatnosti',
     'ov.pie_paidD': 'Peníze už máte na účtu', 'ov.pie_unD': 'Odesláno, splatnost teprve přijde', 'ov.pie_overD': 'Termín splatnosti už uplynul', 'ov.pieNone': 'Vystavte letos první fakturu a rozdělení se ukáže tady.',
-    'inv.more': 'Zobrazit další', 'cl.histOf': 'Historie klienta',
+    'ov.inv1': 'faktura', 'ov.inv2': 'faktury', 'ov.inv5': 'faktur',
+    'inv.more': 'Zobrazit další', 'inv.less': 'Zobrazit méně', 'cl.histOf': 'Historie klienta',
     'inv.all': 'Vše', 'inv.draft': 'Koncept', 'inv.issued': 'Vystavená', 'inv.paid': 'Zaplacená', 'inv.overdue': 'Po splatnosti',
     'inv.number': 'Číslo', 'inv.client': 'Klient', 'inv.date': 'Vystaveno', 'inv.due': 'Splatnost', 'inv.total': 'Celkem', 'inv.status': 'Stav', 'inv.actions': 'Akce',
     'inv.open': 'Otevřít', 'inv.duplicate': 'Duplikovat', 'inv.markPaid': 'Označit jako zaplacenou', 'inv.delete': 'Smazat', 'inv.deleteQ': 'Smazat fakturu {n}? Tento krok nejde vrátit.',
