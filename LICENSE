@@ -1,0 +1,55 @@
+InvoiceIt Personal Use License
+Version 1.0, December 2026
+
+Copyright (c) 2026 denysovski. All rights reserved.
+
+InvoiceIt, including its invoice templates, layouts, symbols, code and
+documentation (together "the Project"), is an original work by denysovski.
+It is inspired by the work of many designers, but it does not copy any
+specific style, design or author.
+
+1. What you may do
+
+   a. Use the Project to create, export and send invoices and other
+      documents for your own business or personal needs, including invoices
+      for paid client work.
+   b. Keep, share and send the invoices you make with the Project for any
+      purpose.
+   c. View and study the source code.
+
+2. What you may not do
+
+   a. Sell, resell, rent, sublicense or otherwise offer the Project, any part
+      of it (including its templates), or services built on it, whether paid
+      or free.
+   b. Publish, host or distribute the Project or a modified version of it as
+      your own product, service, template pack or website.
+   c. Remove or change this license or the copyright notice.
+
+3. Permission
+
+   For partnerships or any use not covered above, ask the copyright holder
+   for written permission first.
+
+4. Third-party material
+
+   The fonts in assets/fonts/ are not covered by this license. They are
+   licensed separately under the SIL Open Font License 1.1 (see
+   assets/fonts/OFL-*.txt). The libraries in assets/js/vendor/ keep their own
+   MIT licenses: Lenis (c) darkroom.engineering and qrcode-generator
+   (c) Kazuhiko Arase.
+
+5. No warranty
+
+   THE PROJECT IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+   FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. THE LEGAL CHECK IN
+   THE PROJECT IS NOT TAX OR LEGAL ADVICE. IN NO EVENT SHALL THE COPYRIGHT
+   HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY ARISING FROM,
+   OUT OF OR IN CONNECTION WITH THE PROJECT OR ITS USE.
+
+6. Ending the license
+
+   This permission ends automatically if you break any of these terms. The
+   copyright holder may publish a new version of this license, which applies
+   to new releases of the Project.

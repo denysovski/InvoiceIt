@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Page not found · InvoiceIt</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#121213">
+<script>
+// GitHub Pages serves this page for every unknown path. App routes go back to the app with the route in
+// ?r=, which the app turns into a clean URL again. Everything else shows the page below.
+(function () {
+  var p = location.pathname, i = p.indexOf('/app/');
+  if (i >= 0) { location.replace(p.slice(0, i + 5) + '?r=' + encodeURIComponent(p.slice(i + 5)) + location.search.replace(/^\?/, '&') + location.hash); return; }
+  var root = /\.github\.io$/.test(location.hostname) ? '/' + (p.split('/')[1] || '') + '/' : '/';
+  var b = document.createElement('base'); b.href = root; document.head.appendChild(b);
+})();
+</script>
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/base.css?v=44">
+<link rel="stylesheet" href="assets/css/site.css?v=44">
+</head>
+<body class="site">
+<main class="nf">
+  <p class="nf-code" aria-hidden="true">404</p>
+  <h1 data-i18n="nf.title">This page does not exist</h1>
+  <p data-i18n="nf.body">The link may be old or mistyped.</p>
+  <a class="btn btn--primary" href="./"><span data-i18n="nf.home">Back to the home page</span></a>
+</main>
+<script type="module">
+import { applyI18n } from './assets/js/i18n.js';
+applyI18n();
+</script>
+</body>
+</html>
