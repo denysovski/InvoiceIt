@@ -513,3 +513,11 @@
 
 /* until the scripts are in, the parts of the hero that are about to animate stay hidden, so nothing shows up, vanishes and comes back; if the scripts never come, it shows by itself */
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) { html:not(.hero-ready) :is(.hero-in, [data-show-stage]) { opacity: 0; animation: hero-late .4s 4s forwards; } } @keyframes hero-late { to { opacity: 1; } }
+
+/* phones: fields at 16 px so iPhones do not zoom in, a taller footer link, darker glass where white text sits on the bright part */
+.pill b { background: #c94a16; }
+@media (max-width: 760px) {
+  .news-row input { font-size: 16px; }
+  .foot-made { display: inline-flex; align-items: center; min-height: 44px; }
+  .price-card { background: rgba(14, 8, 6, .5) !important; }
+}
