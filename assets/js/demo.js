@@ -27,6 +27,8 @@ export function randomData(d, today) {
     const p = pick(PLACES), ico = randomIco(), vat = R() < .7;
     return { id: uid(), demo: true, name: n + pick(KINDS), ico, dic: vat ? `CZ${ico}` : '', street: `${p[0]} ${int(1, 90)}`, city: p[1], zip: p[2], region: p[3], country: p[4], email: `faktury${int(1, 99)}@example.com`, phone: `+420 ${int(601, 779)} ${int(100, 999)} ${int(100, 999)}`, template: pick(TEMPLATES).id, dueDays: pick(['7', '14', '30']), notes: '' };
   });
+  // every client has a habit: most pay on time, some are slow, one or two are trouble
+  const habit = new Map(clients.map((c, i) => [c.id, i === 0 ? 'bad' : i < 3 ? 'slow' : 'good']));
   // two to four invoices a month over the last fourteen months, oldest first so the numbers follow the dates
   const dates = [];
   for (let back = 13; back >= 0; back--) for (let k = int(2, 4); k > 0; k--) dates.push(addDays(today, -(back * 30 + int(0, 29))));
@@ -37,14 +39,15 @@ export function randomData(d, today) {
     const c = pick(clients), due = addDays(issued, +c.dueDays);
     const number = nextNumber(P.numbering, used, new Date(`${issued}T12:00:00`)); used.push(number);
     // what is long past due has been paid; only the last weeks still have late ones
-    const status = due < today ? (R() < (due < addDays(today, -45) ? .97 : .5) ? 'paid' : 'issued') : R() < .25 ? 'paid' : R() < .75 ? 'issued' : 'draft';
-    const paid = addDays(issued, int(2, +c.dueDays + 6));
+    const status = due < today ? (R() < (due < addDays(today, -45) ? .985 : .5) ? (habit.get(c.id) === 'bad' && R() < .2 ? 'cancelled' : 'paid') : 'issued') : R() < .25 ? 'paid' : R() < .75 ? 'issued' : 'draft';
+    const h = habit.get(c.id), paid = h === 'good' ? addDays(issued, int(2, +c.dueDays)) : addDays(due, h === 'slow' ? int(-4, 12) : int(5, 45));
+    const reminders = status === 'issued' && due < addDays(today, -12) ? Array.from({ length: h === 'good' ? 1 : 2 }, (_, k) => ({ at: addDays(due, 5 + k * 6), kind: k ? 'warning' : 'formal' })) : undefined;
     const items = shuffle(JOBS).slice(0, int(1, 3)).map(([a, b, lo, hi]) => ({ desc: cs ? a : b, qty: 1, unit: '', price: Math.max(1, Math.round((int(lo, hi) * rate) / 10) * 10), vat: vatPayer ? 21 : 0 }));
     return blankInvoice({ id: uid(), demo: true, number, autoNumber: true, lang: P.lang || 'en', currency: cur, template: c.template, accent: sampleInvoice(c.template).accent, status, clientId: c.id, backdrop: 'coal',
       supplier: { ...supplier }, client: { name: c.name, ico: c.ico, dic: c.dic, street: c.street, city: c.city, zip: c.zip, region: c.region, country: c.country, email: c.email },
       dates: { issued, taxable: vatPayer ? issued : '', due },
       payment: { method: 'transfer', account: P.payment.account || '2001345608/0100', bank: '', iban: '', swift: '', vs: number.replace(/\D/g, '').slice(0, 10), ks: '', qr: true },
-      items, note: '', paidAt: status === 'paid' ? (paid < today ? paid : today) : undefined, created: `${issued}T09:00:00.000Z`, updated: `${issued}T09:00:00.000Z` });
+      items, note: '', reminders, cancelledAt: status === 'cancelled' ? addDays(issued, 5) : undefined, paidAt: status === 'paid' ? (paid < today ? paid : today) : undefined, created: `${issued}T09:00:00.000Z`, updated: `${issued}T09:00:00.000Z` });
   });
   return { clients, invoices };
 }

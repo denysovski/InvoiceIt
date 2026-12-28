@@ -62,7 +62,7 @@ function drawDash() {
       <div class="dm-row dm-bot">
         <div class="dm-card dm-owe"><h4>${T('Clients owe you', 'Klienti vám dluží')}</h4><div class="dm-v">${czk(284700)}</div><div class="dm-split"><b></b><b></b></div>
           <div class="dm-parts"><span><small>${T('Overdue', 'Po splatnosti')}</small>${czk(61200)}<small>${T('1 invoice', '1 faktura')}</small></span><span><small>${T('Not due yet', 'Ještě před splatností')}</small>${czk(223500)}<small>${T('5 invoices', '5 faktur')}</small></span></div></div>
-        <div class="dm-card dm-todo"><h4>${T('To do now', 'Co je potřeba')}</h4>${todo.map(([n, v, w, late]) => `<div class="dm-do"><span>${n}<small class="${late ? 'late' : ''}">${w}</small></span><b>${czk(v)}</b><em>${T('Remind', 'Připomenout')}</em></div>`).join('')}</div>
+        <div class="dm-card dm-todo"><h4>${T('To do now', 'Co je potřeba')}</h4>${todo.map(([n, v, w, late]) => `<div class="dm-do"><span>${n}<small class="${late ? 'late' : ''}">${w}</small></span><b>${czk(v)}</b><em>${ic('bell')}</em></div>`).join('')}</div>
       </div>
       <div class="dm-row dm-kpis">
         ${pick(T('Received', 'Přijato'), T('This month', 'Tento měsíc'), czk(98000), `<span class="up">+18 %</span>${T('vs last month', 'oproti minulému měsíci')}`, spark('ds1', 'M0 34C30 34 40 24 70 25S115 30 140 20 190 22 210 10 240 6 250 4'))}

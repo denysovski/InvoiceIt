@@ -15,7 +15,10 @@ Live: https://denysovski.github.io/InvoiceIt/
 - **Home page.** Black, white and orange, with a glowing background, a 3D dashboard that straightens as you scroll, a phone on an orange to black gradient and a Design, Fill, Send tour.
 - **Your own account.** Sign up in the browser. Your data stays on your device and the password is kept only as a hash.
 - **Overview.** First how much clients owe you and how much of it is late, then who to remind, with the button in the row. Below it what came in, what you invoiced, how fast clients pay, the months and the year.
-- **Quick view and reminders.** A press on an invoice shows it at the side. A reminder is written for you, friendly or firm, in the language of the invoice; you send it from your own email. Paid is one press, with Undo.
+- **Quick view and reminders.** A press on an invoice shows it at the side. A reminder is written for you in the language of the invoice: formal reminder, warning or last chance, each a step firmer. You send it from your own email. Paid is one press, with Undo.
+- **Payment score.** Every client has a score out of 100, worked out from the invoices: paid on time, paid late, overdue, cancelled and how many reminders it took. The rules are at the top of `assets/js/score.js`.
+- **Notifications.** The bell keeps the history of reminders, late invoices and payments.
+- **Table or cards.** The list of invoices turns from one into the other, each row travels to its card.
 - **Five invoice designs.** Studio, Paper, Mid sheet, Services and Wave, all on A4 with your logo and signature.
 - **An editor that starts empty.** Fill in from your profile or a saved client in one click. The invoice number is generated for you, or you type your own.
 - **Checks as you type.** Email, name, phone with the right country code, IČO, DIČ, account number and IBAN. Type a street and postcode and the town, region and country fill in, in any country.

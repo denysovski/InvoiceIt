@@ -5,6 +5,9 @@ import {
   blankInvoice, totals, validIco, validDic, parseCzAccount, czIban, validIban, spayd, nextNumber,
   legalCheck, contrast, bestInk, money, round2,
 } from '../assets/js/invoice.js';
+import { clientScore } from '../assets/js/score.js';
+import { history, unread } from '../assets/js/notify.js';
+import { reminder, nextKind, KINDS } from '../assets/js/reminders.js';
 import { STR } from '../assets/js/i18n.js';
 import { BACKDROPS } from '../assets/js/backdrops.js';
 import { TEMPLATES, sampleInvoice, renderInvoice } from '../assets/js/templates.js';
@@ -139,4 +142,46 @@ test('dates: every format is shown and read back', async () => {
   assert.equal(parseDate('31.2.2027'), '');
   assert.equal(todayIn('Asia/Tokyo', new Date('2026-12-31T16:00:00Z')), '2027-01-01');
   assert.equal(todayIn('America/New_York', new Date('2027-01-01T02:00:00Z')), '2026-12-31');
+});
+
+test('payment score: on time is 100, late, cancelled and reminded clients lose points', () => {
+  const T = '2026-12-28', inv = (o) => ({ status: 'paid', dates: { due: '2026-11-10' }, paidAt: '2026-11-08', ...o });
+  assert.equal(clientScore([], T).score, null);
+  assert.equal(clientScore([{ status: 'draft' }, { status: 'issued', dates: { due: '2027-01-05' } }], T).score, null);
+  assert.equal(clientScore([inv(), inv()], T).score, 100);
+  assert.equal(clientScore([inv(), inv({ paidAt: '2026-11-15' })], T).score, 85);
+  assert.ok(clientScore([inv(), inv({ status: 'cancelled' })], T).score < 70);
+  const late = { status: 'issued', dates: { due: '2026-12-01' } };
+  const before = clientScore([inv(), inv(), late], T), after = clientScore([inv(), inv(), { ...late, reminders: [{ at: '2026-12-10', kind: 'formal' }] }], T);
+  assert.equal(before.score - after.score, 4); assert.equal(after.reminders, 1); assert.equal(after.lastReminder, '2026-12-10');
+  // a note before the due date is a courtesy, not a warning
+  assert.equal(clientScore([inv({ reminders: [{ at: '2026-11-05', kind: 'before' }] })], T).score, 100);
+  // data from before the list of reminders still counts
+  assert.equal(clientScore([{ ...late, remindedAt: '2026-12-10' }], T).reminders, 1);
+  for (const n of [1, 9]) { const s = clientScore([{ ...late, dates: { due: '2026-01-01' }, reminders: Array.from({ length: n }, (_, i) => ({ at: `2026-02-0${i + 1}` })) }], T).score; assert.ok(s >= 0 && s <= 100); }
+});
+
+test('notifications: newest first, only late invoices count as news', () => {
+  const T = '2026-12-28', a = { id: 'a', status: 'issued', dates: { due: '2026-12-01' }, reminders: [{ at: '2026-12-20', kind: 'formal' }] }, b = { id: 'b', status: 'paid', dates: { due: '2026-12-01' }, paidAt: '2026-12-24' }, c = { id: 'c', status: 'draft' };
+  const list = history([a, b, c], T);
+  assert.deepEqual(list.map((e) => [e.type, e.at]), [['paid', '2026-12-24'], ['reminder', '2026-12-20'], ['overdue', '2026-12-02']]);
+  assert.equal(unread(list, []).length, 1); assert.equal(unread(list, unread(list, []).map((e) => e.id)).length, 0);
+});
+
+test('reminders: three kinds in both languages, whole and short enough for a mail link', () => {
+  const v = { n: '2026003', sum: '6 230,00 Kč', due: '31. ledna 2026', late: 331, by: '7. ledna 2027', last: '12. prosince 2026', acc: '2001345608/0100', vs: '2026003', me: 'Halvar Studio s.r.o.', contact: 'hello@halvar.studio, +420 777 123 456' };
+  assert.deepEqual([0, 1, 2, 7].map(nextKind), ['formal', 'warning', 'final', 'final']);
+  for (const lang of ['en', 'cs']) {
+    const all = KINDS.map((k) => reminder(k, v, lang));
+    assert.equal(new Set(all.map((m) => m.body)).size, 3); assert.equal(new Set(all.map((m) => m.subject)).size, 3);
+    for (const m of all) {
+      for (const x of [v.n, v.sum, v.due, v.by, v.acc, v.me]) assert.ok(m.body.includes(x), x);
+      assert.ok(!/undefined|null|\{/.test(m.subject + m.body));
+      const url = `mailto:faktury@example.com?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body.replace(/\n/g, '\r\n'))}`;
+      assert.ok(url.length < 2000, `${lang}: ${url.length}`);
+    }
+    // nothing about an earlier reminder when there was none, nothing about being late before the due date
+    assert.ok(!reminder('warning', { ...v, last: '' }, lang).body.includes(v.last));
+    assert.equal(reminder('final', { ...v, late: -3 }, lang).body, reminder('formal', { ...v, late: -3 }, lang).body);
+  }
 });
