@@ -10,6 +10,7 @@ import './address.js';
 import { randomData } from './demo.js';
 import './field.js';
 import { clientScore, scoreLevel, remindersOf, daysLate } from './score.js';
+import { PLANS, SAVE, limitOf, bytes, percent } from './plans.js';
 import { glassCards } from './glass.js';
 import { history as newsOf, unread } from './notify.js';
 import { KINDS, DEADLINE, nextKind, reminder } from './reminders.js';
@@ -60,7 +61,8 @@ document.addEventListener('click', (e) => {
 addEventListener('popstate', () => render());
 
 // ---------- boot ----------
-function boot() {
+async function boot() {
+  await store.ready();
   applyI18n(document, lang);
   smoothScroll();
   routeFromUrl();
@@ -88,13 +90,13 @@ function render() {
   usePrefs();
   closeSideMobile(false);
   const [name, id] = path.split('/');
-  const routes = { '': drawOverview, library: drawLibrary, editor: drawEditor, invoices: drawInvoices, clients: drawClients, templates: drawPresets, profile: drawProfile, settings: drawSettings };
+  const routes = { '': drawOverview, library: drawLibrary, editor: drawEditor, invoices: drawInvoices, clients: drawClients, templates: drawPresets, profile: drawProfile, settings: drawSettings, plans: drawPlans };
   const fn = routes[name] ?? drawNotFound;
   const navKey = name === '' ? 'overview' : name;
   $$('[data-nav]').forEach((a) => (a.dataset.nav === navKey ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   $('[data-acct]').classList.toggle('is-here', navKey === 'settings');
   navCounts();
-  const titleKey = { '': 'app.overview', library: 'app.library', editor: 'app.editor', invoices: 'app.invoices', clients: 'app.clients', templates: 'app.mytemplates', profile: 'app.profile', settings: 'app.settings' }[name];
+  const titleKey = { '': 'app.overview', library: 'app.library', editor: 'app.editor', invoices: 'app.invoices', clients: 'app.clients', templates: 'app.mytemplates', profile: 'app.profile', settings: 'app.settings', plans: 'pl.title' }[name];
   document.title = (titleKey ? t(titleKey) + ' · ' : '') + 'InvoiceIt';
   const changed = path !== current;
   current = path;
@@ -228,7 +230,7 @@ function shellOnce() {
   // account menu
   const btn = $('[data-acct]'), menu = $('[data-acct-menu]');
   const close = () => { if (menu.hidden) return; menu.classList.add('out'); btn.setAttribute('aria-expanded', 'false'); setTimeout(() => { menu.hidden = true; menu.classList.remove('out'); }, 170); };
-  const place = () => { const r = btn.getBoundingClientRect(); menu.style.left = `${Math.max(8, r.left)}px`; menu.style.bottom = `${innerHeight - r.top + 8}px`; };
+  const place = () => { const r = btn.getBoundingClientRect(); menu.style.left = `${Math.max(8, r.left)}px`; menu.style.top = `${r.bottom + 6}px`; };
   btn.addEventListener('click', (e) => { e.stopPropagation(); if (menu.hidden) { place(); menu.hidden = false; btn.setAttribute('aria-expanded', 'true'); menu.querySelector('a,button').focus(); } else close(); });
   addEventListener('resize', close);
   document.addEventListener('click', (e) => { if (!e.target.closest('.acct')) close(); });
@@ -449,36 +451,20 @@ const cap1 = (x) => x[0].toUpperCase() + x.slice(1);
 // every total on the overview is shown in one currency, converted at the latest rate
 const showCur = (d) => d.settings.displayCurrency || d.profile.currency || 'CZK';
 const conv = (i, cur) => convert(invTotal(i), i.currency || 'CZK', cur);
-// A ring of rounded pieces with a gap between them. Every piece has one straight, level line from the middle of its outer edge
-// to its label, which stands at the same height. The ring is turned so that no two labels meet and no line leaves near the very top or bottom.
-// A piece is drawn smaller by its corner radius and stroked with the same colour, which rounds the corners. Tiny shares get a visible minimum.
-function donut(list, small = false) {
-  const [CX, CY, R, IN, MIN, ROOM] = small ? [195, 84, 72, 31, 0.05, 20] : [304, 146, 134, 70, 0.035, 30], GAP = 5, live = list.filter((x) => x.share > 0);
+// A ring of rounded pieces with a gap between them. A piece is drawn smaller by its corner radius and stroked with the same colour,
+// which rounds the corners. Tiny shares get a visible minimum.
+function donut(list) {
+  const [CX, CY, R, IN, MIN] = [90, 90, 88, 44, 0.04], GAP = 5, live = list.filter((x) => x.share > 0);
   const tiny = live.filter((x) => x.share < MIN), rest = 1 - tiny.length * MIN, big = live.reduce((s, x) => s + (x.share < MIN ? 0 : x.share), 0);
-  const xy = (a, r) => [CX + r * Math.sin(a), CY - r * Math.cos(a)], p = (a, r) => xy(a, r).map((v) => v.toFixed(2)).join(' ');
+  const p = (a, r) => [CX + r * Math.sin(a), CY - r * Math.cos(a)].map((v) => v.toFixed(2)).join(' ');
   let from = 0;
   live.forEach((x) => { x.w = x.share < MIN ? MIN : (x.share / big) * rest; x.mid = (from + x.w / 2) * 2 * Math.PI; x.h = x.w * Math.PI; from += x.w; });
-  let turn = 0, best = -1;
-  for (let deg = -180; deg < 180; deg += 2) {
-    const at = live.map((x) => x.mid + (deg * Math.PI) / 180);
-    let fit = Math.min(1, ...at.map((m) => (1 - Math.abs(Math.cos(m))) / 0.22));
-    at.forEach((m, i) => at.slice(i + 1).forEach((o) => { if (Math.sin(m) * Math.sin(o) > 0) fit = Math.min(fit, (Math.abs(Math.cos(m) - Math.cos(o)) * R) / ROOM); }));
-    fit -= Math.abs(deg) * 0.0004;
-    if (fit > best) { best = fit; turn = (deg * Math.PI) / 180; }
-  }
-  live.forEach((x) => { x.mid += turn; });
-  const cuts = live.map((x) => {
-    const [tx, ty] = xy(x.mid, (R + IN) / 2), text = x.share >= 0.07 ? `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" dominant-baseline="central">${x.pct}</text>` : '';
-    if (live.length === 1) return `<g class="yp yp-${x.k}" data-yp="${x.k}"><circle class="yp-ring" cx="${CX}" cy="${CY}" r="${(R + IN) / 2}" stroke-width="${R - IN}"/>${text}</g>`;
+  return live.map((x) => {
+    if (live.length === 1) return `<g class="yp yp-${x.k}" data-yp="${x.k}"><circle class="yp-ring" cx="${CX}" cy="${CY}" r="${(R + IN) / 2}" stroke-width="${R - IN}"/></g>`;
     const sn = Math.sin(Math.min(x.h, Math.PI / 2)), c = sn > 0.95 ? 8 : Math.min(8, Math.max(0.6, (0.9 * (IN * sn - GAP / 2)) / (1 - sn)));
     const ro = R - c, ri = IN + c, d = GAP / 2 + c, ho = x.h - Math.asin(d / ro), hi = Math.max(0.001, x.h - Math.asin(d / ri));
-    return `<g class="yp yp-${x.k}" data-yp="${x.k}"><path stroke-width="${(c * 2).toFixed(2)}" d="M${p(x.mid - ho, ro)}A${ro} ${ro} 0 ${ho * 2 > Math.PI ? 1 : 0} 1 ${p(x.mid + ho, ro)}L${p(x.mid + hi, ri)}A${ri} ${ri} 0 ${hi * 2 > Math.PI ? 1 : 0} 0 ${p(x.mid - hi, ri)}Z"/>${text}</g>`;
+    return `<g class="yp yp-${x.k}" data-yp="${x.k}"><path stroke-width="${(c * 2).toFixed(2)}" d="M${p(x.mid - ho, ro)}A${ro} ${ro} 0 ${ho * 2 > Math.PI ? 1 : 0} 1 ${p(x.mid + ho, ro)}L${p(x.mid + hi, ri)}A${ri} ${ri} 0 ${hi * 2 > Math.PI ? 1 : 0} 0 ${p(x.mid - hi, ri)}Z"/></g>`;
   }).join('');
-  const tags = live.map((x) => {
-    const [x0, y0] = xy(x.mid, R), side = Math.sin(x.mid) >= 0 ? 1 : -1, x1 = CX + side * (R + (small ? 9 : 30)), n = (v) => v.toFixed(1);
-    return `<g class="yp-tag yp-t-${x.k}" data-yp="${x.k}"><path d="M${n(x0)} ${n(y0)}H${n(x1)}"/><circle cx="${n(x0)}" cy="${n(y0)}" r="${small ? 2.6 : 3.4}"/><text x="${n(x1 + side * (small ? 5 : 9))}" y="${n(y0)}" text-anchor="${side > 0 ? 'start' : 'end'}" dominant-baseline="central">${x.name}${x.share < 0.07 ? `<tspan dx="5">${x.pct}</tspan>` : ''}</text></g>`;
-  }).join('');
-  return { cuts, tags };
 }
 // this year's money split into paid, unpaid and overdue: a pie in shades of the theme colour, with every part explained beside it
 function yearPie(year, cur) {
@@ -486,13 +472,10 @@ function yearPie(year, cur) {
   const parts = ['paid', 'over', 'un'].map(part), total = parts.reduce((s, x) => s + x.v, 0);
   const pct = parts.map((x) => (total ? (x.v / total) * 100 : 0)), show = (x) => new Intl.NumberFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', { maximumFractionDigits: x && x < 1 ? 1 : 0 }).format(x);
   const label = esc(parts.map((x, i) => `${t('ov.pie_' + x.k)} ${show(pct[i])} %`).join(', '));
-  // two drawings, one for a wide card and one for a phone; CSS shows the one that fits
-  const ring = (small) => {
-    const { cuts, tags } = donut(parts.map((x, i) => ({ k: x.k, share: total ? x.v / total : 0, name: t('ov.pie_' + x.k), pct: `${show(pct[i])} %` })), small), id = small ? 'yp-s' : 'yp-m', [w, h, cx, cy, sweep] = small ? [390, 168, 195, 84, 42] : [608, 292, 304, 146, 72];
-    return `<svg class="yp-svg ${small ? 'is-small' : 'is-wide'}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}"><mask id="${id}" maskUnits="userSpaceOnUse" x="0" y="0" width="${w}" height="${h}"><circle class="yp-sweep" cx="${cx}" cy="${cy}" r="${sweep}" stroke-width="${sweep * 2}" style="transform-origin:${cx}px ${cy}px" pathLength="100"/></mask><g mask="url(#${id})">${cuts}</g>${tags}</svg>`;
-  };
-  return `<div class="card-h"><h2>${t('ov.pie')}</h2></div>${total ? `<div class="yp-wrap">${ring(false)}${ring(true)}
-    <ul class="yp-key">${parts.map((x, i) => `<li data-yp="${x.k}"><i class="yp-${x.k}"></i><span><b>${t('ov.pie_' + x.k)}</b><small>${t('ov.pie_' + x.k + 'D')}</small></span><span class="yp-n">${x.n}</span><span class="yp-w">${t(x.n === 1 ? 'ov.inv1' : x.n > 1 && x.n < 5 ? 'ov.inv2' : 'ov.inv5')}</span><b class="yp-v">${money(x.v, cur, lang)}</b></li>`).join('')}</ul></div>` : `<p class="sub">${t('ov.pieNone')}</p>`}`;
+  // the share stands beside the ring while its line or its piece is pointed at; the three numbers lie on one spot and fade into each other
+  const ring = `<div class="yp-top"><p class="yp-pct" aria-hidden="true">${parts.map((x, i) => `<b data-yp="${x.k}">${show(pct[i])} <small>%</small></b>`).join('')}</p><svg class="yp-svg" viewBox="0 0 180 180" role="img" aria-label="${label}"><mask id="yp-m" maskUnits="userSpaceOnUse" x="0" y="0" width="180" height="180"><circle class="yp-sweep" cx="90" cy="90" r="45" stroke-width="90" style="transform-origin:90px 90px" pathLength="100"/></mask><g mask="url(#yp-m)">${donut(parts.map((x) => ({ k: x.k, share: total ? x.v / total : 0 })))}</g></svg></div>`;
+  return `<div class="card-h"><h2>${t('ov.pie')}</h2></div>${total ? `<div class="yp-wrap">${ring}
+    <ul class="yp-key">${parts.map((x, i) => `<li data-yp="${x.k}" tabindex="0"><i class="yp-${x.k}"></i><span><b>${t('ov.pie_' + x.k)}</b><small>${t('ov.pie_' + x.k + 'D')}</small></span><span class="yp-n">${x.n}</span><span class="yp-w">${t(x.n === 1 ? 'ov.inv1' : x.n > 1 && x.n < 5 ? 'ov.inv2' : 'ov.inv5')}</span><b class="yp-v">${money(x.v, cur, lang)}</b></li>`).join('')}</ul></div>` : `<p class="sub">${t('ov.pieNone')}</p>`}`;
 }
 // "11 invoices", "3 days": the right word for every number, in both languages
 const plural = (n, one, few, many) => (n === 1 ? one : lang === 'cs' && n > 1 && n < 5 ? few : many);
@@ -505,11 +488,12 @@ let ovSeen = false;
 // The light in the card that says how much is owed: one corner field in the colour of the theme, one still picture.
 // The canvas is made once and moved into every new card, so coming back to the page draws nothing again.
 let light = null, lightOf = '';
-function oweLight(card) {
+function oweLight(card, at = '1.04 -.1') {
   const acc = getComputedStyle(document.documentElement).getPropertyValue('--orange').trim();
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), mix = (a, b, k) => '#' + rgb(a).map((v, i) => Math.round(v + (rgb(b)[i] - v) * k).toString(16).padStart(2, '0')).join('');
   if (!light) { light = document.createElement('div'); light.className = 'owe-light xfx-field'; light.setAttribute('aria-hidden', 'true'); Object.assign(light.dataset, { xfxField: 'corner', still: '', seed: '2', grain: '.22', at: '1.04 -.1' }); }
   if (lightOf !== acc) { const colors = [mix(acc, '#0c0b0c', 0.93), mix(acc, '#120907', 0.66), mix(acc, '#0c0808', 0.12), mix(acc, '#ffffff', 0.42)].join(' '); lightOf = acc; if (light.field) light.field.set({ colors }); else light.dataset.colors = colors; }
+  if (light.dataset.at !== at) { if (light.field) light.field.set({ at }); else light.dataset.at = at; }
   card.prepend(light);
   if (!light.field) requestAnimationFrame(() => window.xfxField?.(light));
 }
@@ -586,23 +570,38 @@ function drawOverview() {
   const box = $('[data-recent]');
   if (box) {
     const list = sortByDate(d.invoices), LESS = 5, MORE = 15;
-    const draw = (n, first) => {
-      box.innerHTML = `<div class="tbl-wrap">${invoiceTable(list.slice(0, n))}</div>${list.length > LESS ? `<div class="more-row"><button class="btn btn--quiet more ${n > LESS ? 'is-open' : ''}" type="button" data-recent-more aria-expanded="${n > LESS}">${t(n > LESS ? 'inv.less' : 'inv.more')}${icon('chev')}</button></div>` : ''}`;
-      bindInvoiceTable();
-      $('[data-recent-more]')?.addEventListener('click', () => { draw(n > LESS ? LESS : MORE, n); $('[data-recent-more]').focus({ preventScroll: true }); });
-      if (first === undefined || reduceMotion()) return;
-      $$('.tbl tbody tr', box).forEach((tr, i) => { if (i >= first) { tr.classList.add('row-in'); tr.style.setProperty('--i', i - first); } });
-      getLenis()?.resize();
-    };
-    draw(LESS);
+    box.innerHTML = `<div class="tbl-wrap">${invoiceTable(list.slice(0, LESS))}</div>${list.length > LESS ? `<div class="more-row"><button class="btn btn--quiet more" type="button" data-recent-more aria-expanded="false"><span>${t('inv.more')}</span>${icon('chev')}</button></div>` : ''}`;
+    bindInvoiceTable();
+    let open = false, run = 0;
+    // more rows and fewer rows go the same way: the table grows or shrinks and the button rides along on its edge
+    $('[data-recent-more]')?.addEventListener('click', (e) => {
+      const b = e.currentTarget, wrap = $('.tbl-wrap', box), body = $('tbody', box), h0 = wrap.offsetHeight, mine = ++run;
+      open = !open;
+      b.setAttribute('aria-expanded', String(open)); b.classList.toggle('is-open', open); $('span', b).textContent = t(open ? 'inv.less' : 'inv.more');
+      wrap.style.height = '';
+      if (open && body.rows.length <= LESS) {
+        const more = document.createElement('table'); more.innerHTML = invoiceTable(list.slice(LESS, MORE));
+        [...more.querySelectorAll('tbody tr')].forEach((tr, i) => { tr.style.setProperty('--i', i); tr.addEventListener('click', (x) => { if (x.target.closest('a, button')) return; const inv = data().invoices.find((v) => v.id === tr.dataset.id); if (inv) peek(inv, () => render()); }); body.append(tr); });
+      }
+      const extra = [...body.rows].slice(LESS), h1 = wrap.offsetHeight - (open ? 0 : extra.reduce((h, tr) => h + tr.offsetHeight, 0));
+      const end = () => { if (mine !== run) return; wrap.style.height = ''; wrap.classList.remove('is-sizing'); if (!open) extra.forEach((tr) => tr.remove()); getLenis()?.resize(); };
+      if (reduceMotion()) { end(); return; }
+      extra.forEach((tr) => { tr.classList.toggle('row-in', open); tr.classList.toggle('row-out', !open); });
+      wrap.classList.add('is-sizing'); wrap.style.height = `${h0}px`; void wrap.offsetHeight; wrap.style.height = `${h1}px`;
+      setTimeout(end, 560);
+    });
   }
-  // a line of the list lights up and singles out its piece of the ring; the ring itself does not react
+  // a line of the list or a piece of the ring lights up, the rest steps back
   const yp = $('[data-yp-card]');
-  yp?.addEventListener('pointerover', (e) => { const k = e.target.closest('li[data-yp]')?.dataset.yp; yp.classList.toggle('is-pick', !!k); $$('[data-yp]', yp).forEach((x) => x.classList.toggle('on', x.dataset.yp === k)); });
-  yp?.addEventListener('pointerleave', () => { yp.classList.remove('is-pick'); $$('[data-yp]', yp).forEach((x) => x.classList.remove('on')); });
+  if (yp) {
+    const point = (k) => { yp.classList.toggle('is-pick', !!k); $$('[data-yp]', yp).forEach((x) => x.classList.toggle('on', x.dataset.yp === k)); };
+    yp.addEventListener('pointerover', (e) => point(e.target.closest('li[data-yp], g[data-yp]')?.dataset.yp));
+    yp.addEventListener('pointerleave', () => point());
+    yp.addEventListener('focusin', (e) => point(e.target.closest('[data-yp]')?.dataset.yp)); yp.addEventListener('focusout', () => point());
+  }
   drawChart(d, cur);
   countUp();
-  // "Remind me later": the reminder folds away over two seconds and the cards below rise into its place
+  // "Remind me later": the reminder folds away in a good second and the cards below rise into its place
   // the two buttons sit side by side, 8 px apart, whatever the language makes their width
   const nx = $('[data-nudge-x]');
   if (nx) $('[data-nudge]').style.setProperty('--xw', `${nx.offsetWidth}px`);
@@ -614,21 +613,27 @@ function drawOverview() {
     void w.offsetHeight;
     w.classList.add('is-leaving');
     w.style.height = '0px';
-    setTimeout(() => w.remove(), reduceMotion() ? 0 : 2000);
+    setTimeout(() => w.remove(), reduceMotion() ? 0 : 1200);
   });
   // each KPI card keeps its own period; only its number and the line under it change, nothing is drawn again
   $$('[data-kpi]').forEach((sel) => sel.addEventListener('change', () => {
     store.update((dd) => { dd.settings.kpi = { ...(dd.settings.kpi || {}), [sel.dataset.kpi]: sel.value }; });
     const card = sel.closest('.kpi'), next = kpis()[sel.dataset.kpi];
     const parts = [card.querySelector(':scope > b'), card.querySelector('.kpi-foot')];
-    parts.forEach((el) => el.classList.add('is-changing'));
-    setTimeout(() => parts.forEach((el, k) => { el.innerHTML = next[k]; el.classList.remove('is-changing'); }), reduceMotion() ? 0 : 160);
+    const was = parts[0].querySelector('[data-count]')?.dataset.count;
+    parts[1].classList.add('is-changing');
+    setTimeout(() => { parts[1].innerHTML = next[1]; parts[1].classList.remove('is-changing'); }, reduceMotion() ? 0 : 160);
+    parts[0].innerHTML = next[0];
+    const now = parts[0].querySelector('[data-count]');
+    if (now && was !== undefined) roll([{ el: now, from: +was }], 520);
+    const line = card.querySelector('.due-line'), days = kpis().avgDays;
+    if (line && days != null) { const far = Math.max(due, days) * 1.15; line.children[0].style.width = `${(days / far) * 100}%`; line.children[1].style.left = `${(due / far) * 100}%`; }
   }));
   $('[data-sample]')?.addEventListener('click', async () => {
     if (!(await confirmDialog(t('ov.sampleQ'), { ok: t('ov.sample') }))) return;
     addSamples(); countedOnce = false; current = ''; render(); toast(t('ov.sampleDone'));
   });
-  $$('[data-range]').forEach((b) => b.addEventListener('click', () => { ovRange = +b.dataset.range; $$('[data-range]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); drawChart(d, cur); }));
+  $$('[data-range]').forEach((b) => b.addEventListener('click', () => { ovRange = +b.dataset.range; $$('[data-range]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); drawChart(d, cur, true); }));
   bindInvoiceTable();
 }
 // Numbers count up from a smaller value on the first visit after a page load; moving between pages
@@ -639,18 +644,19 @@ function countUp() {
   const els = $$('[data-count]', view());
   if (countedOnce || reduceMotion()) { countedOnce = true; return; }
   countedOnce = true;
-  const dur = 700, start = performance.now();
-  const items = els.map((el) => ({ el, to: +el.dataset.count, fmt: el.dataset.fmt, cur: el.dataset.cur }));
-  const show = (it, v) => {
-    it.el.innerHTML = it.fmt === 'money' ? bigMoney(v, it.cur) : it.fmt === 'days' ? bigDays(Math.round(v)) : String(Math.round(v));
-  };
-  items.forEach((it) => show(it, it.to * 0.35));
+  roll(els.map((el) => ({ el, from: +el.dataset.count * 0.35 })), 700);
+}
+// numbers run from one value to the next; the exact one stands there at the end
+function roll(items, dur) {
+  if (reduceMotion()) return;
+  const start = performance.now(), end = items.map((it) => it.el.innerHTML);
+  const show = ({ el }, v) => { const { fmt, cur } = el.dataset; el.innerHTML = fmt === 'money' ? bigMoney(v, cur) : fmt === 'days' ? bigDays(Math.round(v)) : String(Math.round(v)); };
   const step = (now) => {
-    const k = Math.min(1, (now - start) / dur), e = 1 - Math.pow(1 - k, 3);
-    items.forEach((it) => show(it, it.to * (0.35 + 0.65 * e)));
+    const k = Math.min(1, Math.max(0, (now - start) / dur)), e = 1 - Math.pow(1 - k, 3);
+    items.forEach((it, i) => { if (k < 1) show(it, it.from + (+it.el.dataset.count - it.from) * e); else it.el.innerHTML = end[i]; });
     if (k < 1) requestAnimationFrame(step);
   };
-  requestAnimationFrame(step);
+  step(start);
 }
 // A small trend line under a KPI: eight months, the last point marked.
 let sparkId = 0;
@@ -699,9 +705,12 @@ function bindAttention() {
   });
 }
 // Bars per month: the paid part in orange, the rest in grey. Time on the x axis, bars start at zero (DB-08).
-function drawChart(d, cur) {
+function drawChart(d, cur, moving = false) {
   const box = $('[data-chart]');
   if (!box) return;
+  // where every bar stands right now, also in the middle of an earlier move
+  const at = (r) => (r ? ['x', 'y', 'width', 'height'].map((k) => +r.getAttribute(k)) : null);
+  const was = new Map(moving && !reduceMotion() ? $$('g.col:not(.is-gone)', box).map((g) => [g.dataset.k, [at(g.querySelector('.bar')), at(g.querySelector('.paid'))]]) : []);
   const n = ovRange, now = new Date(today() + 'T12:00:00');
   const months = Array.from({ length: n }, (_, k) => { const dt = new Date(now.getFullYear(), now.getMonth() - (n - 1 - k), 15); return { key: dt.toISOString().slice(0, 7), dt }; });
   for (const mo of months) {
@@ -723,11 +732,12 @@ function drawChart(d, cur) {
     const x = padL + cw * i + (cw - bw) / 2;
     const hT = Math.max(mo.total ? 3 : 0, yv(0) - yv(mo.total)), hP = mo.paid ? Math.max(3, yv(0) - yv(mo.paid)) : 0;
     const r = Math.min(8, bw / 2);
-    return `<g class="col${i === n - 1 ? ' now' : ''}" data-i="${i}" style="--i:${i}"><rect class="bar" x="${x}" y="${yv(0) - hT}" width="${bw}" height="${hT}" rx="${r}"/>${hP ? `<rect class="bar paid" x="${x}" y="${yv(0) - hP}" width="${bw}" height="${hP}" rx="${r}"/>` : ''}
+    return `<g class="col${i === n - 1 ? ' now' : ''}" data-i="${i}" data-k="${mo.key}" style="--i:${i}"><rect class="bar" x="${x}" y="${yv(0) - hT}" width="${bw}" height="${hT}" rx="${r}"/><rect class="bar paid" x="${x}" y="${yv(0) - hP}" width="${bw}" height="${hP}" rx="${r}"/>
       <text class="ax" x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${monthName(mo.dt.getMonth(), cw < 74)}</text><rect class="bar-hit" x="${padL + cw * i}" y="0" width="${cw}" height="${H}"/></g>`;
   }).join('');
   box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('ov.chartSummary', { n }))}"><defs><linearGradient id="bar-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--orange-2)"/><stop offset="1" style="stop-color:var(--orange)"/></linearGradient><pattern id="bar-h" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="hatch-bg" width="7" height="7"/><rect class="hatch-l" width="2" height="7"/></pattern></defs>${g}${cols}</svg><div class="chart-tip" aria-hidden="true"></div>
     <table class="sr"><caption>${esc(t('ov.chart'))}</caption><tbody>${months.map((mo) => `<tr><th>${monthName(mo.dt.getMonth())} ${mo.dt.getFullYear()}</th><td>${money(mo.total, cur, lang)}</td><td>${money(mo.paid, cur, lang)}</td></tr>`).join('')}</tbody></table>`;
+  if (was.size) moveBars(box, was, { left: padL, floor: yv(0) });
   const tip = $('.chart-tip', box);
   box.querySelectorAll('g.col').forEach((gEl) => {
     gEl.addEventListener('pointerenter', () => {
@@ -742,6 +752,38 @@ function drawChart(d, cur) {
     });
     gEl.addEventListener('pointerleave', () => tip.classList.remove('on'));
   });
+}
+// Another range: the months that stay travel to their new place and size, new ones grow in from the left, the others shrink away to it.
+let barRun = 0;
+function moveBars(box, was, { left, floor }) {
+  const run = ++barRun, svg = $('svg', box), at = (r) => ['x', 'y', 'width', 'height'].map((k) => +r.getAttribute(k)), none = [left, floor, 0, 0], moves = [];
+  box.classList.add('is-moving');
+  for (const g of $$('g.col', svg)) {
+    const old = was.get(g.dataset.k), rects = [g.querySelector('.bar'), g.querySelector('.paid')];
+    was.delete(g.dataset.k);
+    if (!old) g.classList.add('is-new');
+    const label = g.querySelector('.ax'), to = +label.getAttribute('x');
+    rects.forEach((r, i) => moves.push({ r, from: old?.[i] || none, to: at(r) }));
+    moves.push({ label, from: old ? old[0][0] + old[0][2] / 2 : left, to });
+  }
+  for (const old of was.values()) {
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g'); g.setAttribute('class', 'col is-gone');
+    ['bar', 'bar paid'].forEach((c, i) => { if (!old[i]) return; const r = document.createElementNS('http://www.w3.org/2000/svg', 'rect'); r.setAttribute('class', c); g.append(r); moves.push({ r, from: old[i], to: none, gone: g }); });
+    svg.append(g);
+  }
+  const start = performance.now(), dur = 620;
+  const step = (now) => {
+    if (run !== barRun || !svg.isConnected) return;
+    const k = Math.min(1, Math.max(0, (now - start) / dur)), e = 1 - Math.pow(1 - k, 4);
+    for (const m of moves) {
+      if (m.label) { m.label.setAttribute('x', m.from + (m.to - m.from) * e); continue; }
+      const v = m.from.map((a, i) => a + (m.to[i] - a) * e);
+      ['x', 'y', 'width', 'height'].forEach((a, i) => m.r.setAttribute(a, Math.max(0, v[i])));
+      m.r.setAttribute('rx', Math.min(8, v[2] / 2, v[3] / 2 + 0.01));
+    }
+    if (k < 1) requestAnimationFrame(step); else moves.forEach((m) => m.gone?.remove());
+  };
+  step(start);
 }
 function niceStep(raw) {
   const p = Math.pow(10, Math.floor(Math.log10(Math.max(raw, 1))));
@@ -981,7 +1023,7 @@ function drawInvoices() {
   const q = query();
   let status = q.get('status') || 'all', search = q.get('q') || '', look = data().settings.invView === 'cards' ? 'cards' : 'table';
   view().innerHTML = `<div class="view">
-    <div class="view-head"><div><h1>${t('inv.title')}</h1><p>${t('inv.lead')}</p></div><div class="toggle view-sw" role="group" aria-label="${t('inv.view')}">${[['table', 'rows'], ['cards', 'overview']].map(([k, ic]) => `<button type="button" data-look="${k}" aria-pressed="${k === look}">${icon(ic)}<span>${t('inv.v_' + k)}</span></button>`).join('')}</div></div>
+    <div class="view-head"><div><h1>${t('inv.title')}</h1><p>${t('inv.lead')}</p></div><div class="toggle view-sw" role="group" aria-label="${t('inv.view')}">${[['table', 'rows'], ['cards', 'cards']].map(([k, ic]) => `<button type="button" data-look="${k}" aria-pressed="${k === look}">${icon(ic)}<span>${t('inv.v_' + k)}</span></button>`).join('')}</div></div>
     <div class="view-head" style="margin-bottom:20px;align-items:center">
       <label class="search">${icon('search')}<span class="sr">${t('inv.search')}</span><input type="search" placeholder="${t('inv.search')}" value="${esc(search)}" data-q></label>
       <div class="chips" role="group">${['all', 'draft', 'issued', 'overdue', 'paid', ...(status === 'cancelled' || data().invoices.some((i) => i.status === 'cancelled') ? ['cancelled'] : [])].map((s) => `<button class="chip-btn" type="button" data-st="${s}" aria-pressed="${s === status}">${t('inv.' + s)}<span class="n">${s === 'all' ? data().invoices.length : data().invoices.filter((i) => statusOf(i) === s).length}</span></button>`).join('')}</div></div>
@@ -1298,7 +1340,54 @@ function bellOnce() {
     if (inv) { close(); peek(inv, () => render()); }
   });
 }
+// ---------- storage and plans ----------
+function drawStore() {
+  const d = data(); if (!d) return;
+  const used = store.used(), limit = limitOf(d.settings.plan), p = percent(used, limit), txt = t('st.of', { a: bytes(used, lang), b: bytes(limit, lang) }), say = p > 0 && p < 0.1 ? `< ${(0.1).toLocaleString(lang === 'cs' ? 'cs-CZ' : 'en-GB')} %` : `${p.toLocaleString(lang === 'cs' ? 'cs-CZ' : 'en-GB', { maximumFractionDigits: p < 10 ? 1 : 0 })} %`;
+  $('[data-st-pct]').textContent = say; $('[data-st-txt]').textContent = txt;
+  $('[data-st-bar]').style.width = `${Math.max(1.5, p)}%`; $('[data-st-ring]').setAttribute('stroke-dasharray', `${Math.max(3, p)} 100`);
+  const a = $('[data-store]'); a.classList.toggle('is-full', p >= 90); a.setAttribute('aria-label', `${t('st.title')}: ${txt}. ${t('st.more')}`);
+}
+addEventListener('store:full', () => toast(t('st.full'), { label: t('st.more'), run: () => go('plans') }));
+let planYear = true;
+function drawPlans() {
+  const d = data(), have = d.settings.plan || 'free', want = d.settings.wantPlan, kc = (n) => new Intl.NumberFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', { style: 'currency', currency: 'CZK', maximumFractionDigits: 0 }).format(n);
+  view().innerHTML = `<div class="view pl">
+    <div class="view-head"><div><h1>${t('pl.title')}</h1><p>${t('pl.lead')}</p></div>
+      <div class="toggle pl-when" role="group" aria-label="${t('pl.billing')}">${[[false, 'pl.month'], [true, 'pl.year']].map(([y, k]) => `<button type="button" data-year="${y ? 1 : ''}" aria-pressed="${planYear === y}">${t(k)}${y ? ` <em>−${SAVE} %</em>` : ''}</button>`).join('')}</div></div>
+    <p class="pl-note">${icon('info')}<span>${t('pl.soon')}</span></p>
+    <div class="pl-grid">${PLANS.map((p) => `<section class="card pl-card ${p.best ? 'is-best' : ''}" data-plan="${p.id}"><header><h2>${t('pl.' + p.id)}</h2><p>${t('pl.' + p.id + 'D')}</p></header>
+      <p class="pl-price"><b data-price></b><span data-per></span></p>
+      <p class="pl-gb">${icon('storage')}<span>${p.gb ? t('pl.gb', { n: bytes(p.gb * 1e9, lang) }) : t('pl.gbAny')}</span></p>
+      <ul>${t('pl.' + p.id + 'L').split('|').map((x) => `<li>${icon('check')}<span>${x}</span></li>`).join('')}${p.later ? t('pl.' + p.id + 'N').split('|').map((x) => `<li class="is-later">${icon('clock')}<span>${x}</span></li>`).join('') : ''}</ul>
+      <button class="btn ${p.best ? 'btn--primary' : 'btn--quiet'}" type="button" data-choose="${p.id}"></button></section>`).join('')}</div>
+    <p class="pl-foot">${t('pl.foot')}</p></div>`;
+  const best = $('.pl-card.is-best'); oweLight(best, '1.35 -.24');
+  const show = (rollIt) => {
+    PLANS.forEach((p) => {
+      const c = $(`[data-plan="${p.id}"]`), b = $('[data-price]', c), v = p.price ? p.price[planYear ? 1 : 0] : null, w = want?.id === p.id && want.year === planYear;
+      if (v == null) b.textContent = t('pl.ask');
+      else { const from = +(b.dataset.count ?? v); b.dataset.count = v; b.innerHTML = bigMoney(v, 'CZK'); b.dataset.fmt = 'money'; b.dataset.cur = 'CZK'; if (rollIt && from !== v) roll([{ el: b, from }], 420); }
+      $('[data-per]', c).textContent = v == null ? t('pl.perAsk') : v === 0 ? t('pl.perFree') : planYear ? t('pl.perYear', { n: kc(v * 12) }) : t('pl.perMonth');
+      const btn = $('[data-choose]', c); btn.disabled = p.id === have; btn.textContent = p.id === have ? t('pl.have') : w ? t('pl.chosen') : p.price ? t('pl.pick') : t('pl.talk');
+      c.classList.toggle('is-chosen', w && p.id !== have);
+    });
+  };
+  show();
+  $$('[data-year]').forEach((b) => b.addEventListener('click', () => { planYear = !!b.dataset.year; $$('[data-year]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); show(true); }));
+  $$('[data-choose]').forEach((b) => b.addEventListener('click', () => {
+    const p = PLANS.find((x) => x.id === b.dataset.choose), dlg = document.createElement('dialog'), v = p.price?.[planYear ? 1 : 0], on = want?.id === p.id && want.year === planYear;
+    dlg.className = 'dlg'; dlg.setAttribute('aria-labelledby', 'pl-t');
+    // no payment gate is connected, so the window says so and takes no card
+    dlg.innerHTML = `<form method="dialog" class="dlg-card"><div class="dlg-head"><h2 id="pl-t">${t('pl.' + p.id)}</h2><button class="icon-btn" type="button" data-x aria-label="${t('c.close')}">${icon('x')}</button></div>
+      <dl class="pl-sum"><div><dt>${t('st.title')}</dt><dd>${p.gb ? bytes(p.gb * 1e9, lang) : t('pl.ask')}</dd></div><div><dt>${t('pl.billing')}</dt><dd>${t(planYear ? 'pl.year' : 'pl.month')}</dd></div><div><dt>${t('pl.price')}</dt><dd>${v == null ? t('pl.ask') : planYear ? t('pl.sumYear', { n: kc(v * 12) }) : t('pl.sumMonth', { n: kc(v) })}</dd></div></dl>
+      <p class="dlg-note">${t('pl.noPay')}</p>
+      <div class="dlg-actions"><button class="btn btn--quiet" value="no">${t(on ? 'pl.drop' : 'c.cancel')}</button><button class="btn btn--primary" value="yes">${t(on ? 'c.ok' : 'pl.save')}</button></div></form>`;
+    openDialog(dlg, (r) => { if (r === 'yes' && !on) { store.update((x) => { x.settings.wantPlan = { id: p.id, year: planYear }; }); toast(t('pl.saved')); drawPlans(); } if (r === 'no' && on) { store.update((x) => { delete x.settings.wantPlan; }); drawPlans(); } });
+  }));
+}
 function navCounts() {
+  drawStore();
   bellDot();
   const od = (store.data()?.invoices || []).filter((i) => statusOf(i) === 'overdue').length;
   const odEl = $('[data-overdue-count]');

@@ -55,8 +55,8 @@ function drawDash() {
   host.innerHTML = `<div class="dm">
     <div class="dm-top"><span class="dm-panel">${ic('panel')}</span><span class="logo">${$('.nav .logo-mark').outerHTML.replace(/id="lm"/, 'id="lmd"').replace('url(#lm)', 'url(#lmd)')}<span>InvoiceIt</span></span>
       <span class="dm-search">${ic('search')}${T('Search invoices and clients', 'Hledat faktury a klienty')}<kbd>/</kbd></span><span class="dm-new">${ic('plus')}${T('New invoice', 'Nová faktura')}</span></div>
-    <div class="dm-side">${nav.map(([i, l, on, n]) => (i ? `<a class="${on ? 'on' : ''}">${ic(i)}${l}${n ? `<em>${n}</em>` : ''}</a>` : `<p>${l}</p>`)).join('')}
-      <a class="dm-me"><span class="dm-av">DS</span><span>Daniel Svoboda<small>daniel@halvar.studio</small></span>${ic('dots')}</a></div>
+    <div class="dm-side"><a class="dm-me"><span class="dm-av">DS</span><span>Daniel Svoboda<small>daniel@halvar.studio</small></span>${ic('chev')}</a>${nav.map(([i, l, on, n]) => (i ? `<a class="${on ? 'on' : ''}">${ic(i)}${l}${n ? `<em>${n}</em>` : ''}</a>` : `<p>${l}</p>`)).join('')}
+      <div class="dm-st"><p>${T('Storage', 'Úložiště')}<span>14 %</span></p><i><b></b></i><small>${T('1.4 GB of 10 GB used', '1,4 GB z 10 GB')}</small></div></div>
     <div class="dm-main">
       <div class="dm-h"><h3>${T('Hello, Daniel.', 'Dobrý den, Daniel.')}</h3><p>${T('Overdue: 1 invoice. One press writes the reminder.', 'Po splatnosti: 1 faktura. Připomínku napíšete jedním kliknutím.')}</p></div>
       <div class="dm-row dm-bot">
@@ -87,7 +87,7 @@ function fitDash() {
 }
 // callouts: cards in the space beside the flattened dashboard, each tied by a thin line to the edge of its own part.
 // [the part, the side of it the line meets, how far down that side (0 to 1), side of the card, y % of the card centre, i18n key]
-const CALLOUTS = [['.dm-owe', 'l', 0.4, 'l', 14, 'l.c2'], ['.dm-side a:nth-of-type(5)', 'i', 0.5, 'l', 46, 'l.c1'], ['.dm-mid .dm-card', 'l', 0.3, 'l', 78, 'l.c3'], ['.dm-year', 'r', 0.3, 'r', 78, 'l.c4'], ['.dm-todo', 'r', 0.5, 'r', 30, 'l.c5']];
+const CALLOUTS = [['.dm-owe', 'l', 0.4, 'l', 14, 'l.c2'], ['.dm-side a:nth-of-type(6)', 'i', 0.5, 'l', 46, 'l.c1'], ['.dm-mid .dm-card', 'l', 0.3, 'l', 78, 'l.c3'], ['.dm-year', 'r', 0.3, 'r', 78, 'l.c4'], ['.dm-todo', 'r', 0.5, 'r', 30, 'l.c5']];
 const CARD_W = 212, GAP = 26, END_ZOOM = 0.76;
 // Cards, lines and dots are built once; a language change only swaps the words.
 function drawCallouts() {

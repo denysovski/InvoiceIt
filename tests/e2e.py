@@ -209,6 +209,19 @@ with sync_playwright() as p:
     pg.click('.side-nav a[data-nav="clients"]'); pg.wait_for_timeout(300); pg.click('.side-nav a[data-nav="invoices"]'); pg.wait_for_timeout(400)
     check('the chosen view stays', pg.locator('.inv-card').count() == n); pg.click('[data-look="table"]'); pg.wait_for_timeout(900); check('and back to the table', pg.locator('.tbl tbody tr').count() == n)
 
+    # storage and plans
+    pg.click('[data-store]'); pg.wait_for_timeout(500)
+    check('storage shows the free 10 GB and leads to the plans', '10 GB' in pg.inner_text('[data-store]') and '/plans' in pg.url and pg.locator('.pl-card').count() == 4)
+    check('free is the plan in use', pg.is_disabled('[data-choose="free"]')); y = pg.inner_text('[data-plan="solo"] [data-price]'); pg.click('[data-year=""]'); pg.wait_for_timeout(600)
+    check('monthly costs more than yearly', pg.inner_text('[data-plan="solo"] [data-price]') != y)
+    pg.click('[data-choose="solo"]'); pg.wait_for_timeout(400); check('the window says that nothing is charged', 'nothing is charged' in pg.inner_text('dialog')); pg.click('dialog [value="yes"]'); pg.wait_for_timeout(500)
+    check('the choice is kept, the plan stays free', pg.locator('.pl-card.is-chosen').count() == 1 and pg.is_disabled('[data-choose="free"]'))
+    # data that outgrows localStorage moves to IndexedDB and is there after a reload
+    ok = pg.evaluate("async () => { const { store } = await import('/assets/js/store.js'); store.update((d) => { d.big = 'x'.repeat(7e6); }); await store.flushed(); return [store.used() > 7e6, localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('invoiceit:data:'))).length]; }")
+    pg.reload(); pg.wait_for_timeout(900)
+    back = pg.evaluate("async () => { const { store } = await import('/assets/js/store.js'); const n = store.data().big?.length; store.update((d) => { delete d.big; }); await store.flushed(); return n; }")
+    check('large data moves to IndexedDB and survives a reload', ok[0] and ok[1] < 20 and back == 7e6, f'{ok} {back}')
+
     # the overview: an overdue invoice can be looked at, reminded and paid without leaving the page
     pg.evaluate("async () => { const { store } = await import('/assets/js/store.js'); store.update((d) => { const i = d.invoices[0]; i.status = 'issued'; i.dates.due = '2020-01-15'; delete i.paidAt; }); }")
     pg.click('.side-nav a[data-nav="overview"]'); pg.wait_for_timeout(600)
