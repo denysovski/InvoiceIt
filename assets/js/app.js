@@ -10,7 +10,7 @@ import './address.js';
 import { randomData } from './demo.js';
 import './field.js';
 import { clientScore, scoreLevel, remindersOf, daysLate } from './score.js';
-import { PLANS, SAVE, limitOf, bytes, percent } from './plans.js';
+import { limitOf, bytes, percent } from './plans.js';
 import { glassCards } from './glass.js';
 import { history as newsOf, unread } from './notify.js';
 import { KINDS, DEADLINE, nextKind, reminder } from './reminders.js';
@@ -90,13 +90,14 @@ function render() {
   usePrefs();
   closeSideMobile(false);
   const [name, id] = path.split('/');
-  const routes = { '': drawOverview, library: drawLibrary, editor: drawEditor, invoices: drawInvoices, clients: drawClients, templates: drawPresets, profile: drawProfile, settings: drawSettings, plans: drawPlans };
+  const routes = { '': drawOverview, library: drawLibrary, editor: drawEditor, invoices: drawInvoices, clients: drawClients, templates: drawPresets, profile: drawProfile, settings: drawSettings };
+  if (name === 'plans') { location.replace(new URL('../membership/', document.baseURI).href); return; }
   const fn = routes[name] ?? drawNotFound;
   const navKey = name === '' ? 'overview' : name;
   $$('[data-nav]').forEach((a) => (a.dataset.nav === navKey ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
   $('[data-acct]').classList.toggle('is-here', navKey === 'settings');
   navCounts();
-  const titleKey = { '': 'app.overview', library: 'app.library', editor: 'app.editor', invoices: 'app.invoices', clients: 'app.clients', templates: 'app.mytemplates', profile: 'app.profile', settings: 'app.settings', plans: 'pl.title' }[name];
+  const titleKey = { '': 'app.overview', library: 'app.library', editor: 'app.editor', invoices: 'app.invoices', clients: 'app.clients', templates: 'app.mytemplates', profile: 'app.profile', settings: 'app.settings' }[name];
   document.title = (titleKey ? t(titleKey) + ' · ' : '') + 'InvoiceIt';
   const changed = path !== current;
   current = path;
@@ -488,12 +489,11 @@ let ovSeen = false;
 // The light in the card that says how much is owed: one corner field in the colour of the theme, one still picture.
 // The canvas is made once and moved into every new card, so coming back to the page draws nothing again.
 let light = null, lightOf = '';
-function oweLight(card, at = '1.04 -.1') {
+function oweLight(card) {
   const acc = getComputedStyle(document.documentElement).getPropertyValue('--orange').trim();
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), mix = (a, b, k) => '#' + rgb(a).map((v, i) => Math.round(v + (rgb(b)[i] - v) * k).toString(16).padStart(2, '0')).join('');
   if (!light) { light = document.createElement('div'); light.className = 'owe-light xfx-field'; light.setAttribute('aria-hidden', 'true'); Object.assign(light.dataset, { xfxField: 'corner', still: '', seed: '2', grain: '.22', at: '1.04 -.1' }); }
   if (lightOf !== acc) { const colors = [mix(acc, '#0c0b0c', 0.93), mix(acc, '#120907', 0.66), mix(acc, '#0c0808', 0.12), mix(acc, '#ffffff', 0.42)].join(' '); lightOf = acc; if (light.field) light.field.set({ colors }); else light.dataset.colors = colors; }
-  if (light.dataset.at !== at) { if (light.field) light.field.set({ at }); else light.dataset.at = at; }
   card.prepend(light);
   if (!light.field) requestAnimationFrame(() => window.xfxField?.(light));
 }
@@ -1348,44 +1348,7 @@ function drawStore() {
   $('[data-st-bar]').style.width = `${Math.max(1.5, p)}%`; $('[data-st-ring]').setAttribute('stroke-dasharray', `${Math.max(3, p)} 100`);
   const a = $('[data-store]'); a.classList.toggle('is-full', p >= 90); a.setAttribute('aria-label', `${t('st.title')}: ${txt}. ${t('st.more')}`);
 }
-addEventListener('store:full', () => toast(t('st.full'), { label: t('st.more'), run: () => go('plans') }));
-let planYear = true;
-function drawPlans() {
-  const d = data(), have = d.settings.plan || 'free', want = d.settings.wantPlan, kc = (n) => new Intl.NumberFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', { style: 'currency', currency: 'CZK', maximumFractionDigits: 0 }).format(n);
-  view().innerHTML = `<div class="view pl">
-    <div class="view-head"><div><h1>${t('pl.title')}</h1><p>${t('pl.lead')}</p></div>
-      <div class="toggle pl-when" role="group" aria-label="${t('pl.billing')}">${[[false, 'pl.month'], [true, 'pl.year']].map(([y, k]) => `<button type="button" data-year="${y ? 1 : ''}" aria-pressed="${planYear === y}">${t(k)}${y ? ` <em>−${SAVE} %</em>` : ''}</button>`).join('')}</div></div>
-    <p class="pl-note">${icon('info')}<span>${t('pl.soon')}</span></p>
-    <div class="pl-grid">${PLANS.map((p) => `<section class="card pl-card ${p.best ? 'is-best' : ''}" data-plan="${p.id}"><header><h2>${t('pl.' + p.id)}</h2><p>${t('pl.' + p.id + 'D')}</p></header>
-      <p class="pl-price"><b data-price></b><span data-per></span></p>
-      <p class="pl-gb">${icon('storage')}<span>${p.gb ? t('pl.gb', { n: bytes(p.gb * 1e9, lang) }) : t('pl.gbAny')}</span></p>
-      <ul>${t('pl.' + p.id + 'L').split('|').map((x) => `<li>${icon('check')}<span>${x}</span></li>`).join('')}${p.later ? t('pl.' + p.id + 'N').split('|').map((x) => `<li class="is-later">${icon('clock')}<span>${x}</span></li>`).join('') : ''}</ul>
-      <button class="btn ${p.best ? 'btn--primary' : 'btn--quiet'}" type="button" data-choose="${p.id}"></button></section>`).join('')}</div>
-    <p class="pl-foot">${t('pl.foot')}</p></div>`;
-  const best = $('.pl-card.is-best'); oweLight(best, '1.35 -.24');
-  const show = (rollIt) => {
-    PLANS.forEach((p) => {
-      const c = $(`[data-plan="${p.id}"]`), b = $('[data-price]', c), v = p.price ? p.price[planYear ? 1 : 0] : null, w = want?.id === p.id && want.year === planYear;
-      if (v == null) b.textContent = t('pl.ask');
-      else { const from = +(b.dataset.count ?? v); b.dataset.count = v; b.innerHTML = bigMoney(v, 'CZK'); b.dataset.fmt = 'money'; b.dataset.cur = 'CZK'; if (rollIt && from !== v) roll([{ el: b, from }], 420); }
-      $('[data-per]', c).textContent = v == null ? t('pl.perAsk') : v === 0 ? t('pl.perFree') : planYear ? t('pl.perYear', { n: kc(v * 12) }) : t('pl.perMonth');
-      const btn = $('[data-choose]', c); btn.disabled = p.id === have; btn.textContent = p.id === have ? t('pl.have') : w ? t('pl.chosen') : p.price ? t('pl.pick') : t('pl.talk');
-      c.classList.toggle('is-chosen', w && p.id !== have);
-    });
-  };
-  show();
-  $$('[data-year]').forEach((b) => b.addEventListener('click', () => { planYear = !!b.dataset.year; $$('[data-year]').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); show(true); }));
-  $$('[data-choose]').forEach((b) => b.addEventListener('click', () => {
-    const p = PLANS.find((x) => x.id === b.dataset.choose), dlg = document.createElement('dialog'), v = p.price?.[planYear ? 1 : 0], on = want?.id === p.id && want.year === planYear;
-    dlg.className = 'dlg'; dlg.setAttribute('aria-labelledby', 'pl-t');
-    // no payment gate is connected, so the window says so and takes no card
-    dlg.innerHTML = `<form method="dialog" class="dlg-card"><div class="dlg-head"><h2 id="pl-t">${t('pl.' + p.id)}</h2><button class="icon-btn" type="button" data-x aria-label="${t('c.close')}">${icon('x')}</button></div>
-      <dl class="pl-sum"><div><dt>${t('st.title')}</dt><dd>${p.gb ? bytes(p.gb * 1e9, lang) : t('pl.ask')}</dd></div><div><dt>${t('pl.billing')}</dt><dd>${t(planYear ? 'pl.year' : 'pl.month')}</dd></div><div><dt>${t('pl.price')}</dt><dd>${v == null ? t('pl.ask') : planYear ? t('pl.sumYear', { n: kc(v * 12) }) : t('pl.sumMonth', { n: kc(v) })}</dd></div></dl>
-      <p class="dlg-note">${t('pl.noPay')}</p>
-      <div class="dlg-actions"><button class="btn btn--quiet" value="no">${t(on ? 'pl.drop' : 'c.cancel')}</button><button class="btn btn--primary" value="yes">${t(on ? 'c.ok' : 'pl.save')}</button></div></form>`;
-    openDialog(dlg, (r) => { if (r === 'yes' && !on) { store.update((x) => { x.settings.wantPlan = { id: p.id, year: planYear }; }); toast(t('pl.saved')); drawPlans(); } if (r === 'no' && on) { store.update((x) => { delete x.settings.wantPlan; }); drawPlans(); } });
-  }));
-}
+addEventListener('store:full', () => toast(t('st.full'), { label: t('st.more'), run: () => { location.href = new URL('../membership/', document.baseURI).href; } }));
 function navCounts() {
   drawStore();
   bellDot();

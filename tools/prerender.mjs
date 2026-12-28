@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { STR } from '../assets/js/i18n.js';
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const files = ['index.html', '404.html', 'privacy/index.html', 'terms/index.html', 'app/index.html'];
+const files = ['index.html', '404.html', 'privacy/index.html', 'terms/index.html', 'membership/index.html', 'app/index.html'];
 let n = 0;
 for (const f of files) {
   const src = readFileSync(f, 'utf8');

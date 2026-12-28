@@ -85,10 +85,10 @@ function fitDash() {
   const f = $('[data-dash-frame]');
   if (f) f.style.setProperty('--ds', f.clientWidth / 1536);
 }
-// callouts: cards in the space beside the flattened dashboard, each tied by a thin line to the edge of its own part.
-// [the part, the side of it the line meets, how far down that side (0 to 1), side of the card, y % of the card centre, i18n key]
-const CALLOUTS = [['.dm-owe', 'l', 0.4, 'l', 14, 'l.c2'], ['.dm-side a:nth-of-type(6)', 'i', 0.5, 'l', 46, 'l.c1'], ['.dm-mid .dm-card', 'l', 0.3, 'l', 78, 'l.c3'], ['.dm-year', 'r', 0.3, 'r', 78, 'l.c4'], ['.dm-todo', 'r', 0.5, 'r', 30, 'l.c5']];
-const CARD_W = 212, GAP = 26, END_ZOOM = 0.76;
+// callouts: cards in the space beside the flattened dashboard, each tied by a long, soft line to its own part.
+// [the part, the side of it the line meets, how far inside (px of the dashboard), how far down that side (0 to 1), side of the card, card above (-1) or below (1) the point, i18n key]
+const CALLOUTS = [['.dm-owe', 'l', 0, 0.4, 'l', -1, 'l.c2'], ['.dm-side a:nth-of-type(6)', 'l', 6, 0.5, 'l', 1, 'l.c1'], ['.dm-mid .dm-card', 'l', 0, 0.3, 'l', 1, 'l.c3'], ['.dm-year h4', 'r', 96, 0.5, 'r', -1, 'l.c4'], ['.dm-todo h4', 'r', 96, 0.5, 'r', -1, 'l.c5']];
+const CARD_W = 212, END_ZOOM = 0.72;
 // Cards, lines and dots are built once; a language change only swaps the words.
 function drawCallouts() {
   const host = $('[data-callouts]');
@@ -97,9 +97,9 @@ function drawCallouts() {
     $('[data-co-lines]').innerHTML = CALLOUTS.map(() => '<path pathLength="1" stroke-dashoffset="1"/><circle class="end" r="3"/><circle class="tip" r="3.5"/>').join('');
     CALLOUTS.forEach((_, i) => host.insertAdjacentHTML('beforeend', `<div class="co co-${i + 1}"><b></b><span></span></div>`));
   }
-  $$('.co', host).forEach((c, i) => { const k = CALLOUTS[i][5]; c.querySelector('b').textContent = t(k + 't', {}, lang); c.lastChild.textContent = t(k + 'd', {}, lang); });
+  $$('.co', host).forEach((c, i) => { const k = CALLOUTS[i][6]; c.querySelector('b').textContent = t(k + 't', {}, lang); c.lastChild.textContent = t(k + 'd', {}, lang); });
   const list = $('[data-show-list]');
-  if (list) list.innerHTML = CALLOUTS.map(([, , , , , k], i) => `<li class="co-${i + 1}"><b>${t(k + 't', {}, lang)}</b><span>${t(k + 'd', {}, lang)}</span></li>`).join('');
+  if (list) list.innerHTML = CALLOUTS.map(([, , , , , , k], i) => `<li class="co-${i + 1}"><b>${t(k + 't', {}, lang)}</b><span>${t(k + 'd', {}, lang)}</span></li>`).join('');
   layoutCallouts();
 }
 // Places everything for the flat, settled dashboard. The geometry is worked out (not measured from the
@@ -112,22 +112,21 @@ function layoutCallouts() {
   const cards = $$('.co', host), paths = $$('[data-co-lines] path'), ends = $$('[data-co-lines] .end'), tips = $$('[data-co-lines] .tip');
   const dm = $('[data-dash]', frame);
   // where a part sits inside the dashboard, in its own 1536 x 960 pixels, so no transform can disturb it
-  const spot = (sel, edge, at) => {
+  const spot = (sel, edge, inset, at) => {
     const el = $(sel, dm);
     let x = 0, y = 0;
     for (let n = el; n && n !== dm; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; }
-    return [((x + (edge === 'r' ? el.offsetWidth : edge === 'i' ? 6 : 0)) / 1536) * 100, ((y + el.offsetHeight * at) / 960) * 100];
+    return [((x + (edge === 'r' ? el.offsetWidth - inset : inset)) / 1536) * 100, ((y + el.offsetHeight * at) / 960) * 100];
   };
-  CALLOUTS.forEach(([sel, edge, at, side, cy], i) => {
-    const [x, y] = spot(sel, edge, at);
-    const c = cards[i];
+  // the cards stand as far out as the window allows, because a longer line is a calmer line
+  const out = (innerWidth - W) / 2 + fx - CARD_W - 20, gap = Math.max(24, Math.min(120, out));
+  CALLOUTS.forEach(([sel, edge, inset, at, side, way], i) => {
+    const [x, y] = spot(sel, edge, inset, at), c = cards[i];
     c.style.width = `${CARD_W}px`;
-    const h = c.offsetHeight;
-    const left = side === 'l' ? fx - GAP - CARD_W : fx + fw + GAP;
-    const top = fy + (fh * cy) / 100 - h / 2;
-    c.style.left = `${left}px`; c.style.top = `${top}px`;
-    const px = fx + (fw * x) / 100, py = fy + (fh * y) / 100;
-    const sx = side === 'l' ? left + CARD_W : left, sy = top + h / 2, mx = (sx + px) / 2;
+    const h = c.offsetHeight, left = side === 'l' ? fx - gap - CARD_W : fx + fw + gap, px = fx + (fw * x) / 100, py = fy + (fh * y) / 100, sx = side === 'l' ? left + CARD_W : left;
+    // a line falls by at most half of its length across: then the curve stays soft and never turns back
+    const sy = py + way * Math.min(92, Math.abs(px - sx) * 0.48), mx = (sx + px) / 2;
+    c.style.left = `${left}px`; c.style.top = `${sy - h / 2}px`;
     paths[i].setAttribute('d', `M${sx.toFixed(1)},${sy.toFixed(1)} C${mx.toFixed(1)},${sy.toFixed(1)} ${mx.toFixed(1)},${py.toFixed(1)} ${px.toFixed(1)},${py.toFixed(1)}`);
     ends[i].setAttribute('cx', sx.toFixed(1)); ends[i].setAttribute('cy', sy.toFixed(1));
     tips[i].setAttribute('cx', px.toFixed(1)); tips[i].setAttribute('cy', py.toFixed(1));
@@ -195,7 +194,7 @@ function phone() {
 }
 
 // ---- tour: Design, Fill, Send move on their own; the timer never waits for the pointer ----
-let tab = 0, wrapping = false;
+let tab = 0, swapT = 0;
 const PALETTES = { paper: ['#efeeeb', '#151515', '#e8401c'], midsheet: ['#0f0f10', '#f4f3f1', '#ff7a45'], wave: ['#000000', '#1d1d1f', '#3b6dff', '#ff5a4a'] };
 // ways an invoice PDF can reach a client: a plain icon and the name shown on hover
 const WAYS = [['mail', 'E-mail'], ['inbox', 'Outlook'], ['sms', 'SMS'], ['call', 'WhatsApp'], ['pdf', 'PDF'], ['forum', 'Messenger'], ['camera', 'Instagram'], ['like', 'Facebook'], ['chat', 'WeChat'], ['code', 'GitHub'], ['tag', 'Slack']];
@@ -204,7 +203,7 @@ function drawSlides() {
   if (!track) return;
   const send = `<div class="send" aria-hidden="true"><div class="send-from">${ic('share')}</div><div class="send-way">${WAYS.map(([w, n], k) => `<span style="--k:${k}"><i>${ic(w)}</i><b>${n}</b></span>`).join('')}</div></div>`;
   const sheets = '<div class="sl-sheets"></div>';
-  track.innerHTML = [sheets, '<div class="fl" aria-hidden="true"></div>', send, sheets].map((h, i) => `<div class="slide" ${i === 3 ? 'aria-hidden="true"' : ''}>${h}</div>`).join('');
+  track.innerHTML = [sheets, '<div class="fl" aria-hidden="true"></div>', send].map((h) => `<div class="slide">${h}</div>`).join('');
   fillSlide($('.fl', track), lang);
   $$('.sl-sheets', track).forEach((row) => row.replaceChildren(...['paper', 'midsheet', 'wave'].map((id) => {
     const el = document.createElement('div');
@@ -258,20 +257,20 @@ function setTabText(text, animate) {
     el.classList.remove('pre');
   }, 280);
 }
+// what was there shrinks a little and fades away; only then the next one fades in, on the same spot
 function goTab(i, animate = true) {
-  const track = $('[data-track]');
-  const wrap = i === 0 && tab === 2 && animate && !reduceMotion();
+  const track = $('[data-track]'), slides = $$('.slide', track), soft = animate && !reduceMotion(), before = tab;
   tab = i;
   $$('[data-tab]').forEach((b, k) => { b.setAttribute('aria-selected', String(k === i)); b.tabIndex = k === i ? 0 : -1; });
   setTabText(t(`l.t${i + 1}d`, {}, lang), animate);
   startTimer();
   layoutTab(animate);
-  track.style.transition = animate ? '' : 'none';
-  // the slide coming in plays its entrance; the copy at the end stands in for the first one
-  $$('.slide', track).forEach((sl, k) => sl.classList.toggle('is-on', k === i || (wrap && k === 3)));
-  playFill($('.fl', track), i === 1);
-  wrapping = wrap;
-  track.style.transform = `translateX(${wrap ? -300 : -i * 100}%)`;
+  clearTimeout(swapT);
+  track.classList.toggle('is-cut', !soft);
+  slides.forEach((sl, k) => { sl.classList.toggle('is-out', soft && k !== i && (k === before || sl.classList.contains('is-out'))); sl.classList.toggle('is-on', k === i); });
+  // the form of Fill stays whole while it fades out, and starts to fill in when it is back
+  if (!soft) playFill($('.fl', track), i === 1);
+  else swapT = setTimeout(() => { slides.forEach((sl) => sl.classList.remove('is-out')); playFill($('.fl', track), i === 1); }, i === 1 ? 340 : 460);
 }
 function tour() {
   const el = $('[data-tour]');
@@ -283,13 +282,6 @@ function tour() {
     const n = (tab + (e.key === 'ArrowRight' ? 1 : 2)) % 3;
     goTab(n); $(`[data-tab="${n}"]`).focus();
   });
-  // after the copy of the first slide has come in, jump back to the real one without anyone seeing
-  track.addEventListener('transitionend', (e) => {
-    if (e.target !== track || !wrapping) return;
-    wrapping = false;
-    track.style.transition = 'none';
-    track.style.transform = 'translateX(0)';
-  });
   // the orange fill is the timer: when it is full, the next slide comes in
   list.addEventListener('animationend', (e) => { if (e.animationName === 'prog') goTab((tab + 1) % 3); });
   // the timer runs only while the section is on screen, and starts over from Design each time it is reached
@@ -299,7 +291,7 @@ function tour() {
     if (en.isIntersecting === seen) return;
     seen = en.isIntersecting;
     el.classList.toggle('paused', !seen);
-    if (seen) { wrapping = false; goTab(0, false); }
+    if (seen) goTab(0, false);
   }, { threshold: 0.35 }).observe(el);
   addEventListener('resize', () => { layoutTab(false); linkFill($('.fl', track)); });
   document.fonts?.ready.then(() => layoutTab(false));

@@ -12,20 +12,32 @@ const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); retu
 // localStorage holds about 5 MB. Data that outgrows it moves to IndexedDB, which has room for gigabytes; localStorage then only
 // says where it went. It is read once at the start and kept here, so the rest of the app can go on asking for it at any time.
 const MOVED = 'idb';
-let big = { key: '', json: '' }, writing = Promise.resolve();
-const idb = (mode, fn) => new Promise((ok, no) => {
+const SMALL = 2e6; // characters; below this the data always lives in localStorage, where a save is finished at once
+let big = { key: '', json: '' }, writing = Promise.resolve(), pending = 0, base = null;
+// one connection stays open, so a save starts immediately and is not lost when the page is left right after it
+const open = () => (base ||= new Promise((ok, no) => {
   const q = indexedDB.open(ROOT, 1);
   q.onupgradeneeded = () => q.result.createObjectStore('data');
-  q.onerror = () => no(q.error);
-  q.onsuccess = () => { const db = q.result, tx = db.transaction('data', mode), rq = fn(tx.objectStore('data')); tx.oncomplete = () => { db.close(); ok(rq?.result); }; tx.onerror = tx.onabort = () => { db.close(); no(tx.error); }; };
-});
-const readData = (key) => { const v = read(key, null); if (v !== MOVED) return v; try { return big.key === key ? JSON.parse(big.json) : null; } catch { return null; } };
+  q.onerror = () => { base = null; no(q.error); };
+  q.onsuccess = () => { q.result.onclose = q.result.onversionchange = () => { q.result.close(); base = null; }; ok(q.result); };
+}));
+const idb = (mode, fn) => open().then((db) => new Promise((ok, no) => { const tx = db.transaction('data', mode), rq = fn(tx.objectStore('data')); tx.oncomplete = () => ok(rq?.result); tx.onerror = tx.onabort = () => no(tx.error); }));
+if (typeof addEventListener === 'function') addEventListener('beforeunload', (e) => { if (pending) e.preventDefault(); });
+const readData = (key) => { const v = read(key, null); if (v !== MOVED && big.key !== key) return v; try { return big.key === key ? JSON.parse(big.json) : null; } catch { return null; } };
 function writeData(key, json) {
-  if (read(key, null) !== MOVED) { try { localStorage.setItem(key, json); return true; } catch { /* too large for localStorage */ } }
+  const moved = read(key, null) === MOVED;
+  if (!moved || json.length < SMALL) {
+    try {
+      localStorage.setItem(key, json);
+      if (moved) { big = { key: '', json: '' }; writing = writing.then(() => idb('readwrite', (s) => s.delete(key))).catch(() => {}); }
+      return true;
+    } catch { /* too large for localStorage */ }
+  }
   if (typeof indexedDB === 'undefined') return false;
-  const first = big.key !== key;
   big = { key, json };
-  writing = writing.then(() => idb('readwrite', (s) => s.put(json, key))).then(() => { if (first || read(key, null) !== MOVED) write(key, MOVED); }).catch(() => dispatchEvent(new Event(LIMIT_EVENT)));
+  pending++;
+  // the old copy in localStorage is replaced by the note only after the new one is safe
+  writing = writing.then(() => idb('readwrite', (s) => s.put(json, key))).then(() => write(key, MOVED)).catch(() => dispatchEvent(new Event(LIMIT_EVENT))).then(() => { pending--; });
   return true;
 }
 const size = (json) => new TextEncoder().encode(json).length;
@@ -93,7 +105,7 @@ export const store = {
     const u = this.session();
     if (!u) return 0;
     const key = DATA(u.email);
-    if (read(key, null) === MOVED) return size(big.json);
+    if (big.key === key) return size(big.json);
     try { return size(localStorage.getItem(key) || ''); } catch { return 0; }
   },
   flushed() { return writing; },

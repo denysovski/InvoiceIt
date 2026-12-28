@@ -39,9 +39,9 @@ with sync_playwright() as p:
     # landing
     pg.goto(BASE); pg.wait_for_timeout(1200)
     check('landing has one h1', pg.locator('h1').count() == 1)
-    check('landing nav has three links and one call to action', pg.locator('.nav-links a').count() == 3 and pg.locator('.nav-end a.btn').count() == 1)
+    check('landing nav has four links and one call to action', pg.locator('.nav-links a').count() == 4 and pg.locator('.nav-end a.btn').count() == 1)
     check('landing draws the dashboard mock', pg.locator('[data-dash] .dm-card').count() >= 7)
-    check('landing tour has three slides and a loop copy', pg.locator('[data-track] .slide').count() == 4)
+    check('landing tour has three slides, one shown', pg.locator('[data-track] .slide').count() == 3 and pg.locator('.slide.is-on').count() == 1)
     check('landing lists five things', pg.locator('.list5-rows .l5').count() == 5)
     check('landing phone has a screen', pg.locator('.ph-screen img').count() == 1)
     check('closing card has no moving canvas', pg.locator('.end canvas').count() == 0)
@@ -210,12 +210,14 @@ with sync_playwright() as p:
     check('the chosen view stays', pg.locator('.inv-card').count() == n); pg.click('[data-look="table"]'); pg.wait_for_timeout(900); check('and back to the table', pg.locator('.tbl tbody tr').count() == n)
 
     # storage and plans
-    pg.click('[data-store]'); pg.wait_for_timeout(500)
-    check('storage shows the free 10 GB and leads to the plans', '10 GB' in pg.inner_text('[data-store]') and '/plans' in pg.url and pg.locator('.pl-card').count() == 4)
-    check('free is the plan in use', pg.is_disabled('[data-choose="free"]')); y = pg.inner_text('[data-plan="solo"] [data-price]'); pg.click('[data-year=""]'); pg.wait_for_timeout(600)
+    check('storage shows the free 10 GB', '10 GB' in pg.inner_text('[data-store]'))
+    pg.click('[data-store]'); pg.wait_for_timeout(900)
+    check('storage leads to the membership page', pg.url.endswith('/membership/') and pg.locator('.pl-card').count() == 4)
+    y = pg.inner_text('[data-plan="solo"] [data-price]'); pg.click('[data-year=""]'); pg.wait_for_timeout(700)
     check('monthly costs more than yearly', pg.inner_text('[data-plan="solo"] [data-price]') != y)
-    pg.click('[data-choose="solo"]'); pg.wait_for_timeout(400); check('the window says that nothing is charged', 'nothing is charged' in pg.inner_text('dialog')); pg.click('dialog [value="yes"]'); pg.wait_for_timeout(500)
-    check('the choice is kept, the plan stays free', pg.locator('.pl-card.is-chosen').count() == 1 and pg.is_disabled('[data-choose="free"]'))
+    pg.click('[data-choose="solo"]'); pg.wait_for_timeout(400); check('the window says that nothing is charged', 'nothing is charged' in pg.inner_text('dialog').lower()); pg.click('dialog [value="yes"]'); pg.wait_for_timeout(500)
+    check('the choice is kept', pg.locator('.pl-card.is-chosen').count() == 1 and pg.locator('dialog').count() == 0)
+    pg.goto(BASE + 'app/?r=invoices'); pg.wait_for_timeout(800)
     # data that outgrows localStorage moves to IndexedDB and is there after a reload
     ok = pg.evaluate("async () => { const { store } = await import('/assets/js/store.js'); store.update((d) => { d.big = 'x'.repeat(7e6); }); await store.flushed(); return [store.used() > 7e6, localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('invoiceit:data:'))).length]; }")
     pg.reload(); pg.wait_for_timeout(900)
