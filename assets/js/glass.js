@@ -1,5 +1,5 @@
-// Two panes of real glass on a client card. Every client has a light of its own: one of five kinds, with a place, a size and two
-// colours near the accent, all worked out from the client's id, so it is random but stays the same. One WebGL context draws it and the panes over it, then the
+// Two panes of real glass on a client card. Every client has a light of its own: one of five kinds, with a place, a size and a
+// shade of the accent, all worked out from the client's id, so it is random but stays the same. One WebGL context draws it and the panes over it, then the
 // picture is copied into the canvas of the card, so thirty cards cost one context and nothing runs while nobody looks.
 // The rim of a pane is a rounded slope: its angle bends the ray by Snell's law (1.5) and splits a little colour, the middle is flat.
 // Without WebGL the panes stay as dash.css draws them: a glow behind frosted panels.
@@ -16,7 +16,7 @@ vec3 room(vec2 p){float w=R.x,y=R.y-p.y,up=smoothstep(215.,45.,y);
  if(K==3){float v=y+13.*sin(p.x*(.014+.012*P.z)+t)+7.*sin(p.x*.041+t*2.);f=.5+.5*cos(v*(.062+.03*P.w));f*=smoothstep(190.,20.,v);e=pow(f,5.);g=max(g,up*.6*exp(-pow(v/118.,2.)));}
  if(K==4){vec2 c=vec2(w*(.18+.64*P.x),-168.-60.*P.z);float l=length(q-c)-(236.+58.*P.z+22.*P.w);f=l<0.?.22+.78*exp(l*.03):exp(-l*.045);e=exp(-pow(l/11.,2.))*(.35+.65*exp(-pow((p.x-c.x)/(w*.3),2.)));g=max(g*.55,up*(l<0.?.5*exp(l*.02):.62*exp(-l*.03)));}
  vec3 col=mix(C,E,smoothstep(.12,.88,p.x/w+.22*sin(y*.02+t)));
- return vec3(.0066,.0066,.0075)+col*g*(.4+.48*min(f,1.2))+(col*.5+vec3(.16)*L)*min(e,1.)*g*.46;}
+ return vec3(.0066,.0066,.0075)+(col*g*(.4+.48*min(f,1.2))+col*(.5+.35*L)*min(e,1.)*g*.46)*.56;}
 vec3 soft(vec2 p,float r){vec3 c=vec3(0.);float n=0.;for(int i=0;i<16;i++){float f=float(i)+.5,q=sqrt(f/16.),a=f*2.399963,k=1.-q*.5;c+=room(p+vec2(cos(a),sin(a))*q*r)*k;n+=k;}return c/n;}
 float h1(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 void main(){vec2 p=vec2(gl_FragCoord.x,R.y*D-gl_FragCoord.y)/D;vec3 c=room(p);vec2 l=normalize(vec2(-.55,-.84));
@@ -56,28 +56,20 @@ function dice(text) {
   for (const c of String(text)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
   return Array.from({ length: 6 }, () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h = Math.imul(h ^ (h >>> 13), 3266489909); h ^= h >>> 16; return (h >>> 0) / 4294967296; });
 }
-// the accent with its hue moved; a grey accent stays grey
-function turned(hex, deg) {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255), max = Math.max(r, g, b), d = max - Math.min(r, g, b), l = max - d / 2, s = d ? d / (1 - Math.abs(2 * l - 1)) : 0;
-  const h = (d ? (max === r ? (g - b) / d : max === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60 : 0) + deg, a = s * Math.min(l, 1 - l), f = (n) => { const k = (((n + h / 30) % 12) + 12) % 12; return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1)); };
-  return [f(0), f(8), f(4)];
-}
-const tone = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)), max = Math.max(r, g, b), d = max - Math.min(r, g, b) || 1; return ((max === r ? (g - b) / d : max === g ? (b - r) / d + 2 : (r - g) / d + 4) * 60 + 360) % 360; };
 function paint(card, { rnd, kind }) {
   const panes = [...card.querySelectorAll('[data-pane]')];
   if (panes.length !== 2 || !card.clientWidth || !start()) return;
   const W = card.clientWidth, H = card.clientHeight, D = Math.min(devicePixelRatio || 1, 2), w = Math.round(W * D), h = Math.round(H * D);
   let to = card.querySelector('canvas.cl-glass');
   if (!to) { to = document.createElement('canvas'); to.className = 'cl-glass'; to.setAttribute('aria-hidden', 'true'); card.prepend(to); }
-  // two colours on the same side of the accent or across it; each is dimmed until white words on the glass can be read
-  const hex = getComputedStyle(document.documentElement).getPropertyValue('--orange').trim(), home = tone(hex), hue = -52 + 104 * rnd[4], step = (rnd[5] < 0.5 ? -1 : 1) * (18 + 26 * rnd[3]);
-  // dark yellow turns to mud, so a hue that would land there goes to the other side of the accent
-  const muddy = (deg) => { const h = (((home + deg) % 360) + 360) % 360; return h > 38 && h < 105 && !(home > 38 && home < 105); };
-  const safe = (deg) => { const c = turned(hex, muddy(deg) ? -deg * 0.9 : Math.max(-68, Math.min(58, deg))).map(linear), dim = Math.min(1, 0.25 / (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2])); return c.map((v) => v * dim); };
+  // only the accent on black: one end of the light is the accent, the other a darker shade of it. A light accent is dimmed until
+  // white words on the glass can be read
+  const hex = getComputedStyle(document.documentElement).getPropertyValue('--orange').trim(), base = [1, 3, 5].map((i) => linear(parseInt(hex.slice(i, i + 2), 16) / 255));
+  const dim = Math.min(1, 0.25 / (0.2126 * base[0] + 0.7152 * base[1] + 0.0722 * base[2])), shade = (k) => base.map((v) => v * dim * k), deep = 0.34 + 0.3 * rnd[3], flip = rnd[5] < 0.5;
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   gl.viewport(0, 0, w, h);
   gl.uniform2f(U.R, W, H); gl.uniform1f(U.D, D); gl.uniform1f(U.L, 0.8);
-  gl.uniform3fv(U.C, safe(hue)); gl.uniform3fv(U.E, safe(hue + step)); gl.uniform4f(U.P, rnd[0], rnd[1], rnd[2], rnd[3]); gl.uniform1i(U.K, kind);
+  gl.uniform3fv(U.C, shade(flip ? deep : 1)); gl.uniform3fv(U.E, shade(flip ? 1 : deep)); gl.uniform4f(U.P, rnd[0], rnd[1], rnd[2], rnd[3]); gl.uniform1i(U.K, kind);
   const at = (el) => { let x = 0, y = 0; for (let n = el; n && n !== card; n = n.offsetParent) { x += n.offsetLeft; y += n.offsetTop; } return [x + el.offsetWidth / 2, y + el.offsetHeight / 2, el.offsetWidth / 2, el.offsetHeight / 2]; };
   gl.uniform4fv(U.B, panes.flatMap(at)); gl.uniform1f(U.Q, parseFloat(getComputedStyle(panes[0]).borderTopLeftRadius) || 16);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
