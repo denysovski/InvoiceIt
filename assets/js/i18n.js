@@ -201,7 +201,7 @@ export const STR = {
     'pf.dataBody': 'Everything is stored in this browser only. Download a copy now and then, and before you clear your browser data.',
 
     // common
-    'side.work': 'Work', 'side.design': 'Design', 'side.account': 'Account', 'tb.search': 'Search invoices and clients', 'tb.noResults': 'Nothing found.',
+    'side.work': 'Work', 'side.design': 'Design', 'tb.search': 'Search invoices and clients', 'tb.noResults': 'Nothing found.',
     'ov.outstanding': 'Clients owe you', 'ov.paidMonth': 'Paid this month', 'ov.vsLast': 'vs last month', 'ov.noCompare': 'Nothing paid last month to compare',
     'ov.invYear': 'Invoiced this year', 'ov.invYearFoot': '{n} invoices issued', 'ov.avgPay': 'Average time to pay', 'ov.days': '{n} days', 'ov.avgFoot': 'from {n} paid invoices, you give them {d}', 'ov.noPaid': 'Shown once an invoice is marked paid',
     'ov.paidShare': '{p} % of this year paid', 'ov.chart': 'Invoiced by month', 'ov.m6': '6 months', 'ov.m12': '12 months', 'ov.legPaid': 'Paid', 'ov.legOpen': 'Not paid yet',
@@ -214,7 +214,7 @@ export const STR = {
     'pk.paid': 'Paid on {d}', 'pk.draft': 'Not sent yet', 'pk.gotIt': 'Mark as paid', 'pk.finish': 'Finish the invoice', 'pk.edit': 'Open in the editor',
     'rm.do': 'Send a reminder', 'rm.title': 'Payment reminder', 'rm.times': 'reminded {n}×', 'rm.last': 'Last reminder', 'rm.count': 'Reminded {n}× so far', 'rm.never': 'No reminder sent yet', 'rm.lastOn': 'Last on {d}.', 'rm.drop': 'This one lowers the score to {n}.',
     'rm.kind': 'Type of email', 'rm.k_formal': 'Formal reminder', 'rm.k_warning': 'Warning', 'rm.k_final': 'Last chance', 'rm.subj': 'Subject', 'rm.text': 'Message',
-    'rm.note': 'You send the message from your own email. InvoiceIt sends nothing by itself.', 'rm.noMail': 'This client has no email saved. Add the address in your mail.', 'rm.noteFinal': 'Before going to court, send this by registered post too, at least 7 days ahead.', 'rm.copy': 'Copy the text', 'rm.mail': 'Open in email', 'rm.copied': 'Text copied, reminder noted.', 'rm.opened': 'Email opened, reminder noted.',
+    'rm.noMail': 'This client has no email saved. Add the address in your mail.', 'rm.noteFinal': 'Before going to court, send this by registered post too, at least 7 days ahead.', 'rm.copy': 'Copy the text', 'rm.mail': 'Open in email', 'rm.copied': 'Text copied, reminder noted.', 'rm.opened': 'Email opened, reminder noted.',
     'sc.title': 'Payment score', 'sc.of': '{n} out of 100', 'sc.out': 'out of 100', 'sc.good': 'Reliable', 'sc.fair': 'Sometimes late', 'sc.poor': 'Risky', 'sc.none': 'No score yet', 'sc.noneD': 'It appears with the first paid or late invoice.', 'sc.onTimeOf': '{a} of {b} on time',
     'sc.n_onTime': 'Paid on time', 'sc.n_late': 'Paid late', 'sc.n_overdue': 'Overdue now', 'sc.n_cancelled': 'Cancelled', 'sc.n_reminders': 'Reminders sent', 'sc.how': 'On time counts 100 points, later payments and cancellations less. The score is the average, minus 4 for each reminder.',
     'nt.title': 'Notifications', 'nt.none': 'Nothing has happened yet. Reminders, late invoices and payments show up here.', 'nt.new': 'New', 'nt.today': 'today', 'nt.yesterday': 'yesterday', 'nt.g_today': 'Today', 'nt.g_week': 'Last 7 days', 'nt.g_older': 'Earlier',
@@ -425,7 +425,7 @@ export const STR = {
     'pf.deleteAccount': 'Smazat účet', 'pf.deleteQ': 'Smazat účet a všechny faktury v tomto prohlížeči? Tento krok nejde vrátit.', 'pf.dataTitle': 'Vaše data',
     'pf.dataBody': 'Vše je uložené jen v tomto prohlížeči. Občas si stáhněte zálohu, a vždy před vymazáním dat prohlížeče.',
 
-    'side.work': 'Práce', 'side.design': 'Design', 'side.account': 'Účet', 'tb.search': 'Hledat faktury a klienty', 'tb.noResults': 'Nic nenalezeno.',
+    'side.work': 'Práce', 'side.design': 'Design', 'tb.search': 'Hledat faktury a klienty', 'tb.noResults': 'Nic nenalezeno.',
     'ov.outstanding': 'Klienti vám dluží', 'ov.paidMonth': 'Zaplaceno tento měsíc', 'ov.vsLast': 'oproti minulému měsíci', 'ov.noCompare': 'Minulý měsíc nebylo co porovnat',
     'ov.invYear': 'Vyfakturováno letos', 'ov.invYearFoot': 'Vystavené faktury: {n}', 'ov.avgPay': 'Průměrná doba úhrady', 'ov.days': '{n} dní', 'ov.avgFoot': 'Zaplacené faktury: {n}, splatnost {d}', 'ov.noPaid': 'Zobrazí se po první zaplacené faktuře',
     'ov.paidShare': 'Letos zaplaceno: {p} %', 'ov.chart': 'Vyfakturováno po měsících', 'ov.m6': '6 měsíců', 'ov.m12': '12 měsíců', 'ov.legPaid': 'Zaplaceno', 'ov.legOpen': 'Zatím nezaplaceno',
@@ -438,7 +438,7 @@ export const STR = {
     'pk.paid': 'Zaplaceno {d}', 'pk.draft': 'Zatím neodeslaná', 'pk.gotIt': 'Označit jako zaplacenou', 'pk.finish': 'Dokončit fakturu', 'pk.edit': 'Otevřít v editoru',
     'rm.do': 'Poslat upomínku', 'rm.title': 'Upomínka platby', 'rm.times': 'upozorněno {n}×', 'rm.last': 'Poslední upomínka', 'rm.count': 'Zatím upozorněno {n}×', 'rm.never': 'Zatím bez upomínky', 'rm.lastOn': 'Naposledy {d}.', 'rm.drop': 'Tato upomínka sníží skóre na {n}.',
     'rm.kind': 'Typ e-mailu', 'rm.k_formal': 'Formální upomínka', 'rm.k_warning': 'Varování', 'rm.k_final': 'Poslední výzva', 'rm.subj': 'Předmět', 'rm.text': 'Zpráva',
-    'rm.note': 'Zprávu odešlete ze svého e-mailu. InvoiceIt sám nic neposílá.', 'rm.noMail': 'U klienta chybí e-mail. Adresu doplňte ve své poště.', 'rm.noteFinal': 'Před podáním žaloby pošlete výzvu i doporučeně, nejméně 7 dní předem.', 'rm.copy': 'Zkopírovat text', 'rm.mail': 'Otevřít v e-mailu', 'rm.copied': 'Text je zkopírovaný, upomínka zapsaná.', 'rm.opened': 'E-mail je otevřený, upomínka zapsaná.',
+    'rm.noMail': 'U klienta chybí e-mail. Adresu doplňte ve své poště.', 'rm.noteFinal': 'Před podáním žaloby pošlete výzvu i doporučeně, nejméně 7 dní předem.', 'rm.copy': 'Zkopírovat text', 'rm.mail': 'Otevřít v e-mailu', 'rm.copied': 'Text je zkopírovaný, upomínka zapsaná.', 'rm.opened': 'E-mail je otevřený, upomínka zapsaná.',
     'sc.title': 'Platební skóre', 'sc.of': '{n} ze 100', 'sc.out': 'ze 100', 'sc.good': 'Spolehlivý', 'sc.fair': 'Občas platí pozdě', 'sc.poor': 'Rizikový', 'sc.none': 'Zatím bez skóre', 'sc.noneD': 'Objeví se s první zaplacenou nebo opožděnou fakturou.', 'sc.onTimeOf': 'Včas {a} z {b}',
     'sc.n_onTime': 'Zaplaceno včas', 'sc.n_late': 'Zaplaceno pozdě', 'sc.n_overdue': 'Teď po splatnosti', 'sc.n_cancelled': 'Zrušeno', 'sc.n_reminders': 'Odeslané upomínky', 'sc.how': 'Platba včas má 100 bodů, pozdější platby a zrušení méně. Skóre je průměr, za každou upomínku minus 4.',
     'nt.title': 'Upozornění', 'nt.none': 'Zatím se nic nestalo. Objeví se tu upomínky, opožděné faktury a platby.', 'nt.new': 'Nové', 'nt.today': 'dnes', 'nt.yesterday': 'včera', 'nt.g_today': 'Dnes', 'nt.g_week': 'Posledních 7 dní', 'nt.g_older': 'Dříve',

@@ -13,11 +13,11 @@
 <link rel="icon" href="../assets/img/favicon.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/fonts/host-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../assets/js/vendor/lenis.css">
-<link rel="stylesheet" href="../assets/css/base.css?v=50">
-<link rel="stylesheet" href="../assets/css/invoice.css?v=50">
-<link rel="stylesheet" href="../assets/css/app.css?v=50">
-<link rel="stylesheet" href="../assets/css/dash.css?v=50">
-<script type="module" src="../assets/js/app.js?v=50"></script>
+<link rel="stylesheet" href="../assets/css/base.css?v=52">
+<link rel="stylesheet" href="../assets/css/invoice.css?v=52">
+<link rel="stylesheet" href="../assets/css/app.css?v=52">
+<link rel="stylesheet" href="../assets/css/dash.css?v=52">
+<script type="module" src="../assets/js/app.js?v=52"></script>
 </head>
 <body class="app">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -110,7 +110,7 @@
       <button class="side-foot" type="button" data-acct aria-haspopup="menu" aria-expanded="false" data-i18n-attr="aria-label:app.account"><span class="av" data-av></span><span class="side-who"><b data-acct-name></b><span data-acct-email></span></span><svg class="icon side-more" aria-hidden="true"><use href="#i-chev"/></svg></button>
       <div class="menu side-menu" role="menu" data-acct-menu hidden>
         <p class="acct-who"><b data-acct-name></b><span data-acct-email></span></p>
-        <a role="menuitem" href="profile" data-route><svg class="icon"><use href="#i-user"/></svg><span data-i18n="app.profile">My profile</span></a>
+        <a role="menuitem" href="profile" data-route data-nav="profile"><svg class="icon"><use href="#i-user"/></svg><span data-i18n="app.profile">My profile</span></a>
         <hr>
         <a role="menuitem" href="settings" data-route data-nav="settings"><svg class="icon"><use href="#i-settings"/></svg><span data-i18n="app.settings">Settings</span></a>
         <div class="menu-row"><span><svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg><span data-i18n="lang.label">Language</span></span><div class="lang" role="group" data-i18n-attr="aria-label:lang.label"><button type="button" data-lang-btn="en" aria-pressed="true">EN</button><button type="button" data-lang-btn="cs" aria-pressed="false">CZ</button></div></div>
@@ -128,8 +128,6 @@
       <a href="editor" data-route data-nav="editor"><svg class="icon"><use href="#i-editor"/></svg><span data-i18n="app.editor">Editor</span></a>
       <a href="library" data-route data-nav="library"><svg class="icon"><use href="#i-library"/></svg><span data-i18n="app.library">Templates</span></a>
       <a href="templates" data-route data-nav="templates"><svg class="icon"><use href="#i-bookmark"/></svg><span data-i18n="app.mytemplates">My Templates</span></a>
-      <p class="side-label" data-i18n="side.account">Account</p>
-      <a href="profile" data-route data-nav="profile"><svg class="icon"><use href="#i-user"/></svg><span data-i18n="app.profile">My profile</span></a>
     </nav>
     <nav class="side-nav side-end" data-i18n-attr="aria-label:st.title">
       <a class="store" href="../membership/" data-store><svg class="st-ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="14"/><circle class="v" cx="18" cy="18" r="14" pathLength="100" stroke-dasharray="0 100" data-st-ring /></svg><div><p><b data-i18n="st.title">Storage</b><em data-st-pct></em></p><i><u data-st-bar></u></i><small data-st-txt></small></div></a>

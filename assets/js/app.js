@@ -11,6 +11,7 @@ import { randomData } from './demo.js';
 import './field.js';
 import { clientScore, scoreLevel, remindersOf, daysLate } from './score.js';
 import { limitOf, bytes, percent } from './plans.js';
+import { morph } from './morph.js';
 import { glassCards } from './glass.js';
 import { history as newsOf, unread } from './notify.js';
 import { KINDS, DEADLINE, nextKind, reminder } from './reminders.js';
@@ -476,7 +477,7 @@ function yearPie(year, cur) {
   // the share stands beside the ring while its line or its piece is pointed at; the three numbers lie on one spot and fade into each other
   const ring = `<div class="yp-top"><p class="yp-pct" aria-hidden="true">${parts.map((x, i) => `<b data-yp="${x.k}">${show(pct[i])} <small>%</small></b>`).join('')}</p><svg class="yp-svg" viewBox="0 0 180 180" role="img" aria-label="${label}"><mask id="yp-m" maskUnits="userSpaceOnUse" x="0" y="0" width="180" height="180"><circle class="yp-sweep" cx="90" cy="90" r="45" stroke-width="90" style="transform-origin:90px 90px" pathLength="100"/></mask><g mask="url(#yp-m)">${donut(parts.map((x) => ({ k: x.k, share: total ? x.v / total : 0 })))}</g></svg></div>`;
   return `<div class="card-h"><h2>${t('ov.pie')}</h2></div>${total ? `<div class="yp-wrap">${ring}
-    <ul class="yp-key">${parts.map((x, i) => `<li data-yp="${x.k}" tabindex="0"><i class="yp-${x.k}"></i><span><b>${t('ov.pie_' + x.k)}</b><small>${t('ov.pie_' + x.k + 'D')}</small></span><span class="yp-n">${x.n}</span><span class="yp-w">${t(x.n === 1 ? 'ov.inv1' : x.n > 1 && x.n < 5 ? 'ov.inv2' : 'ov.inv5')}</span><b class="yp-v">${money(x.v, cur, lang)}</b></li>`).join('')}</ul></div>` : `<p class="sub">${t('ov.pieNone')}</p>`}`;
+    <ul class="yp-key">${parts.map((x, i) => `<li data-yp="${x.k}" role="link" tabindex="0"><i class="yp-${x.k}"></i><span><b>${t('ov.pie_' + x.k)}</b><small>${t('ov.pie_' + x.k + 'D')}</small></span><span class="yp-n">${x.n}</span><span class="yp-w">${t(x.n === 1 ? 'ov.inv1' : x.n > 1 && x.n < 5 ? 'ov.inv2' : 'ov.inv5')}</span><b class="yp-v">${money(x.v, cur, lang)}</b></li>`).join('')}</ul></div>` : `<p class="sub">${t('ov.pieNone')}</p>`}`;
 }
 // "11 invoices", "3 days": the right word for every number, in both languages
 const plural = (n, one, few, many) => (n === 1 ? one : lang === 'cs' && n > 1 && n < 5 ? few : many);
@@ -554,7 +555,7 @@ function drawOverview() {
       <section class="card kpi kpi--pick c4"><div class="kpi-top">${kpiSelect('inv', 'ov.kInv', kp.inv)}</div><b>${K.inv[0]}</b><div class="kpi-foot">${K.inv[1]}</div>${spark(sparkInv)}</section>
       <section class="card kpi kpi--pick c4"><div class="kpi-top">${kpiSelect('avg', 'ov.kAvg', kp.avg)}</div><b>${K.avg[0]}</b><div class="kpi-foot">${K.avg[1]}</div>${K.avgDays == null ? '' : `<div class="due-line" aria-hidden="true"><i style="width:${(K.avgDays / reach) * 100}%"></i><u style="left:${(due / reach) * 100}%"></u></div>`}</section>
 
-      <section class="card c7"><div class="card-h"><h2>${t('ov.chart')}</h2><div class="toggle" role="group" aria-label="${t('ov.chart')}">${[6, 12].map((n) => `<button type="button" data-range="${n}" aria-pressed="${ovRange === n}">${t('ov.m' + n)}</button>`).join('')}</div></div>
+      <section class="card c7 chart-card"><div class="card-h"><h2>${t('ov.chart')}</h2><div class="toggle" role="group" aria-label="${t('ov.chart')}">${[6, 12].map((n) => `<button type="button" data-range="${n}" aria-pressed="${ovRange === n}">${t('ov.m' + n)}</button>`).join('')}</div></div>
         <div class="chart" data-chart></div>
         <p class="keys"><span><i></i>${t('ov.legPaid')}</span><span><i class="is-open"></i>${t('ov.legOpen')}</span></p></section>
       <section class="card c5 yp-card" data-yp-card>${yearPie(year, cur)}</section>
@@ -598,6 +599,9 @@ function drawOverview() {
     yp.addEventListener('pointerover', (e) => point(e.target.closest('li[data-yp], g[data-yp]')?.dataset.yp));
     yp.addEventListener('pointerleave', () => point());
     yp.addEventListener('focusin', (e) => point(e.target.closest('[data-yp]')?.dataset.yp)); yp.addEventListener('focusout', () => point());
+    // a line or a piece opens the invoices it is made of
+    const open = (e) => { const k = e.target.closest('li[data-yp], g[data-yp]')?.dataset.yp; if (k) { e.preventDefault(); go('invoices?status=' + { paid: 'paid', over: 'overdue', un: 'issued' }[k]); } };
+    yp.addEventListener('click', open); yp.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') open(e); });
   }
   drawChart(d, cur);
   countUp();
@@ -792,17 +796,17 @@ function niceStep(raw) {
 }
 
 // ---------- invoice table ----------
-const pickBox = (id, on, label) => `<label class="pickbox"><input type="checkbox" ${id ? `data-pick="${esc(id)}"` : 'data-pick-all'} ${on ? 'checked' : ''} aria-label="${esc(label)}"></label>`;
+const pickBox = (id, on, label) => `<label class="pickbox" ${id ? 'data-m="box"' : ''}><input type="checkbox" ${id ? `data-pick="${esc(id)}"` : 'data-pick-all'} ${on ? 'checked' : ''} aria-label="${esc(label)}"></label>`;
 function invoiceTable(list, picked) {
   const box = (i) => (picked ? `<td class="pick">${pickBox(i.id, picked.has(i.id), t('bk.pick', { n: i.number || t('inv.noNumber') }))}</td>` : '');
   return `<table class="tbl ${picked ? 'has-pick' : ''}"><colgroup>${picked ? '<col class="w-pick">' : ''}<col class="w-num"><col><col class="w-date"><col class="w-date"><col class="w-st"><col class="w-amt"></colgroup><thead><tr>${picked ? `<th class="pick" data-l="${esc(t('bk.all'))}">${pickBox('', false, t('bk.all'))}</th>` : ''}<th>${t('inv.number')}</th><th>${t('inv.client')}</th><th>${t('inv.date')}</th><th>${t('inv.due')}</th><th>${t('inv.status')}</th><th class="amt">${t('inv.total')}</th></tr></thead><tbody>
     ${list.map((i) => `<tr data-id="${esc(i.id)}" class="${picked?.has(i.id) ? 'is-picked' : ''}">${box(i)}
-      <td data-c="number" class="num"><a class="rowlink" href="editor/${esc(i.id)}" data-route>${esc(i.number) || `<span class="mute">${t('inv.noNumber')}</span>`}</a></td>
-      <td data-c="client"><span class="cli"><i aria-hidden="true">${esc(initials(i.client?.name))}</i><span title="${esc(i.client?.name || '')}">${esc(i.client?.name) || '<span class="mute">—</span>'}</span></span></td>
-      <td data-c="date">${showDate(i.dates?.issued)}</td>
-      <td data-c="due">${showDate(i.dates?.due)}</td>
-      <td data-c="status">${pill(i)}</td>
-      <td data-c="total" class="amt">${money(invTotal(i), i.currency, lang)}</td></tr>`).join('')}
+      <td data-c="number" class="num"><a class="rowlink" data-m="no" href="editor/${esc(i.id)}" data-route>${esc(i.number) || `<span class="mute">${t('inv.noNumber')}</span>`}</a></td>
+      <td data-c="client"><span class="cli"><i aria-hidden="true" data-m="av">${esc(initials(i.client?.name))}</i><span data-m="name" title="${esc(i.client?.name || '')}">${esc(i.client?.name) || '<span class="mute">—</span>'}</span></span></td>
+      <td data-c="date"><span data-m="issued">${showDate(i.dates?.issued)}</span></td>
+      <td data-c="due"><span data-m="due">${showDate(i.dates?.due)}</span></td>
+      <td data-c="status"><span data-m="state">${pill(i)}</span></td>
+      <td data-c="total" class="amt"><span data-m="sum">${money(invTotal(i), i.currency, lang)}</span></td></tr>`).join('')}
   </tbody></table>`;
 }
 // The same invoices as cards. The bar is the time people were given to pay: it fills until the due date, and says so in words.
@@ -812,10 +816,10 @@ function invoiceCards(list, picked) {
     const st = statusOf(i), all = i.dates?.issued && i.dates?.due ? Math.max(1, daysLate({ dates: { due: i.dates.issued } }, i.dates.due)) : 0, late = i.dates?.due ? daysLate(i, T) : 0;
     const part = st === 'paid' || late >= 0 ? 100 : all ? Math.min(100, Math.max(4, (1 + late / all) * 100)) : 0;
     const when = st === 'paid' ? t('pk.paid', { d: showDate(i.paidAt || i.dates?.due) }) : st === 'draft' ? t('pk.draft') : st === 'cancelled' ? t('pk.cancelled') : !i.dates?.due ? '' : late > 0 ? t('ov.daysOver', { n: daysOf(late) }) : late === 0 ? t('ov.dueToday') : t('ov.dueIn', { n: daysOf(-late) });
-    return `<li class="inv-card card ${picked.has(i.id) ? 'is-picked' : ''}" data-id="${esc(i.id)}"><div class="ic-top">${pickBox(i.id, picked.has(i.id), t('bk.pick', { n: i.number || t('inv.noNumber') }))}<i class="ic-av" aria-hidden="true">${esc(initials(i.client?.name))}</i><div><b>${esc(i.client?.name) || '—'}</b><a class="rowlink" href="editor/${esc(i.id)}" data-route>${esc(i.number) || t('inv.noNumber')}</a></div></div>
-      <p class="ic-sum">${money(invTotal(i), i.currency, lang)}</p>
-      <dl><div><dt>${t('inv.date')}</dt><dd>${showDate(i.dates?.issued) || '—'}</dd></div><div><dt>${t('inv.due')}</dt><dd>${showDate(i.dates?.due) || '—'}</dd></div></dl>
-      <div class="ic-end"><p>${pill(i)}<span>${st === 'draft' || st === 'cancelled' ? '' : when}</span></p><div class="ic-bar is-${st}" aria-hidden="true"><i style="width:${st === 'draft' || st === 'cancelled' ? 0 : part}%"></i></div></div></li>`;
+    return `<li class="inv-card card ${picked.has(i.id) ? 'is-picked' : ''}" data-id="${esc(i.id)}"><div class="ic-top">${pickBox(i.id, picked.has(i.id), t('bk.pick', { n: i.number || t('inv.noNumber') }))}<i class="ic-av" data-m="av" aria-hidden="true">${esc(initials(i.client?.name))}</i><div><b data-m="name">${esc(i.client?.name) || '—'}</b><a class="rowlink" data-m="no" href="editor/${esc(i.id)}" data-route>${esc(i.number) || t('inv.noNumber')}</a></div></div>
+      <p class="ic-sum"><span data-m="sum">${money(invTotal(i), i.currency, lang)}</span></p>
+      <dl><div><dt data-f>${t('inv.date')}</dt><dd><span data-m="issued">${showDate(i.dates?.issued) || '—'}</span></dd></div><div><dt data-f>${t('inv.due')}</dt><dd><span data-m="due">${showDate(i.dates?.due) || '—'}</span></dd></div></dl>
+      <div class="ic-end"><p><span data-m="state">${pill(i)}</span><span data-f>${st === 'draft' || st === 'cancelled' ? '' : when}</span></p><div class="ic-bar is-${st}" data-f aria-hidden="true"><i style="width:${st === 'draft' || st === 'cancelled' ? 0 : part}%"></i></div></div></li>`;
   }).join('')}</ul>`;
 }
 function bindInvoiceTable(after = () => current && render()) {
@@ -911,7 +915,7 @@ function remindDialog(inv, after = () => {}, queue = null) {
   const box = $('[data-msg]', d), subj = $('[data-subj]', d), mail = $('[data-mail]', d);
   const link = () => { mail.href = `mailto:${encodeURIComponent(inv.client?.email || '').replace('%40', '@')}?subject=${encodeURIComponent(subj.value)}&body=${encodeURIComponent(box.value.replace(/\n/g, '\r\n'))}`; };
   // what was typed into one kind is still there when people come back to it
-  const show = () => { const m = drafts[kind] || make(kind); subj.value = m.subject; box.value = m.body; box.scrollTop = 0; $('[data-note]', d).textContent = t(kind === 'final' && late > 0 ? 'rm.noteFinal' : inv.client?.email ? 'rm.note' : 'rm.noMail'); link(); };
+  const show = () => { const m = drafts[kind] || make(kind); subj.value = m.subject; box.value = m.body; box.scrollTop = 0; const key = kind === 'final' && late > 0 ? 'rm.noteFinal' : inv.client?.email ? '' : 'rm.noMail', nt = $('[data-note]', d); nt.hidden = !key; nt.textContent = key ? t(key) : ''; link(); };
   const keep = () => { drafts[kind] = { subject: subj.value, body: box.value }; link(); };
   show(); box.addEventListener('input', keep); subj.addEventListener('input', keep);
   const close = openDialog(d);
@@ -1076,6 +1080,7 @@ function drawInvoices() {
     store.update((dd) => { dd.settings.invView = look; });
     $$('[data-look]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
     morph(list, () => draw(Infinity));
+    getLenis()?.resize();
   }));
   draw();
 }
@@ -1091,18 +1096,6 @@ function pickBar(list, run, clear) {
   if (had) $(`[data-act="${had}"]`, bar)?.focus();
   bar.onclick = (e) => { if (e.target.closest('[data-clear]')) { clear(); return; } const k = e.target.closest('[data-act]')?.dataset.act; if (k) run(k); };
   bar.onkeydown = (e) => { if (e.key === 'Escape') clear(); };
-}
-// Every row travels to the place of its card and back. The browser does the way between the two pictures; where it can't, the new view is there at once.
-let morphing = null;
-function morph(box, change) {
-  if (!document.startViewTransition || reduceMotion()) { change(); return; }
-  morphing?.skipTransition();
-  const name = () => { let k = 0; $$('[data-id]', box).forEach((el) => { const r = el.getBoundingClientRect(), on = r.bottom > 0 && r.top < innerHeight && k < 24; el.style.viewTransitionName = on ? `i-${CSS.escape(el.dataset.id)}` : ''; if (on) k++; }); };
-  document.documentElement.classList.add('is-morph');
-  name();
-  const vt = morphing = document.startViewTransition(() => { change(); name(); });
-  vt.finished.catch(() => {}).then(() => { if (morphing !== vt) return; morphing = null; $$('[data-id]', box).forEach((el) => { el.style.viewTransitionName = ''; }); document.documentElement.classList.remove('is-morph'); });
-  vt.ready.catch(() => {});
 }
 
 // ---------- clients ----------
@@ -1136,7 +1129,7 @@ function drawClients(id) {
       const last = sortByDate(inv)[0];
       const lines = [['pin', esc(c.city || '')], ['call', esc(c.phone || '')], ['id', c.ico ? `IČO ${esc(c.ico)}` : c.dic ? `DIČ ${esc(c.dic)}` : ''], ['calendar', last ? `${t('cl.lastInv')} ${showDate(last.dates?.issued)}` : '']].filter(([, v]) => v);
       const tile = (label, v) => `<div data-pane><span>${label}</span><b>${v}</b></div>`;
-      return `<article class="cl-card card hov" style="--i:${i}"><div class="cl-top"><div class="cl-id"><a href="clients/${esc(c.id)}" data-route>${esc(c.name)}</a></div>
+      return `<article class="cl-card card hov" data-seed="${esc(c.id)}" style="--i:${i}"><div class="cl-top"><div class="cl-id"><a href="clients/${esc(c.id)}" data-route>${esc(c.name)}</a></div>
         ${n ? `<button class="cl-hist" type="button" data-hist="${esc(c.id)}" aria-haspopup="dialog" aria-label="${esc(t('cl.histOf'))}, ${n === 1 ? t('cl.invoices1') : t('cl.invoices', { n })}" data-tip="${esc(t('cl.histOf'))}">${icon('history')}<b>${n}</b></button>` : ''}</div>
         <div class="cl-score">${scoreRing(sc)}<div><b>${t(sc.score == null ? 'sc.none' : 'sc.' + scoreLevel(sc.score))}</b><span>${sc.score == null ? t('sc.noneD') : scoreFacts(sc)}</span></div></div>
         <ul class="cl-lines">${lines.map(([ic, v]) => `<li>${icon(ic)}<span>${v}</span></li>`).join('')}${n ? '' : `<li>${icon('invoices')}<span>${t('cl.invoices0')}</span></li>`}</ul>

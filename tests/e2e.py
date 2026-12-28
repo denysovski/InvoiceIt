@@ -98,7 +98,7 @@ with sync_playwright() as p:
     check('sidebar opens again', rect(pg, '.side')['w'] > 200)
 
     # navigation marks the current page
-    for key in ['library', 'invoices', 'clients', 'templates', 'profile', 'overview']:
+    for key in ['library', 'invoices', 'clients', 'templates', 'overview']:
         pg.click(f'.side-nav a[data-nav="{key}"]'); pg.wait_for_timeout(400)
         check(f'nav marks {key}', pg.get_attribute(f'.side-nav a[data-nav="{key}"]', 'aria-current') == 'page')
     # settings live only in the account menu
@@ -107,7 +107,8 @@ with sync_playwright() as p:
     check('top bar stays at the top after navigation', abs(rect(pg, '.topbar')['y']) < 0.5)
 
     # profile
-    pg.click('.side-nav a[data-nav="profile"]'); pg.wait_for_timeout(400)
+    check('profile is in the account menu only', pg.locator('.side-nav a[href*=profile]').count() == 0)
+    pg.click('[data-acct]'); pg.click('[data-acct-menu] [data-nav=profile]'); pg.wait_for_timeout(500)
     pg.fill('[name="s.name"]', 'Test Studio'); pg.fill('[name="s.ico"]', '27082440'); pg.fill('[name="s.street"]', 'Dlouhá 1'); pg.fill('[name="s.city"]', 'Praha'); pg.fill('[name="s.zip"]', '110 00')
     pg.evaluate("(() => { const s = document.querySelector('[data-reg-kind]'); s.value = 'trade'; s.dispatchEvent(new Event('change', { bubbles: true })); })()"); pg.fill('[name="p.account"]', '19-2000145399/0800')
     # postcode: the main town, or the village the street line names; own number arrows instead of the browser's
@@ -182,6 +183,14 @@ with sync_playwright() as p:
     pg.evaluate("document.querySelectorAll('.card').forEach((c) => { c.dataset.same = 1; })")
     pg.click('.kpi--pick .sel-btn >> nth=0'); pg.click('.sel-pop .sel-opt >> nth=3'); pg.wait_for_timeout(400)
     check('period filter keeps the page as it is', pg.evaluate("[...document.querySelectorAll('.card')].every((c) => c.dataset.same)"))
+    # the pointer never scrolls an open list, the wheel and the keyboard do
+    pg.set_viewport_size({'width': 1440, 'height': 480}); pg.evaluate("document.querySelector('.kpi--pick').scrollIntoView({block:'center'})"); pg.wait_for_timeout(500)
+    pg.click('.kpi--pick .sel-btn >> nth=0'); pg.wait_for_timeout(350)
+    top = "document.querySelector('.sel-pop').scrollTop"; pg.evaluate("document.querySelector('.sel-pop').scrollTop = 20"); r = rect(pg, '.sel-pop')
+    for y in list(range(4, int(r['h']) - 3, 6)) + list(range(int(r['h']) - 4, 3, -6)): pg.mouse.move(r['x'] + 60, r['y'] + y)
+    still = pg.evaluate(top); pg.mouse.wheel(0, 40); pg.wait_for_timeout(300); wheel = pg.evaluate(top); pg.keyboard.press('End'); pg.wait_for_timeout(100); end = pg.evaluate(top)
+    check('an open list scrolls only by wheel and keyboard', still == 20 and wheel > 20 and end >= wheel, f'{still} {wheel} {end}')
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(250); pg.set_viewport_size({'width': 1440, 'height': 900})
     # invoices list and client history
     pg.click('.side-nav a[data-nav="invoices"]'); pg.wait_for_timeout(500)
     check('invoice is in the list', pg.locator('.tbl tbody tr').count() == 1)
@@ -199,7 +208,8 @@ with sync_playwright() as p:
     # invoices as a table or as cards, and the choice stays
     pg.click('.side-nav a[data-nav="invoices"]'); pg.wait_for_timeout(500); n = pg.locator('.tbl tbody tr').count()
     pg.click('[data-look="cards"]'); pg.wait_for_timeout(900)
-    check('invoices turn into cards', pg.locator('.inv-card').count() == n and pg.locator('.tbl').count() == 0 and pg.evaluate("!document.documentElement.classList.contains('is-morph')"))
+    check('nothing of the change is left behind', pg.locator('.mf-layer, .mf-ghost, .is-morphing').count() == 0)
+    check('invoices turn into cards', pg.locator('.inv-card').count() == n and pg.locator('.tbl').count() == 0)
     pg.click('.inv-card [data-pick] >> nth=0'); pg.wait_for_timeout(300); check('one card chosen can be edited', pg.locator('.picks [data-act="edit"]').count() == 1)
     pg.click('[data-pick-all]'); pg.wait_for_timeout(200); check('all chosen, the actions say for how many', pg.inner_text('.picks [data-act="copy"] i') == str(n) and pg.locator('.picks [data-act="edit"]').count() == 0)
     pg.click('.picks [data-act="copy"]'); pg.wait_for_timeout(600); check('several are duplicated at once and the bar leaves', pg.locator('.inv-card').count() == 2 * n and pg.locator('.picks').count() == 0, pg.locator('.inv-card').count())

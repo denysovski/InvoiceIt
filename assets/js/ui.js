@@ -226,7 +226,7 @@ function openSel(sel, btn) {
     if (up === null) up = below < Math.min(fullH, 320) && above > below;
     pop.style.width = `${w}px`;
     pop.style.left = `${Math.max(8, Math.min(r.left, innerWidth - w - 8))}px`;
-    pop.style.maxHeight = `${Math.max(120, Math.min(320, up ? above : below))}px`;
+    pop.style.maxHeight = `${Math.max(120, Math.min(400, up ? above : below))}px`;
     if (up) { pop.classList.add('up'); pop.style.top = ''; pop.style.bottom = `${innerHeight - r.top + 6}px`; } else { pop.style.bottom = ''; pop.style.top = `${r.bottom + 6}px`; }
     return r;
   };
@@ -234,12 +234,13 @@ function openSel(sel, btn) {
   btn.setAttribute('aria-expanded', 'true');
   btn.setAttribute('aria-controls', pop.id);
   let cur = Math.max(0, sel.selectedIndex);
-  const mark = (i) => {
+  // the keyboard brings its option into view; the pointer only lights up what is under it, so the list never moves by itself
+  const mark = (i, reveal = true) => {
     cur = i;
     pop.querySelectorAll('.sel-opt').forEach((o, k) => o.classList.toggle('on', k === cur));
     const el = os[cur], head = find ? find.offsetHeight + 6 : 0;
     // keep the active option visible without scrolling anything outside the list
-    if (el) { if (el.offsetTop - head < pop.scrollTop) pop.scrollTop = el.offsetTop - head - 6; else if (el.offsetTop + el.offsetHeight > pop.scrollTop + pop.clientHeight) pop.scrollTop = el.offsetTop + el.offsetHeight - pop.clientHeight + 6; }
+    if (el && reveal) { if (el.offsetTop - head < pop.scrollTop) pop.scrollTop = el.offsetTop - head - 6; else if (el.offsetTop + el.offsetHeight > pop.scrollTop + pop.clientHeight) pop.scrollTop = el.offsetTop + el.offsetHeight - pop.clientHeight + 6; }
     pop.setAttribute('aria-activedescendant', el?.id || '');
   };
   const choose = (i) => {
@@ -254,7 +255,7 @@ function openSel(sel, btn) {
   };
   const go = (d) => { if (!shown.length) return; const at = shown.indexOf(cur); mark(shown[(at + d + shown.length) % shown.length]); };
   mark(cur);
-  pop.addEventListener('pointermove', (e) => { const o = e.target.closest('.sel-opt'); if (o) mark(+o.dataset.i); });
+  pop.addEventListener('pointermove', (e) => { const o = e.target.closest('.sel-opt'); if (o && +o.dataset.i !== cur) mark(+o.dataset.i, false); });
   pop.addEventListener('click', (e) => { const o = e.target.closest('.sel-opt'); if (o) choose(+o.dataset.i); });
   let typed = '', typedAt = 0;
   const onKey = (e) => {
