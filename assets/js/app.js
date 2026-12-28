@@ -8,6 +8,7 @@ import { convert, refreshRates, onRates, ratesInfo, DISPLAY_CURRENCIES } from '.
 import { enhanceFields, closeField, tooltips } from './fields.js';
 import './address.js';
 import { randomData } from './demo.js';
+import './field.js';
 import { DATE_FORMATS, setDatePrefs, showDate, showTime, todayIn, monthName, timeZones, deviceZone } from './dates.js';
 import { checkAll, enhancePhones, syncPhones, validFullName, enhanceRegistry, syncRegistry } from './validate.js';
 import { $, $$, sheetFrame, smoothScroll, getLenis, toast, confirmDialog, promptDialog, reduceMotion, openDialog, enhanceSelects, setSelect, syncSelects, closeSel, helpTips, withLoader } from './ui.js';
@@ -477,11 +478,30 @@ function yearPie(year, cur) {
   return `<div class="card-h"><h2>${t('ov.pie')}</h2></div>${total ? `<div class="yp-wrap">${ring(false)}${ring(true)}
     <ul class="yp-key">${parts.map((x, i) => `<li data-yp="${x.k}"><i class="yp-${x.k}"></i><span><b>${t('ov.pie_' + x.k)}</b><small>${t('ov.pie_' + x.k + 'D')}</small></span><span class="yp-n">${x.n}</span><span class="yp-w">${t(x.n === 1 ? 'ov.inv1' : x.n > 1 && x.n < 5 ? 'ov.inv2' : 'ov.inv5')}</span><b class="yp-v">${money(x.v, cur, lang)}</b></li>`).join('')}</ul></div>` : `<p class="sub">${t('ov.pieNone')}</p>`}`;
 }
+// "11 invoices", "3 days": the right word for every number, in both languages
+const plural = (n, one, few, many) => (n === 1 ? one : lang === 'cs' && n > 1 && n < 5 ? few : many);
+const invoicesOf = (n) => `${n} ${t(plural(n, 'ov.inv1', 'ov.inv2', 'ov.inv5'))}`;
+const daysOf = (n) => `${n} ${t(plural(n, 'ov.day1', 'ov.day2', 'ov.day5'))}`;
+const bigDays = (n) => `${n} <small>${t(plural(n, 'ov.day1', 'ov.day2', 'ov.day5'))}</small>`;
+// a large sum: the number is what people read, the currency stands back
+const bigMoney = (v, cur) => new Intl.NumberFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', { style: 'currency', currency: cur, maximumFractionDigits: 0 }).formatToParts(v || 0).map((p) => (p.type === 'currency' ? `<small>${esc(p.value)}</small>` : esc(p.value))).join('');
+let ovSeen = false;
+// The light in the card that says how much is owed: one corner field in the colour of the theme, one still picture.
+// The canvas is made once and moved into every new card, so coming back to the page draws nothing again.
+let light = null, lightOf = '';
+function oweLight(card) {
+  const acc = getComputedStyle(document.documentElement).getPropertyValue('--orange').trim();
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)), mix = (a, b, k) => '#' + rgb(a).map((v, i) => Math.round(v + (rgb(b)[i] - v) * k).toString(16).padStart(2, '0')).join('');
+  if (!light) { light = document.createElement('div'); light.className = 'owe-light xfx-field'; light.setAttribute('aria-hidden', 'true'); Object.assign(light.dataset, { xfxField: 'corner', still: '', seed: '2', grain: '.22', at: '1.04 -.1' }); }
+  if (lightOf !== acc) { const colors = [mix(acc, '#0c0b0c', 0.93), mix(acc, '#120907', 0.66), mix(acc, '#0c0808', 0.12), mix(acc, '#ffffff', 0.42)].join(' '); lightOf = acc; if (light.field) light.field.set({ colors }); else light.dataset.colors = colors; }
+  card.prepend(light);
+  if (!light.field) requestAnimationFrame(() => window.xfxField?.(light));
+}
 function drawOverview() {
   const d = data(), u = store.session();
   const cur = showCur(d);
   const sum = (list) => list.reduce((s, i) => s + (conv(i, cur) ?? 0), 0);
-  const m = (n) => `<span data-tip="${esc(money(n, cur, lang))}" data-count="${Math.round(n || 0)}" data-fmt="money" data-cur="${cur}">${esc(new Intl.NumberFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', { style: 'currency', currency: cur, maximumFractionDigits: 0 }).format(n || 0))}</span>`;
+  const m = (n) => `<span data-tip="${esc(money(n, cur, lang))}" data-count="${Math.round(n || 0)}" data-fmt="money" data-cur="${cur}">${bigMoney(n, cur)}</span>`;
   const now = new Date(today() + 'T12:00:00'), y = String(now.getFullYear()), ym = now.toISOString().slice(0, 7);
   const lastYm = new Date(now.getFullYear(), now.getMonth() - 1, 15).toISOString().slice(0, 7);
   const issuedAll = d.invoices.filter((i) => i.status !== 'draft');
@@ -489,7 +509,6 @@ function drawOverview() {
   const overdue = open.filter((i) => statusOf(i) === 'overdue');
   const paidIn = (prefix) => d.invoices.filter((i) => i.status === 'paid' && (i.paidAt || i.dates?.due || i.dates?.issued || '').startsWith(prefix));
   const year = issuedAll.filter((i) => (i.dates?.issued || '').startsWith(y));
-  const yearPaidShare = year.length ? Math.round((year.filter((i) => i.status === 'paid').length / year.length) * 100) : 0;
   // the three cards with a period picker; called again for one card when its period changes
   const kpis = () => {
     const kp = { paid: 'm1', inv: 'y0', avg: 'all', ...(data().settings.kpi || {}) };
@@ -506,11 +525,11 @@ function drawOverview() {
       kp,
       paid: [m(paidNow), deltaHtml || (rPaid.prev ? t('ov.noComparePrev') : t('ov.allTime'))],
       inv: [m(sum(invList)), t('ov.invYearFoot', { n: invList.length })],
-      avg: [avg == null ? '—' : `<span data-count="${avg}" data-fmt="days">${t('ov.days', { n: avg })}</span>`, avg == null ? t('ov.noPaid') : t('ov.avgFoot', { n: withPay.length })],
+      avg: [avg == null ? '—' : `<span data-count="${avg}" data-fmt="days">${bigDays(avg)}</span>`, avg == null ? t('ov.noPaid') : t('ov.avgFoot', { n: withPay.length, d: daysOf(+data().profile.dueDays || 14) })],
+      avgDays: avg,
     };
   };
   const K = kpis(), kp = K.kp;
-  const cells = 20, on = Math.round((yearPaidShare / 100) * cells);
   const months8 = Array.from({ length: 8 }, (_, k) => new Date(now.getFullYear(), now.getMonth() - (7 - k), 15).toISOString().slice(0, 7));
   const sparkPaid = months8.map((k) => sum(paidIn(k)));
   const sparkInv = months8.map((k) => sum(issuedAll.filter((i) => (i.dates?.issued || '').startsWith(k))));
@@ -519,29 +538,34 @@ function drawOverview() {
   const S = d.profile.supplier;
   const basics = ['name', 'ico', 'street', 'city', 'registry', ...(S.vat === 'payer' || S.vat === 'identified' ? ['dic'] : [])];
   const profileEmpty = basics.some((k) => !String(S[k] || '').trim()) && !(d.settings.nudgeUntil && Date.now() < d.settings.nudgeUntil);
-  view().innerHTML = `<div class="view">
-    <div class="view-head"><div><h1>${esc(t('ov.hello', { name: u.name.split(' ')[0] }))}</h1><p>${t('ov.lead')}</p></div>
-      <button class="btn btn--quiet btn--sm" type="button" data-sample>${icon('plus')}<span>${t('ov.sample')}</span></button></div>
+  const owed = sum(open), late = sum(overdue), wait = open.length - overdue.length;
+  const due = +data().profile.dueDays || 14, reach = Math.max(due, K.avgDays || 0) * 1.15;
+  const lead = !hasData ? t('ov.lead') : overdue.length ? t('ov.leadLate', { n: invoicesOf(overdue.length) }) : open.length ? t('ov.leadWait', { n: invoicesOf(wait) }) : t('ov.leadClear');
+  view().innerHTML = `<div class="view ov ${ovSeen || reduceMotion() ? '' : 'is-first'}">
+    <div class="view-head"><div><h1>${esc(t('ov.hello', { name: u.name.split(' ')[0] }))}</h1><p>${lead}</p></div></div>
     ${profileEmpty ? `<div class="nudge-wrap" data-nudge><a class="nudge" href="profile" data-route><span class="nudge-t"><b>${t('ov.nudgeTitle')}</b><span>${t('ov.profileHint')}</span></span><span class="nudge-go">${t('ov.profileGo')}${icon('arrow')}</span></a><button class="nudge-x" type="button" data-nudge-x>${t('ov.later')}</button></div>` : ''}
     <div class="bento">
-      <section class="card hov kpi accent c3"><div class="kpi-top kpi-main">${t('ov.outstanding')}</div><b>${m(sum(open))}</b>
-        <div class="kpi-bar" aria-hidden="true">${Array.from({ length: cells }, (_, i) => `<i class="${i < on ? 'on' : ''}"></i>`).join('')}</div>
-        <div class="kpi-foot owe-foot"><span><i class="o-un"></i>${t('ov.nUnpaid', { n: open.length - overdue.length })}</span><span><i class="o-over"></i>${t('ov.nOverdue', { n: overdue.length })}</span><span><i class="o-paid"></i>${t('ov.paidShare', { p: yearPaidShare })}</span></div></section>
-      <section class="card hov kpi kpi--pick c3"><div class="kpi-top">${kpiSelect('paid', 'ov.kPaid', kp.paid)}</div><b>${K.paid[0]}</b><div class="kpi-foot">${K.paid[1]}</div>${spark(sparkPaid)}</section>
-      <section class="card hov kpi kpi--pick c3"><div class="kpi-top">${kpiSelect('inv', 'ov.kInv', kp.inv)}</div><b>${K.inv[0]}</b><div class="kpi-foot">${K.inv[1]}</div>${spark(sparkInv)}</section>
-      <section class="card hov kpi kpi--pick c3"><div class="kpi-top">${kpiSelect('avg', 'ov.kAvg', kp.avg)}</div><b>${K.avg[0]}</b><div class="kpi-foot">${K.avg[1]}</div></section>
+      <section class="card kpi accent owe c7" data-owe><h2 class="kpi-top kpi-main">${t('ov.outstanding')}</h2><b>${m(owed)}</b>
+        ${owed ? `<div class="owe-bar" role="img" aria-label="${esc(`${t('ov.pie_over')} ${money(late, cur, lang)}, ${t('ov.notDue')} ${money(owed - late, cur, lang)}`)}">${late ? `<i class="is-late" style="flex-grow:${Math.max(late / owed, 0.02)}"></i>` : ''}${owed - late > 0 ? `<i style="flex-grow:${Math.max(1 - late / owed, 0.02)}"></i>` : ''}</div>
+        <div class="owe-parts"><a href="invoices?status=overdue" data-route><span><i class="is-late"></i>${t('ov.pie_over')}</span><b>${bigMoney(late, cur)}</b><small>${invoicesOf(overdue.length)}</small></a><a href="invoices?status=issued" data-route><span><i></i>${t('ov.notDue')}</span><b>${bigMoney(owed - late, cur)}</b><small>${invoicesOf(wait)}</small></a></div>` : `<p class="owe-none">${hasData ? t('ov.leadClear') : t('ov.oweStart')}</p>`}</section>
+      <section class="card c5 att">${hasData ? attentionCard(d, cur) : `<div class="start"><h2>${t('ov.startT')}</h2><p>${t('ov.startP')}</p><div class="empty-go"><a class="btn btn--primary" href="library" data-route>${t('ov.pick')}</a><button class="btn btn--quiet" type="button" data-sample>${t('ov.sample')}</button></div></div>`}</section>
+      ${hasData ? `
+      <section class="card kpi kpi--pick c4"><div class="kpi-top">${kpiSelect('paid', 'ov.kPaid', kp.paid)}</div><b>${K.paid[0]}</b><div class="kpi-foot">${K.paid[1]}</div>${spark(sparkPaid)}</section>
+      <section class="card kpi kpi--pick c4"><div class="kpi-top">${kpiSelect('inv', 'ov.kInv', kp.inv)}</div><b>${K.inv[0]}</b><div class="kpi-foot">${K.inv[1]}</div>${spark(sparkInv)}</section>
+      <section class="card kpi kpi--pick c4"><div class="kpi-top">${kpiSelect('avg', 'ov.kAvg', kp.avg)}</div><b>${K.avg[0]}</b><div class="kpi-foot">${K.avg[1]}</div>${K.avgDays == null ? '' : `<div class="due-line" aria-hidden="true"><i style="width:${(K.avgDays / reach) * 100}%"></i><u style="left:${(due / reach) * 100}%"></u></div>`}</section>
 
-      <section class="card hov c8"><div class="card-h"><h2>${t('ov.chart')}</h2><div class="toggle" role="group" aria-label="${t('ov.chart')}">${[6, 12].map((n) => `<button type="button" data-range="${n}" aria-pressed="${ovRange === n}">${t('ov.m' + n)}</button>`).join('')}</div></div>
+      <section class="card c7"><div class="card-h"><h2>${t('ov.chart')}</h2><div class="toggle" role="group" aria-label="${t('ov.chart')}">${[6, 12].map((n) => `<button type="button" data-range="${n}" aria-pressed="${ovRange === n}">${t('ov.m' + n)}</button>`).join('')}</div></div>
         <div class="chart" data-chart></div>
-        <div class="field leg"><span></span><span class="help legend"><span><i style="background:var(--orange)"></i>${t('ov.legPaid')}</span><span><i style="background:var(--coal-4)"></i>${t('ov.legOpen')}</span></span></div></section>
-      <section class="card hov c4">${statusCard(d, cur)}</section>
+        <p class="keys"><span><i></i>${t('ov.legPaid')}</span><span><i class="is-open"></i>${t('ov.legOpen')}</span></p></section>
+      <section class="card c5 yp-card" data-yp-card>${yearPie(year, cur)}</section>
 
-      <section class="card c12 yp-card" data-yp-card>${yearPie(year, cur)}</section>
-
-      <section class="card hov c8"><div class="card-h"><h2>${t('ov.recent')}</h2>${hasData ? `<a href="invoices" data-route>${t('ov.all')}</a>` : ''}</div>
-        ${hasData ? `<div data-recent></div>` : `<div class="empty"><p>${t('ov.empty')}</p><a class="btn btn--primary btn--sm" href="library" data-route>${t('ov.pick')}</a></div>`}</section>
-      <section class="card hov c4">${attentionCard(d, cur)}</section>
+      <section class="card c12"><div class="card-h"><h2>${t('ov.recent')}</h2><a href="invoices" data-route>${t('ov.all')}</a></div>
+        <div data-recent></div></section>` : ''}
     </div></div>`;
+  ovSeen = true;
+  $$('.bento > .card', view()).forEach((c, i) => c.style.setProperty('--i', i));
+  oweLight($('[data-owe]'));
+  bindAttention();
   // five recent invoices, ten more on request; everything else lives on the Invoices page
   const box = $('[data-recent]');
   if (box) {
@@ -558,8 +582,8 @@ function drawOverview() {
   }
   // a line of the list lights up and singles out its piece of the ring; the ring itself does not react
   const yp = $('[data-yp-card]');
-  yp.addEventListener('pointerover', (e) => { const k = e.target.closest('li[data-yp]')?.dataset.yp; yp.classList.toggle('is-pick', !!k); $$('[data-yp]', yp).forEach((x) => x.classList.toggle('on', x.dataset.yp === k)); });
-  yp.addEventListener('pointerleave', () => { yp.classList.remove('is-pick'); $$('[data-yp]', yp).forEach((x) => x.classList.remove('on')); });
+  yp?.addEventListener('pointerover', (e) => { const k = e.target.closest('li[data-yp]')?.dataset.yp; yp.classList.toggle('is-pick', !!k); $$('[data-yp]', yp).forEach((x) => x.classList.toggle('on', x.dataset.yp === k)); });
+  yp?.addEventListener('pointerleave', () => { yp.classList.remove('is-pick'); $$('[data-yp]', yp).forEach((x) => x.classList.remove('on')); });
   drawChart(d, cur);
   countUp();
   // "Remind me later": the reminder folds away over two seconds and the cards below rise into its place
@@ -584,7 +608,7 @@ function drawOverview() {
     parts.forEach((el) => el.classList.add('is-changing'));
     setTimeout(() => parts.forEach((el, k) => { el.innerHTML = next[k]; el.classList.remove('is-changing'); }), reduceMotion() ? 0 : 160);
   }));
-  $('[data-sample]').addEventListener('click', async () => {
+  $('[data-sample]')?.addEventListener('click', async () => {
     if (!(await confirmDialog(t('ov.sampleQ'), { ok: t('ov.sample') }))) return;
     addSamples(); countedOnce = false; current = ''; render(); toast(t('ov.sampleDone'));
   });
@@ -602,8 +626,7 @@ function countUp() {
   const dur = 700, start = performance.now();
   const items = els.map((el) => ({ el, to: +el.dataset.count, fmt: el.dataset.fmt, cur: el.dataset.cur }));
   const show = (it, v) => {
-    it.el.textContent = it.fmt === 'money' ? new Intl.NumberFormat(lang === 'cs' ? 'cs-CZ' : 'en-GB', { style: 'currency', currency: it.cur, maximumFractionDigits: 0 }).format(v)
-      : it.fmt === 'days' ? t('ov.days', { n: Math.round(v) }) : String(Math.round(v));
+    it.el.innerHTML = it.fmt === 'money' ? bigMoney(v, it.cur) : it.fmt === 'days' ? bigDays(Math.round(v)) : String(Math.round(v));
   };
   items.forEach((it) => show(it, it.to * 0.35));
   const step = (now) => {
@@ -627,29 +650,17 @@ function spark(vals) {
   return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--orange)" stop-opacity=".35"/><stop offset="1" style="stop-color:var(--orange)" stop-opacity="0"/></linearGradient></defs>
     <path d="${line} L${w},${h} L0,${h} Z" fill="url(#${id})"/><path d="${line}" fill="none" style="stroke:var(--orange)" stroke-width="2" vector-effect="non-scaling-stroke"/><circle cx="${last[0]}" cy="${last[1]}" r="3.5" style="fill:var(--orange-3)"/></svg>`;
 }
-function statusCard(d, cur) {
-  const groups = ['paid', 'issued', 'overdue', 'draft'].map((k) => {
-    const list = d.invoices.filter((i) => statusOf(i) === k);
-    return { k, n: list.length, v: list.reduce((s, i) => s + (conv(i, cur) ?? 0), 0) };
-  });
-  const colors = { paid: 'var(--ok)', issued: '#7da0ff', overdue: 'var(--danger)', draft: 'var(--coal-4)' };
-  const total = groups.reduce((s, g) => s + g.n, 0);
-  return `<div class="card-h"><h2>${t('ov.status')}</h2><a href="invoices" data-route>${t('ov.all')}</a></div>
-    <div class="segbar" role="img" aria-label="${groups.map((g) => `${t('inv.' + g.k)} ${g.n}`).join(', ')}">${total ? groups.filter((g) => g.n).map((g) => `<i style="flex-grow:${g.n};background:${colors[g.k]}"></i>`).join('') : '<i style="flex-grow:1;background:var(--coal-3)"></i>'}</div>
-    <div class="stat-list">${groups.map((g) => `<div><span class="dot" style="background:${colors[g.k]}"></span><span>${t('inv.' + g.k)}</span><span class="n">${g.n}</span><span class="v">${money(g.v, cur, lang)}</span></div>`).join('')}</div>`;
-}
 function attentionCard(d, cur) {
   const open = d.invoices.filter((i) => i.status === 'issued' && i.dates?.due).sort((a, b) => a.dates.due.localeCompare(b.dates.due));
   const days = (iso) => Math.round((new Date(iso + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 864e5);
-  const items = open.filter((i) => days(i.dates.due) <= 7).slice(0, 3);
+  const all = open.filter((i) => days(i.dates.due) <= 7), items = all.slice(0, 4), lateN = all.filter((i) => days(i.dates.due) < 0).length;
   let body;
   if (items.length) {
-    body = `<div class="alert-list">${items.map((i) => {
+    body = `<ul class="todo">${items.map((i) => {
       const n = days(i.dates.due);
-      const late = n < 0;
-      return `<a class="alert" href="editor/${esc(i.id)}" data-route><b>${esc(i.client?.name) || t('inv.noNumber')} · ${esc(i.number)}</b><span class="risk ${late ? '' : 'mid'}">${late ? t('ov.high') : t('ov.soon')}</span>
-        <span class="amt">${money(invTotal(i), i.currency, lang)}</span><small>${icon('clock')}${late ? t('ov.daysOver', { n: -n }) : n === 0 ? t('ov.dueToday') : t('ov.dueIn', { n })}</small></a>`;
-    }).join('')}</div>`;
+      const when = n < 0 ? t('ov.daysOver', { n: daysOf(-n) }) : n === 0 ? t('ov.dueToday') : t('ov.dueIn', { n: daysOf(n) });
+      return `<li><button class="todo-open" type="button" data-peek="${esc(i.id)}"><b>${esc(i.client?.name) || t('inv.noNumber')}</b><span class="todo-amt">${money(invTotal(i), i.currency, lang)}</span><small class="${n < 0 ? 'is-late' : ''}">${when}${i.remindedAt ? `<em>${t('rm.sent', { d: showDate(i.remindedAt) })}</em>` : ''}</small></button><button class="btn btn--quiet btn--sm" type="button" data-remind="${esc(i.id)}" aria-label="${esc(t('rm.do') + ': ' + (i.client?.name || i.number))}">${t('rm.do')}</button></li>`;
+    }).join('')}</ul>`;
   } else {
     const year = String(new Date().getFullYear());
     const by = new Map();
@@ -660,7 +671,15 @@ function attentionCard(d, cur) {
       <p class="sub" style="margin-top:-6px">${t('ov.allClear')}</p>
       ${top.length ? `<div class="top-clients">${top.map((c) => `<a href="${c.id ? 'clients/' + esc(c.id) : 'invoices'}" data-route><span class="cl-av">${esc(initials(c.name))}</span><b>${esc(c.name || '—')}</b><span class="v">${money(c.v, cur, lang)}</span><span class="bar-mini"><i style="width:${Math.max(6, (c.v / max) * 100)}%"></i></span></a>`).join('')}</div>` : ''}`;
   }
-  return `<div class="card-h"><h2>${t('ov.attention')}</h2><a href="invoices?status=overdue" data-route>${t('ov.all')}</a></div>${body}`;
+  return `<div class="card-h"><h2>${t('ov.attention')}</h2>${lateN > items.length ? `<a href="invoices?status=overdue" data-route>${t('ov.allN', { n: lateN })}</a>` : ''}</div>${body}`;
+}
+function bindAttention() {
+  const card = $('.att');
+  card?.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-peek], [data-remind]'), inv = b && data().invoices.find((x) => x.id === (b.dataset.peek || b.dataset.remind));
+    if (!inv) return;
+    if (b.dataset.remind) remindDialog(inv, () => render()); else peek(inv, () => render());
+  });
 }
 // Bars per month: the paid part in orange, the rest in grey. Time on the x axis, bars start at zero (DB-08).
 function drawChart(d, cur) {
@@ -687,10 +706,10 @@ function drawChart(d, cur) {
     const x = padL + cw * i + (cw - bw) / 2;
     const hT = Math.max(mo.total ? 3 : 0, yv(0) - yv(mo.total)), hP = mo.paid ? Math.max(3, yv(0) - yv(mo.paid)) : 0;
     const r = Math.min(8, bw / 2);
-    return `<g class="col${i === n - 1 ? ' now' : ''}" data-i="${i}"><rect class="bar" x="${x}" y="${yv(0) - hT}" width="${bw}" height="${hT}" rx="${r}"/>${hP ? `<rect class="bar paid" x="${x}" y="${yv(0) - hP}" width="${bw}" height="${hP}" rx="${r}"/>` : ''}
+    return `<g class="col${i === n - 1 ? ' now' : ''}" data-i="${i}" style="--i:${i}"><rect class="bar" x="${x}" y="${yv(0) - hT}" width="${bw}" height="${hT}" rx="${r}"/>${hP ? `<rect class="bar paid" x="${x}" y="${yv(0) - hP}" width="${bw}" height="${hP}" rx="${r}"/>` : ''}
       <text class="ax" x="${x + bw / 2}" y="${H - 6}" text-anchor="middle">${monthName(mo.dt.getMonth(), cw < 74)}</text><rect class="bar-hit" x="${padL + cw * i}" y="0" width="${cw}" height="${H}"/></g>`;
   }).join('');
-  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('ov.chartSummary', { n }))}"><defs><linearGradient id="bar-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--orange-3)"/><stop offset="1" style="stop-color:var(--orange)"/></linearGradient></defs>${g}${cols}</svg><div class="chart-tip" aria-hidden="true"></div>
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('ov.chartSummary', { n }))}"><defs><linearGradient id="bar-g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--orange-2)"/><stop offset="1" style="stop-color:var(--orange)"/></linearGradient><pattern id="bar-h" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect class="hatch-bg" width="7" height="7"/><rect class="hatch-l" width="2" height="7"/></pattern></defs>${g}${cols}</svg><div class="chart-tip" aria-hidden="true"></div>
     <table class="sr"><caption>${esc(t('ov.chart'))}</caption><tbody>${months.map((mo) => `<tr><th>${monthName(mo.dt.getMonth())} ${mo.dt.getFullYear()}</th><td>${money(mo.total, cur, lang)}</td><td>${money(mo.paid, cur, lang)}</td></tr>`).join('')}</tbody></table>`;
   const tip = $('.chart-tip', box);
   box.querySelectorAll('g.col').forEach((gEl) => {
@@ -727,24 +746,74 @@ function invoiceTable(list) {
   </tbody></table>`;
 }
 function bindInvoiceTable(after = () => current && render()) {
-  // the whole row opens the invoice; the link inside stays for keyboard and screen readers
-  $$('.tbl tbody tr', view()).forEach((tr) => tr.addEventListener('click', (e) => { if (e.target.closest('a, button')) return; go('editor/' + tr.dataset.id); }));
+  // the whole row shows the invoice at the side; its number leads straight to the editor
+  $$('.tbl tbody tr', view()).forEach((tr) => tr.addEventListener('click', (e) => { if (e.target.closest('a, button')) return; const inv = data().invoices.find((x) => x.id === tr.dataset.id); if (inv) peek(inv, after); }));
   $$('[data-row-menu]', view()).forEach((b) => b.addEventListener('click', (e) => {
     e.stopPropagation();
     const id = b.closest('tr').dataset.id;
     const inv = data().invoices.find((x) => x.id === id);
     if (!inv) return;
     openMenu(b, [
-      { label: t('inv.open'), icon: 'eye', run: () => go('editor/' + id) },
+      { label: t('inv.peek'), icon: 'eye', run: () => peek(inv, after) },
+      { label: t('inv.open'), icon: 'editor', run: () => go('editor/' + id) },
+      ...(inv.status === 'issued' ? [{ label: t('rm.title'), icon: 'mail', run: () => remindDialog(inv, after) }] : []),
       { label: t('inv.duplicate'), icon: 'copy', run: () => { const c = duplicate(inv); saveInvoice(c); go('editor/' + c.id); } },
-      ...(inv.status !== 'paid' ? [{ label: t('inv.markPaid'), icon: 'check', run: () => { markPaid(inv); saveInvoice(inv); after(); } }] : []),
+      ...(inv.status !== 'paid' ? [{ label: t('inv.markPaid'), icon: 'check', run: () => settle(inv, after) }] : []),
       { label: t('inv.delete'), icon: 'trash', danger: true, run: () => deleteInvoice(inv, after) },
     ]);
   }));
 }
 function markPaid(inv) { inv.status = 'paid'; inv.paidAt = today(); }
+// paid at once, and back with one press
+function settle(inv, after) {
+  const was = { status: inv.status, paidAt: inv.paidAt };
+  markPaid(inv); saveInvoice(inv); after();
+  toast(t('inv.paidDone', { n: inv.number || '' }), { label: t('inv.undo'), run: () => { Object.assign(inv, was); saveInvoice(inv); after(); } });
+}
+// One invoice at the side, while the page stays where it is: what it is, what is due, and what can be done with it.
+function peek(inv, after = () => {}) {
+  const d = document.createElement('dialog'), st = statusOf(inv), left = inv.dates?.due ? Math.round((new Date(inv.dates.due + 'T12:00:00') - new Date(today() + 'T12:00:00')) / 864e5) : null;
+  const when = st === 'paid' ? t('pk.paid', { d: showDate(inv.paidAt || inv.dates?.due) }) : st === 'draft' ? t('pk.draft') : left == null ? '' : left < 0 ? t('ov.daysOver', { n: daysOf(-left) }) : left === 0 ? t('ov.dueToday') : t('ov.dueIn', { n: daysOf(left) });
+  d.className = 'dlg dlg-peek'; d.setAttribute('aria-labelledby', 'pk-t');
+  d.innerHTML = `<div class="dlg-card"><div class="dlg-head"><h2 id="pk-t">${esc(inv.number) || t('inv.noNumber')}</h2><button class="icon-btn" type="button" data-x aria-label="${t('c.close')}">${icon('x')}</button></div>
+    <div class="pk-sum"><b>${money(invTotal(inv), inv.currency, lang)}</b><p>${esc(inv.client?.name) || '—'}</p><p class="pk-when">${pill(inv)}<span>${when}</span></p></div>
+    <dl class="pk-facts"><div><dt>${t('inv.date')}</dt><dd>${showDate(inv.dates?.issued) || '—'}</dd></div><div><dt>${t('inv.due')}</dt><dd>${showDate(inv.dates?.due) || '—'}</dd></div>${inv.remindedAt ? `<div><dt>${t('rm.last')}</dt><dd>${showDate(inv.remindedAt)}</dd></div>` : ''}</dl>
+    <a class="pk-sheet" href="editor/${esc(inv.id)}" data-route aria-label="${esc(t('pk.edit'))}"></a>
+    <div class="dlg-actions">${st === 'issued' || st === 'overdue' ? `<button class="btn btn--quiet" type="button" data-pk="remind">${t('rm.do')}</button><button class="btn btn--primary" type="button" data-pk="paid">${t('pk.gotIt')}</button>` : `<a class="btn btn--primary" href="editor/${esc(inv.id)}" data-route>${t(st === 'draft' ? 'pk.finish' : 'pk.edit')}</a>`}</div></div>`;
+  $('.pk-sheet', d).append(sheetFrame(inv));
+  const close = openDialog(d);
+  d.addEventListener('click', (e) => {
+    if (e.target.closest('a[data-route]')) { close(); return; }
+    const k = e.target.closest('[data-pk]')?.dataset.pk;
+    if (k === 'paid') { close(); settle(inv, after); }
+    if (k === 'remind') { close(); remindDialog(inv, after); }
+  });
+}
+// A reminder in the language of the invoice. The person sends it from their own mail, the app sends nothing.
+function remindDialog(inv, after = () => {}) {
+  const L = inv.lang === 'cs' ? 'cs' : 'en', say = (k, v) => tr(k, v, L), left = inv.dates?.due ? Math.round((new Date(today() + 'T12:00:00') - new Date(inv.dates.due + 'T12:00:00')) / 864e5) : 0;
+  const v = { n: inv.number || '', sum: money(invTotal(inv), inv.currency, L), due: new Date((inv.dates?.due || today()) + 'T12:00:00').toLocaleDateString(L === 'cs' ? 'cs-CZ' : 'en-GB', { day: 'numeric', month: 'long', year: 'numeric' }), me: inv.supplier?.name || data().profile.supplier.name || '', acc: inv.payment?.account || inv.payment?.iban || '', vs: inv.payment?.vs || '' };
+  const text = (tone) => [say('rm.hi'), '', say(left > 0 ? `rm.${tone}` : 'rm.before', v), ...(v.acc ? ['', say('rm.pay', v)] : []), '', say(left > 0 ? `rm.${tone}2` : 'rm.before2'), '', say('rm.bye'), v.me].join('\n');
+  let tone = left > 30 ? 'firm' : 'kind';
+  const d = document.createElement('dialog'); d.className = 'dlg dlg-remind'; d.setAttribute('aria-labelledby', 'rm-t');
+  d.innerHTML = `<div class="dlg-card"><div class="dlg-head"><div><h2 id="rm-t">${t('rm.title')}</h2><p>${esc(inv.client?.name) || '—'} · ${money(invTotal(inv), inv.currency, lang)}</p></div><button class="icon-btn" type="button" data-x aria-label="${t('c.close')}">${icon('x')}</button></div>
+    ${left > 0 ? `<div class="toggle" role="group" aria-label="${t('rm.tone')}">${['kind', 'firm'].map((k) => `<button type="button" data-tone-of="${k}" aria-pressed="${k === tone}">${t('rm.t_' + k)}</button>`).join('')}</div>` : ''}
+    <label class="field"><span>${t('rm.text')}</span><textarea data-msg rows="11"></textarea></label>
+    <p class="dlg-note">${t('rm.note')}</p>
+    <div class="dlg-actions"><button class="btn btn--quiet" type="button" data-copy>${t('rm.copy')}</button><a class="btn btn--primary" data-mail href="mailto:">${t('rm.mail')}</a></div></div>`;
+  const box = $('[data-msg]', d), mail = $('[data-mail]', d);
+  const link = () => { mail.href = `mailto:${encodeURIComponent(inv.client?.email || '').replace('%40', '@')}?subject=${encodeURIComponent(say('rm.subject', v))}&body=${encodeURIComponent(box.value.replace(/\n/g, '\r\n'))}`; };
+  box.value = text(tone); link(); box.addEventListener('input', link);
+  const close = openDialog(d), done = () => { inv.remindedAt = today(); saveInvoice(inv); after(); };
+  d.addEventListener('click', async (e) => {
+    const k = e.target.closest('[data-tone-of]')?.dataset.toneOf;
+    if (k) { tone = k; $$('[data-tone-of]', d).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.toneOf === k))); box.value = text(tone); link(); }
+    if (e.target.closest('[data-copy]')) { try { await navigator.clipboard.writeText(box.value); } catch { box.select(); document.execCommand('copy'); } close(); done(); toast(t('rm.copied')); }
+    if (e.target.closest('[data-mail]')) { close(); done(); toast(t('rm.opened')); }
+  });
+}
 async function deleteInvoice(inv, after) {
-  if (!(await confirmDialog(t('inv.deleteQ', { n: inv.number || t('inv.noNumber') }), { ok: t('c.delete'), danger: true }))) return;
+  if (!(await confirmDialog(t('inv.deleteQ', { n: inv.number || t('inv.noNumber') }), { ok: t('c.delete'), no: t('c.keep'), danger: true }))) return;
   store.update((d) => { d.invoices = d.invoices.filter((x) => x.id !== inv.id); });
   after();
   toast(t('inv.deleted'), { label: t('inv.undo'), run: () => { store.update((d) => d.invoices.push(inv)); after(); } });
@@ -945,7 +1014,7 @@ function drawClient(id) {
   });
   $('[data-copy]')?.addEventListener('click', () => { const cp = duplicate(list[0]); cp.client = pickClientFields(c); saveInvoice(cp); go('editor/' + cp.id); });
   $('[data-del]').addEventListener('click', async () => {
-    if (!(await confirmDialog(t('cl.deleteQ', { n: c.name }), { ok: t('c.delete'), danger: true }))) return;
+    if (!(await confirmDialog(t('cl.deleteQ', { n: c.name }), { ok: t('c.delete'), no: t('c.keep'), danger: true }))) return;
     store.update((x) => { x.clients = x.clients.filter((k) => k.id !== c.id); });
     toast(t('cl.deleted'));
     go('clients');
@@ -1013,7 +1082,7 @@ function drawPresets() {
     const p = data().presets.find((x) => x.id === b.dataset.m);
     openMenu(b, [
       { label: t('mt.rename'), icon: 'editor', run: async () => { const n = await promptDialog(t('ed.tplName'), p.name); if (n) { store.update((dd) => { dd.presets.find((x) => x.id === p.id).name = n; }); toast(t('mt.renamed')); render(); } } },
-      { label: t('mt.delete'), icon: 'trash', danger: true, run: async () => { if (await confirmDialog(t('mt.deleteQ', { n: p.name }), { ok: t('c.delete'), danger: true })) { store.update((dd) => { dd.presets = dd.presets.filter((x) => x.id !== p.id); }); render(); } } },
+      { label: t('mt.delete'), icon: 'trash', danger: true, run: async () => { if (await confirmDialog(t('mt.deleteQ', { n: p.name }), { ok: t('c.delete'), no: t('c.keep'), danger: true })) { store.update((dd) => { dd.presets = dd.presets.filter((x) => x.id !== p.id); }); render(); } } },
     ]);
   });
 }
@@ -1190,7 +1259,7 @@ function drawSettings() {
     try { store.importData(JSON.parse(await file.text())); toast(t('pf.imported')); render(); } catch { toast(t('pf.importBad')); }
   });
   $('[data-delacct]').addEventListener('click', async () => {
-    if (!(await confirmDialog(t('pf.deleteQ'), { ok: t('pf.deleteAccount'), danger: true }))) return;
+    if (!(await confirmDialog(t('pf.deleteQ'), { ok: t('pf.deleteAccount'), no: t('c.keep'), danger: true }))) return;
     store.deleteAccount();
     go('signup', { replace: true });
   });

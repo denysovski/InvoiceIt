@@ -14,7 +14,8 @@ Live: https://denysovski.github.io/InvoiceIt/
 
 - **Home page.** Black, white and orange, with a glowing background, a 3D dashboard that straightens as you scroll, a phone on an orange to black gradient and a Design, Fill, Send tour.
 - **Your own account.** Sign up in the browser. Your data stays on your device and the password is kept only as a hash.
-- **Overview.** What your clients owe you, what came in, what you invoiced and how fast clients pay. Pick a period for each card: from this month up to all time.
+- **Overview.** First how much clients owe you and how much of it is late, then who to remind, with the button in the row. Below it what came in, what you invoiced, how fast clients pay, the months and the year.
+- **Quick view and reminders.** A press on an invoice shows it at the side. A reminder is written for you, friendly or firm, in the language of the invoice; you send it from your own email. Paid is one press, with Undo.
 - **Five invoice designs.** Studio, Paper, Mid sheet, Services and Wave, all on A4 with your logo and signature.
 - **An editor that starts empty.** Fill in from your profile or a saved client in one click. The invoice number is generated for you, or you type your own.
 - **Checks as you type.** Email, name, phone with the right country code, IČO, DIČ, account number and IBAN. Type a street and postcode and the town, region and country fill in, in any country.
@@ -22,6 +23,8 @@ Live: https://denysovski.github.io/InvoiceIt/
 - **QR Platba.** Every invoice gets a payment code your client can scan in their banking app.
 - **Clients.** Each company keeps its invoice history. Copy last month's invoice whole.
 - **Settings.** Six colour themes, English or Czech, totals in any of 17 currencies at today's rate, every time zone, and your date and time format.
+
+![Overview: what clients owe you and what to do now](docs/screens/overview.jpg)
 
 ![Template library](docs/screens/lib.jpg)
 

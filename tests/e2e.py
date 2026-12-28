@@ -195,6 +195,22 @@ with sync_playwright() as p:
     pg.click('.cl-card'); pg.wait_for_timeout(500)
     check('client history lists both invoices', pg.locator('.tbl tbody tr').count() == 2)
 
+    # the overview: an overdue invoice can be looked at, reminded and paid without leaving the page
+    pg.evaluate("async () => { const { store } = await import('/assets/js/store.js'); store.update((d) => { const i = d.invoices[0]; i.status = 'issued'; i.dates.due = '2020-01-15'; delete i.paidAt; }); }")
+    pg.click('.side-nav a[data-nav="overview"]'); pg.wait_for_timeout(600)
+    check('overview lists what is overdue', pg.locator('.todo li').count() >= 1)
+    pg.click('.todo-open >> nth=0'); pg.wait_for_timeout(500)
+    check('quick view opens at the side', pg.locator('.dlg-peek .pk-sheet .sheet-frame').count() == 1 and '/editor' not in pg.url)
+    pg.click('[data-pk="remind"]'); pg.wait_for_timeout(500)
+    first = pg.input_value('[data-msg]'); pg.click('[data-tone-of="kind"]')
+    check('reminder has two tones and a mail link', pg.input_value('[data-msg]') != first and (pg.get_attribute('[data-mail]', 'href') or '').startswith('mailto:'))
+    pg.keyboard.press('Escape'); pg.wait_for_timeout(400)
+    check('window closes with Escape', pg.locator('dialog').count() == 0)
+    pg.click('.todo-open >> nth=0'); pg.wait_for_timeout(400); pg.click('[data-pk="paid"]'); pg.wait_for_timeout(500)
+    st = "async () => (await import('/assets/js/store.js')).store.data().invoices[0].status"
+    paid = pg.evaluate(st); pg.click('.toast button'); pg.wait_for_timeout(300)
+    check('marking as paid can be undone', paid == 'paid' and pg.evaluate(st) == 'issued', paid)
+
     # responsive: no sideways scrolling and the mobile drawer
     for w in [360, 390, 768, 1024, 1440, 1920]:
         pg.set_viewport_size({'width': w, 'height': 860})

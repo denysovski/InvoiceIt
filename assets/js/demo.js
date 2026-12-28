@@ -36,7 +36,8 @@ export function randomData(d, today) {
   const invoices = dates.map((issued) => {
     const c = pick(clients), due = addDays(issued, +c.dueDays);
     const number = nextNumber(P.numbering, used, new Date(`${issued}T12:00:00`)); used.push(number);
-    const status = due < today ? (R() < .76 ? 'paid' : 'issued') : R() < .25 ? 'paid' : R() < .75 ? 'issued' : 'draft';
+    // what is long past due has been paid; only the last weeks still have late ones
+    const status = due < today ? (R() < (due < addDays(today, -45) ? .97 : .5) ? 'paid' : 'issued') : R() < .25 ? 'paid' : R() < .75 ? 'issued' : 'draft';
     const paid = addDays(issued, int(2, +c.dueDays + 6));
     const items = shuffle(JOBS).slice(0, int(1, 3)).map(([a, b, lo, hi]) => ({ desc: cs ? a : b, qty: 1, unit: '', price: Math.max(1, Math.round((int(lo, hi) * rate) / 10) * 10), vat: vatPayer ? 21 : 0 }));
     return blankInvoice({ id: uid(), demo: true, number, autoNumber: true, lang: P.lang || 'en', currency: cur, template: c.template, accent: sampleInvoice(c.template).accent, status, clientId: c.id, backdrop: 'coal',

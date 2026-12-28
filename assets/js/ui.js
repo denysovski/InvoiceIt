@@ -74,7 +74,7 @@ export function openDialog(d, onClose) {
     closeSel(true);
     onClose?.(value);
     d.classList.add('out');
-    setTimeout(() => { d.close(); d.remove(); if (!document.querySelector('dialog[open]')) { document.documentElement.classList.remove('has-dlg'); lenis?.start(); } }, reduceMotion() ? 0 : 420);
+    setTimeout(() => { d.close(); d.remove(); if (!document.querySelector('dialog[open]')) { document.documentElement.classList.remove('has-dlg'); lenis?.start(); } }, reduceMotion() ? 0 : 200);
   };
   document.body.append(d);
   // the smooth page scroll rests while a window is open, and the wheel belongs to whatever scrolls inside it
@@ -93,21 +93,25 @@ export function openDialog(d, onClose) {
 // where a list, calendar or bubble belongs: inside the open window, otherwise it would stay under it
 export const layerOf = (el) => el.closest?.('dialog[open]') || document.body;
 
-export function confirmDialog(message, { ok = t('c.confirm'), danger = false } = {}) {
+// The question is the title, what happens stands under it, and the buttons say what they do.
+export function confirmDialog(message, { ok = t('c.confirm'), no = t('c.cancel'), danger = false } = {}) {
   return new Promise((resolve) => {
     const d = document.createElement('dialog');
     d.className = 'dlg';
-    d.innerHTML = `<form method="dialog" class="dlg-card"><p class="dlg-msg"></p><div class="dlg-actions"><button class="btn btn--quiet btn--sm" value="no">${t('c.cancel')}</button><button class="btn btn--sm ${danger ? 'btn--danger' : 'btn--primary'}" value="yes">${ok}</button></div></form>`;
-    d.querySelector('.dlg-msg').textContent = message;
+    d.innerHTML = `<form method="dialog" class="dlg-card"><h2 class="dlg-q" id="dlg-q"></h2><p class="dlg-msg"></p><div class="dlg-actions"><button class="btn btn--quiet" value="no">${no}</button><button class="btn ${danger ? 'btn--danger' : 'btn--primary'}" value="yes">${ok}</button></div></form>`;
+    const [, q, rest] = message.match(/^(.+?[?“”]\??)\s+(.+)$/s) || [0, message, ''];
+    d.setAttribute('aria-labelledby', 'dlg-q');
+    d.querySelector('.dlg-q').textContent = q;
+    const msg = d.querySelector('.dlg-msg'); if (rest) msg.textContent = rest; else msg.remove();
     openDialog(d, (v) => resolve(v === 'yes'));
-    d.querySelector('[value="yes"]').focus();
+    d.querySelector(danger ? '[value="no"]' : '[value="yes"]').focus();
   });
 }
 export function promptDialog(label, value = '') {
   return new Promise((resolve) => {
     const d = document.createElement('dialog');
     d.className = 'dlg';
-    d.innerHTML = `<form method="dialog" class="dlg-card" novalidate><label class="field"><span></span><input name="v" maxlength="80"></label><div class="dlg-actions"><button class="btn btn--quiet btn--sm" type="button" data-x>${t('c.cancel')}</button><button class="btn btn--primary btn--sm" value="yes">${t('c.save')}</button></div></form>`;
+    d.innerHTML = `<form method="dialog" class="dlg-card" novalidate><label class="field"><span></span><input name="v" maxlength="80"></label><div class="dlg-actions"><button class="btn btn--quiet" type="button" data-x>${t('c.cancel')}</button><button class="btn btn--primary" value="yes">${t('c.save')}</button></div></form>`;
     d.querySelector('span').textContent = label;
     const input = d.querySelector('input');
     input.value = value;

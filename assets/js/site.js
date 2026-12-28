@@ -49,40 +49,33 @@ function drawDash() {
   const nav = [[null, T('Work', 'Práce')], ['overview', T('Overview', 'Přehled'), 1], ['invoices', T('Invoices', 'Faktury'), 0, 1], ['clients', T('Clients', 'Klienti')], [null, 'Design'], ['editor', 'Editor'], ['library', T('Templates', 'Šablony')], ['bookmark', T('My Templates', 'Moje šablony')], [null, T('Account', 'Účet')], ['user', T('My profile', 'Můj profil')]];
   const pick = (title, when, v, foot, spark = '') => `<div class="dm-card dm-kpi"><div class="dm-k">${title}<span class="dm-pick">${when}${ic('chev')}</span></div><div class="dm-v">${v}</div><div class="dm-f">${foot}</div>${spark}</div>`;
   const spark = (id, d) => `<svg class="dm-spark" viewBox="0 0 250 40" preserveAspectRatio="none"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8612a" stop-opacity=".45"/><stop offset="1" stop-color="#e8612a" stop-opacity="0"/></linearGradient></defs><path d="${d}V40H0Z" fill="url(#${id})"/><path d="${d}" fill="none" stroke="#e8612a" stroke-width="2"/></svg>`;
-  const st = { paid: T('Paid', 'Zaplacená'), issued: T('Issued', 'Vystavená'), overdue: T('Overdue', 'Po splatnosti'), draft: T('Draft', 'Koncept') };
-  const pill = (k) => `<span class="dm-pill ${k}">${st[k]}</span>`;
-  const stats = [['paid', '#6fdc95', 9, 367600], ['issued', '#7b9bff', 5, 223500], ['overdue', '#ff6b5a', 1, 61200], ['draft', '#2a2a2e', 2, 48000]];
-  const rows = [['2026017', 'FD', 'Fernhill Digital', T('20 Dec 2026', '20. 12. 2026'), T('3 Jan 2027', '3. 1. 2027'), 26000, 'draft'], ['2026016', 'AO', 'Atelier Ostrov', T('8 Dec 2026', '8. 12. 2026'), T('22 Dec 2026', '22. 12. 2026'), 32000, 'paid'], ['2026015', 'NS', 'Northbeam s.r.o.', T('1 Dec 2026', '1. 12. 2026'), T('15 Dec 2026', '15. 12. 2026'), 61200, 'overdue']];
-  const all = T('All invoices', 'Všechny faktury');
+  const year = [['p', T('Paid', 'Zaplaceno'), 9, 367600], ['o', T('Overdue', 'Po splatnosti'), 1, 61200], ['u', T('Unpaid', 'Neuhrazeno'), 5, 223500]];
+  const todo = [['Northbeam s.r.o.', 61200, T('7 days overdue', '7 dní po splatnosti'), 1], ['Kavka Studio', 48000, T('due in 2 days', 'splatnost za 2 dny')], ['Atelier Ostrov', 32500, T('due in 5 days', 'splatnost za 5 dní')]];
+  const ring = () => { let at = 0; return `<svg class="dm-ring" viewBox="0 0 120 120">${year.map(([k, , , v]) => { const w = (v / 652300) * 100, o = `<circle class="r-${k}" cx="60" cy="60" r="44" pathLength="100" stroke-dasharray="${(w - 2).toFixed(2)} 100" stroke-dashoffset="${(-at - 1).toFixed(2)}"/>`; at += w; return o; }).join('')}</svg>`; };
   host.innerHTML = `<div class="dm">
     <div class="dm-top"><span class="dm-panel">${ic('panel')}</span><span class="logo">${$('.nav .logo-mark').outerHTML.replace(/id="lm"/, 'id="lmd"').replace('url(#lm)', 'url(#lmd)')}<span>InvoiceIt</span></span>
       <span class="dm-search">${ic('search')}${T('Search invoices and clients', 'Hledat faktury a klienty')}<kbd>/</kbd></span><span class="dm-new">${ic('plus')}${T('New invoice', 'Nová faktura')}</span></div>
     <div class="dm-side">${nav.map(([i, l, on, n]) => (i ? `<a class="${on ? 'on' : ''}">${ic(i)}${l}${n ? `<em>${n}</em>` : ''}</a>` : `<p>${l}</p>`)).join('')}
       <a class="dm-me"><span class="dm-av">DS</span><span>Daniel Svoboda<small>daniel@halvar.studio</small></span>${ic('dots')}</a></div>
     <div class="dm-main">
-      <div class="dm-h"><h3>${T('Hello, Daniel.', 'Dobrý den, Daniel.')}</h3><p>${t('ov.lead', {}, lang)}</p></div>
+      <div class="dm-h"><h3>${T('Hello, Daniel.', 'Dobrý den, Daniel.')}</h3><p>${T('Overdue: 1 invoice. One press writes the reminder.', 'Po splatnosti: 1 faktura. Připomínku napíšete jedním kliknutím.')}</p></div>
+      <div class="dm-row dm-bot">
+        <div class="dm-card dm-owe"><h4>${T('Clients owe you', 'Klienti vám dluží')}</h4><div class="dm-v">${czk(284700)}</div><div class="dm-split"><b></b><b></b></div>
+          <div class="dm-parts"><span><small>${T('Overdue', 'Po splatnosti')}</small>${czk(61200)}<small>${T('1 invoice', '1 faktura')}</small></span><span><small>${T('Not due yet', 'Ještě před splatností')}</small>${czk(223500)}<small>${T('5 invoices', '5 faktur')}</small></span></div></div>
+        <div class="dm-card dm-todo"><h4>${T('To do now', 'Co je potřeba')}</h4>${todo.map(([n, v, w, late]) => `<div class="dm-do"><span>${n}<small class="${late ? 'late' : ''}">${w}</small></span><b>${czk(v)}</b><em>${T('Remind', 'Připomenout')}</em></div>`).join('')}</div>
+      </div>
       <div class="dm-row dm-kpis">
-        <div class="dm-card dm-kpi dm-owe"><div class="dm-k">${T('Clients owe you', 'Klienti vám dluží')}</div><div class="dm-v">${czk(284700)}</div><div class="dm-cells">${'<b class="on"></b>'.repeat(12)}${'<b></b>'.repeat(8)}</div><div class="dm-f">${T('5 unpaid · 1 overdue · 60 % paid', 'Neuhrazené: 5 · po splatnosti: 1')}</div></div>
         ${pick(T('Received', 'Přijato'), T('This month', 'Tento měsíc'), czk(98000), `<span class="up">+18 %</span>${T('vs last month', 'oproti minulému měsíci')}`, spark('ds1', 'M0 34C30 34 40 24 70 25S115 30 140 20 190 22 210 10 240 6 250 4'))}
         ${pick(T('Invoiced', 'Vyfakturováno'), T('This year', 'Letos'), czk(652300), T('15 invoices issued', 'Vystavené faktury: 15'), spark('ds2', 'M0 36C40 35 60 28 90 27S140 22 165 16 215 10 250 5'))}
-        ${pick(T('Clients pay in', 'Klienti platí za'), T('All time', 'Celkem'), T('9 days', '9 dní'), T('from 9 paid invoices', 'z 9 zaplacených faktur'))}
+        ${pick(T('Clients pay in', 'Klienti platí za'), T('All time', 'Celkem'), T('9 days', '9 dní'), T('from 9 paid invoices, you give them 14 days', 'Zaplacené faktury: 9, splatnost 14 dní'), '<div class="dm-due"><i></i><u></u></div>')}
       </div>
       <div class="dm-row dm-mid">
         <div class="dm-card"><h4>${T('Invoiced by month', 'Vyfakturováno po měsících')}<span class="dm-range"><span class="on">${T('6 months', '6 měsíců')}</span><span>${T('12 months', '12 měsíců')}</span></span></h4>
           <div class="dm-chart">${[150, 100, 50, 0].map((v) => `<hr style="top:${100 - v / 1.5}%"><small style="top:${100 - v / 1.5}%">${v ? `${v}${T('k', ' tis.')}` : 0}</small>`).join('')}
             <div class="dm-bars">${BARS.map(([a, b], k) => `<span><b style="height:${(a / 1.5).toFixed(1)}%" data-tip="${months[k]} · ${czk(a * 1000)}"><i style="height:${Math.round((b / a) * 100)}%"></i></b></span>`).join('')}</div></div>
           <div class="dm-axis">${months.map((m) => `<span>${m}</span>`).join('')}</div>
-          <div class="dm-leg">${ic('info')}</div></div>
-        <div class="dm-card"><h4>${T('By status', 'Podle stavu')}<u>${all}</u></h4>
-          <div class="dm-seg">${stats.map(([, col, n]) => `<b style="flex:${n};background:${col}"></b>`).join('')}</div>
-          ${stats.map(([k, col, n, v]) => `<div class="dm-stat"><span><i style="background:${col}"></i>${st[k]}</span><small>${n}</small><b>${czk(v)}</b></div>`).join('')}</div>
-      </div>
-      <div class="dm-row dm-bot">
-        <div class="dm-card"><h4>${T('Recent invoices', 'Poslední faktury')}<u>${all}</u></h4>
-          <div class="dm-tr dm-th"><span>${T('Number', 'Číslo')}</span><span>${T('Client', 'Klient')}</span><span>${T('Issued', 'Vystaveno')}</span><span>${T('Due', 'Splatnost')}</span><span>${T('Status', 'Stav')}</span><span class="a">${T('Total', 'Celkem')}</span></div>
-          ${rows.map(([n, ini, cl, d1, d2, a, k]) => `<div class="dm-tr"><span class="n">${n}</span><span class="c"><i>${ini}</i>${cl}</span><span>${d1}</span><span>${d2}</span>${pill(k)}<span class="a">${czk(a)}</span>${ic('dots')}</div>`).join('')}</div>
-        <div class="dm-card"><h4>${T('Needs attention', 'Vyžaduje pozornost')}<u>${all}</u></h4>
-          <div class="dm-alert"><span>Northbeam s.r.o. · 2026015</span><b>${czk(61200)}</b><span class="late">${ic('clock')}${T('7 days overdue', '7 dní po splatnosti')}</span>${pill('overdue')}</div></div>
+        </div>
+        <div class="dm-card dm-year"><h4>${T('This year', 'Letošní rok')}</h4><div>${ring()}<ul>${year.map(([k, n, c2, v]) => `<li><i class="r-${k}"></i>${n}<b>${czk(v)}</b></li>`).join('')}</ul></div></div>
       </div>
     </div></div>`;
   fitDash();
@@ -94,7 +87,7 @@ function fitDash() {
 }
 // callouts: cards in the space beside the flattened dashboard, each tied by a thin line to the edge of its own part.
 // [the part, the side of it the line meets, how far down that side (0 to 1), side of the card, y % of the card centre, i18n key]
-const CALLOUTS = [['.dm-owe', 'l', 0.5, 'l', 12, 'l.c2'], ['.dm-side a:nth-of-type(5)', 'i', 0.5, 'l', 43, 'l.c1'], ['.dm-mid .dm-card', 'l', 0.42, 'l', 74, 'l.c3'], ['.dm-mid .dm-card:nth-child(2)', 'r', 0.5, 'r', 34, 'l.c4'], ['.dm-bot .dm-card:nth-child(2)', 'r', 0.5, 'r', 70, 'l.c5']];
+const CALLOUTS = [['.dm-owe', 'l', 0.4, 'l', 14, 'l.c2'], ['.dm-side a:nth-of-type(5)', 'i', 0.5, 'l', 46, 'l.c1'], ['.dm-mid .dm-card', 'l', 0.3, 'l', 78, 'l.c3'], ['.dm-year', 'r', 0.3, 'r', 78, 'l.c4'], ['.dm-todo', 'r', 0.5, 'r', 30, 'l.c5']];
 const CARD_W = 212, GAP = 26, END_ZOOM = 0.76;
 // Cards, lines and dots are built once; a language change only swaps the words.
 function drawCallouts() {
