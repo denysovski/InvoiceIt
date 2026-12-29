@@ -30,23 +30,27 @@ void main(){vec2 p=vec2(gl_FragCoord.x,R.y*D-gl_FragCoord.y)/D;vec3 c=room(p);ve
   g+=vec3(1.,.97,.94)*(rim*(.62*pow(max(li,0.),2.2)+.3*pow(max(-li,0.),3.)+.045)+in1*in1*(.05*max(li,0.)+.035*max(-li,0.)));
   c=mix(c,g,smoothstep(.7,-.7,d));}
  c=mix(12.92*c,1.055*pow(max(c,0.),vec3(1./2.4))-.055,step(.0031308,c));c+=(h1(gl_FragCoord.xy)-.5)*.01;O=vec4(c,1.);}`;
-let gl, U, cv, dead = false;
-function start() {
-  if (gl || dead) return !!gl;
+let gl, U, cv, pr, dead = false;
+// asks the graphics card to build the shader and does not wait for it: the card does that beside the page
+function prepare() {
+  if (gl || dead) return;
   cv = document.createElement('canvas');
   gl = cv.getContext('webgl2', { antialias: false, powerPreference: 'low-power', preserveDrawingBuffer: true });
-  if (!gl) { dead = true; return false; }
-  const pr = gl.createProgram();
-  for (const [k, s] of [[gl.VERTEX_SHADER, '#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'], [gl.FRAGMENT_SHADER, FS]]) {
-    const x = gl.createShader(k); gl.shaderSource(x, s); gl.compileShader(x);
-    if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) { console.warn('glass', gl.getShaderInfoLog(x)); dead = true; gl = null; return false; }
-    gl.attachShader(pr, x);
-  }
-  gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr); gl.useProgram(pr);
+  if (!gl) { dead = true; return; }
+  U = null; pr = gl.createProgram();
+  for (const [k, s] of [[gl.VERTEX_SHADER, '#version 300 es\nin vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'], [gl.FRAGMENT_SHADER, FS]]) { const x = gl.createShader(k); gl.shaderSource(x, s); gl.compileShader(x); gl.attachShader(pr, x); }
+  gl.bindAttribLocation(pr, 0, 'a'); gl.linkProgram(pr); gl.flush();
+  cv.addEventListener('webglcontextlost', () => { gl = null; });
+}
+// ready to draw; only the first drawing asks how the building went
+function start() {
+  prepare();
+  if (dead || U) return !dead;
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { console.warn('glass', gl.getProgramInfoLog(pr)); dead = true; gl = null; return false; }
+  gl.useProgram(pr);
   gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   U = Object.fromEntries(['R', 'D', 'L', 'C', 'E', 'P', 'K', 'B', 'Q'].map((k) => [k, gl.getUniformLocation(pr, k)]));
-  cv.addEventListener('webglcontextlost', () => { gl = null; });
   return true;
 }
 const linear = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
@@ -77,7 +81,7 @@ function paint(card, { rnd, kind }) {
   card.classList.add('has-glass');
 }
 // the shader is built ahead of time, while nothing moves, so opening the clients does not stop for it
-export const warmGlass = () => { start(); };
+export const warmGlass = prepare;
 let seen, sized;
 export function glassCards(cards) {
   seen?.disconnect(); sized?.disconnect();

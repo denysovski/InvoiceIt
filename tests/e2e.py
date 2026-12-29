@@ -73,6 +73,7 @@ with sync_playwright() as p:
 
     check('top bar shows no page title', pg.locator('[data-tb-title]').count() == 0)
     # sidebar: the top bar must not move and the icons must not jump when it collapses
+    pg.wait_for_selector('.boot', state='detached'); pg.wait_for_timeout(1500)  # the way in is over and the light for the clients is built
     tb0 = rect(pg, '.topbar'); ic0 = rect(pg, '.side-nav a[data-nav="invoices"] .icon'); m0 = rect(pg, '.main')
     check('sidebar open by default', rect(pg, '.side')['w'] > 200)
     frames = []
