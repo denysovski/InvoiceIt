@@ -12,7 +12,8 @@ import './field.js';
 import { clientScore, scoreLevel, remindersOf, daysLate } from './score.js';
 import { limitOf, bytes, percent } from './plans.js';
 import { morph } from './morph.js';
-import { glassCards } from './glass.js';
+import { wires } from './wire.js';
+import { glassCards, warmGlass } from './glass.js';
 import { history as newsOf, unread } from './notify.js';
 import { KINDS, DEADLINE, nextKind, reminder } from './reminders.js';
 import { DATE_FORMATS, setDatePrefs, showDate, showTime, todayIn, monthName, timeZones, deviceZone } from './dates.js';
@@ -67,8 +68,11 @@ async function boot() {
   applyI18n(document, lang);
   smoothScroll();
   routeFromUrl();
+  // the ring stays long enough to be read, never longer
+  if (document.documentElement.classList.contains('boot-ring') && !reduceMotion()) await new Promise((r) => { setTimeout(r, Math.max(0, 1000 - performance.now())); });
   render();
-  requestAnimationFrame(() => { const b = $('[data-boot]'); b.classList.add('out'); setTimeout(() => b.remove(), 600); });
+  // two frames for the page behind it, then the cover fades while the cards come in
+  requestAnimationFrame(() => requestAnimationFrame(() => { const b = $('[data-boot]'); b.classList.add('out'); setTimeout(() => { b.remove(); document.documentElement.classList.remove('is-booting', 'boot-ring'); (window.requestIdleCallback || setTimeout)(warmGlass); }, 1100); }));
 }
 
 let current = '';
@@ -92,7 +96,7 @@ function render() {
   closeSideMobile(false);
   const [name, id] = path.split('/');
   const routes = { '': drawOverview, library: drawLibrary, editor: drawEditor, invoices: drawInvoices, clients: drawClients, templates: drawPresets, profile: drawProfile, settings: drawSettings };
-  if (name === 'plans') { location.replace(new URL('../membership/', document.baseURI).href); return; }
+  if (name === 'plans') { location.replace(new URL('../memberships/', document.baseURI).href); return; }
   const fn = routes[name] ?? drawNotFound;
   const navKey = name === '' ? 'overview' : name;
   $$('[data-nav]').forEach((a) => (a.dataset.nav === navKey ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
@@ -113,6 +117,8 @@ function render() {
   enhanceFields(view());
   helpTips(view());
   if (!tipObs) { let q = 0; tipObs = new MutationObserver(() => { if (!q) q = requestAnimationFrame(() => { q = 0; helpTips(view()); }); }); tipObs.observe(view(), { childList: true, subtree: true }); }
+  // the first visit of a section shows its wireframe; the overview, the editor and the designs have an entrance of their own
+  if (changed && !['', 'editor', 'library'].includes(name)) wires($('.view', view()), id ? name + '/' : name, document.documentElement.classList.contains('is-booting') ? 620 : 380);
   if (changed) {
     // every new page opens at its top (NV-15)
     getLenis()?.scrollTo(0, { immediate: true });
@@ -173,7 +179,8 @@ function drawAuth(mode) {
         await store.signUp(name, email, pw);
         store.update((d) => { d.profile.lang = lang; d.profile.supplier.email = email; });
       } else await store.signIn(email, pw);
-      go(new URLSearchParams(location.search).get('next') || '', { replace: true });
+      const next = new URLSearchParams(location.search).get('next') || '';
+      withLoader(lang, () => go(next, { replace: true }), t('app.loading'), 'fade');
     } catch (x) {
       btn.classList.remove('is-busy');
       fail(x.message === 'exists' ? 'auth.errExists' : 'auth.errWrong');
@@ -315,7 +322,6 @@ function trapSide(e) {
   else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
 }
 function drawShellUser(u) {
-  $$('[data-av]').forEach((e) => (e.textContent = initials(u.name)));
   $$('[data-acct-name]').forEach((e) => (e.textContent = u.name));
   $$('[data-acct-email]').forEach((e) => (e.textContent = u.email));
 }
@@ -799,7 +805,7 @@ function niceStep(raw) {
 const pickBox = (id, on, label) => `<label class="pickbox" ${id ? 'data-m="box"' : ''}><input type="checkbox" ${id ? `data-pick="${esc(id)}"` : 'data-pick-all'} ${on ? 'checked' : ''} aria-label="${esc(label)}"></label>`;
 function invoiceTable(list, picked) {
   const box = (i) => (picked ? `<td class="pick">${pickBox(i.id, picked.has(i.id), t('bk.pick', { n: i.number || t('inv.noNumber') }))}</td>` : '');
-  return `<table class="tbl ${picked ? 'has-pick' : ''}"><colgroup>${picked ? '<col class="w-pick">' : ''}<col class="w-num"><col><col class="w-date"><col class="w-date"><col class="w-st"><col class="w-amt"></colgroup><thead><tr>${picked ? `<th class="pick" data-l="${esc(t('bk.all'))}">${pickBox('', false, t('bk.all'))}</th>` : ''}<th>${t('inv.number')}</th><th>${t('inv.client')}</th><th>${t('inv.date')}</th><th>${t('inv.due')}</th><th>${t('inv.status')}</th><th class="amt">${t('inv.total')}</th></tr></thead><tbody>
+  return `<table class="tbl ${picked ? 'has-pick' : ''}"><colgroup>${picked ? '<col class="w-pick">' : ''}<col class="w-num"><col><col class="w-date"><col class="w-date"><col class="w-st"><col class="w-amt"></colgroup><thead><tr>${picked ? `<th class="pick" data-l="${esc(t('bk.all'))}">${pickBox('', false, t('bk.all'))}</th>` : ''}<th>${t('inv.number')}</th><th>${t('inv.client')}</th><th data-c="date">${t('inv.date')}</th><th>${t('inv.due')}</th><th>${t('inv.status')}</th><th class="amt">${t('inv.total')}</th></tr></thead><tbody>
     ${list.map((i) => `<tr data-id="${esc(i.id)}" class="${picked?.has(i.id) ? 'is-picked' : ''}">${box(i)}
       <td data-c="number" class="num"><a class="rowlink" data-m="no" href="editor/${esc(i.id)}" data-route>${esc(i.number) || `<span class="mute">${t('inv.noNumber')}</span>`}</a></td>
       <td data-c="client"><span class="cli"><i aria-hidden="true" data-m="av">${esc(initials(i.client?.name))}</i><span data-m="name" title="${esc(i.client?.name || '')}">${esc(i.client?.name) || '<span class="mute">—</span>'}</span></span></td>
@@ -1136,7 +1142,8 @@ function drawClients(id) {
         <div class="cl-nums">${tile(t('cl.billed'), fmt(byCur))}${tile(t('cl.open'), fmt(openCur))}</div></article>`;
     }).join('')}<button class="cl-add" type="button" data-add>${icon('plus')}<span>${t('cl.add')}</span></button></div>` : `<div class="empty"><h3>${t('cl.title2')}</h3><p>${t('cl.empty')}</p><button class="btn btn--primary btn--sm" type="button" data-add>${t('cl.add')}</button></div>`}
   </div>`;
-  glassCards($$('.cl-card'));
+  // after the first frame, so the page (or its wireframe) is on screen before the light is drawn
+  setTimeout(() => glassCards($$('.cl-card')), 30);
   $$('[data-add]').forEach((b) => b.addEventListener('click', () => clientDialog()));
   $$('[data-hist]').forEach((b) => b.addEventListener('click', () => historyDialog(d.clients.find((x) => x.id === b.dataset.hist))));
 }
@@ -1217,7 +1224,7 @@ function clientDialog(c = null, onSave) {
 function drawPresets() {
   const d = data();
   view().innerHTML = `<div class="view"><div class="view-head"><div><h1>${t('mt.title')}</h1><p>${t('mt.lead')}</p></div></div>
-    ${d.presets.length ? `<ul class="mt-grid" data-mt></ul>` : `<div class="empty"><p>${t('mt.empty')}</p><a class="btn btn--primary btn--sm" href="library" data-route>${t('app.library')}</a></div>`}</div>`;
+    ${d.presets.length ? `<ul class="mt-grid" data-mt></ul>` : `<div class="empty"><h2>${t('mt.none')}</h2><p>${t('mt.empty')}</p><a class="btn btn--primary btn--sm" href="library" data-route>${t('app.library')}</a></div>`}</div>`;
   const grid = $('[data-mt]');
   if (!grid) return;
   d.presets.forEach((p, i) => {
@@ -1341,7 +1348,7 @@ function drawStore() {
   $('[data-st-bar]').style.width = `${Math.max(1.5, p)}%`; $('[data-st-ring]').setAttribute('stroke-dasharray', `${Math.max(3, p)} 100`);
   const a = $('[data-store]'); a.classList.toggle('is-full', p >= 90); a.setAttribute('aria-label', `${t('st.title')}: ${txt}. ${t('st.more')}`);
 }
-addEventListener('store:full', () => toast(t('st.full'), { label: t('st.more'), run: () => { location.href = new URL('../membership/', document.baseURI).href; } }));
+addEventListener('store:full', () => toast(t('st.full'), { label: t('st.more'), run: () => { location.href = new URL('../memberships/', document.baseURI).href; } }));
 function navCounts() {
   drawStore();
   bellDot();

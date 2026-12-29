@@ -3,7 +3,7 @@
 > Invoice designs for designers, studios and frontend developers. Pick a design, fill it in and export an A4 PDF with a QR Platba code. The editor checks the details Czech law asks for (§ 435 Civil Code, § 29 VAT Act). English and Czech. Data stays in the browser.
 
 - [Home](https://denysovski.github.io/InvoiceIt/): what it does and how it works
-- [Membership](https://denysovski.github.io/InvoiceIt/membership/): free to test with 10 GB of storage, planned paid plans, payments not switched on yet
+- [Memberships](https://denysovski.github.io/InvoiceIt/memberships/): free to test with 10 GB of storage, planned paid plans, payments not switched on yet
 - [Privacy](https://denysovski.github.io/InvoiceIt/privacy/): everything is stored locally, nothing is collected
 - [Terms](https://denysovski.github.io/InvoiceIt/terms/): free while it is tested, not tax advice
 - [Source](https://github.com/denysovski/InvoiceIt)

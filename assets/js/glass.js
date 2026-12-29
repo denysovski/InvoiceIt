@@ -76,6 +76,8 @@ function paint(card, { rnd, kind }) {
   to.width = w; to.height = h; to.getContext('2d').drawImage(cv, 0, 0);
   card.classList.add('has-glass');
 }
+// the shader is built ahead of time, while nothing moves, so opening the clients does not stop for it
+export const warmGlass = () => { start(); };
 let seen, sized;
 export function glassCards(cards) {
   seen?.disconnect(); sized?.disconnect();

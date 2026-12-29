@@ -2,7 +2,7 @@
 import { applyI18n, getLang, setLang, t } from './i18n.js';
 import { TEMPLATES, sampleInvoice, qrSvg } from './templates.js';
 import { spayd } from './invoice.js';
-import { $, $$, sheetFrame, smoothScroll, reduceMotion, withLoader } from './ui.js';
+import { $, $$, sheetFrame, smoothScroll, reduceMotion, withLoader, foldFaq, appDoor } from './ui.js';
 import { grainBackground } from './grain-bg.js';
 import { footer } from './footer.js';
 import { hexField } from './hex-bg.js';
@@ -55,7 +55,7 @@ function drawDash() {
   host.innerHTML = `<div class="dm">
     <div class="dm-top"><span class="dm-panel">${ic('panel')}</span><span class="logo">${$('.nav .logo-mark').outerHTML.replace(/id="lm"/, 'id="lmd"').replace('url(#lm)', 'url(#lmd)')}<span>InvoiceIt</span></span>
       <span class="dm-search">${ic('search')}${T('Search invoices and clients', 'Hledat faktury a klienty')}<kbd>/</kbd></span><span class="dm-new">${ic('plus')}${T('New invoice', 'Nová faktura')}</span></div>
-    <div class="dm-side"><a class="dm-me"><span class="dm-av">DS</span><span>Daniel Svoboda<small>daniel@halvar.studio</small></span>${ic('chev')}</a>${nav.map(([i, l, on, n]) => (i ? `<a class="${on ? 'on' : ''}">${ic(i)}${l}${n ? `<em>${n}</em>` : ''}</a>` : `<p>${l}</p>`)).join('')}
+    <div class="dm-side"><a class="dm-me"><span class="dm-av">${ic('user')}</span><span>Daniel Svoboda<small>daniel@halvar.studio</small></span>${ic('chev')}</a>${nav.map(([i, l, on, n]) => (i ? `<a class="${on ? 'on' : ''}">${ic(i)}${l}${n ? `<em>${n}</em>` : ''}</a>` : `<p>${l}</p>`)).join('')}
       <div class="dm-st"><p>${T('Storage', 'Úložiště')}<span>14 %</span></p><i><b></b></i><small>${T('1.4 GB of 10 GB used', '1,4 GB z 10 GB')}</small></div></div>
     <div class="dm-main">
       <div class="dm-h"><h3>${T('Hello, Daniel.', 'Dobrý den, Daniel.')}</h3><p>${T('Overdue: 1 invoice. One press writes the reminder.', 'Po splatnosti: 1 faktura. Připomínku napíšete jedním kliknutím.')}</p></div>
@@ -182,7 +182,7 @@ function showcase() {
 function phone() {
   const stage = $('[data-phone-stage]'), ph = $('[data-phone]');
   if (!stage) return;
-  $('.ph-layers', ph).innerHTML = Array.from({ length: 29 }, (_, i) => `<i style="transform:translateZ(${((i - 14) / 2).toFixed(1)}px)"></i>`).join('');
+  $('.ph-layers', ph).innerHTML = Array.from({ length: 29 }, (_, i) => `<i style="transform:translateZ(${((i - 14) * 0.65).toFixed(2)}px)"></i>`).join('');
   const pose = (p) => {
     ph.style.setProperty('--rx', `${(12 + p * 46).toFixed(2)}deg`);
     ph.style.setProperty('--ry', `${(-14 + p * 6).toFixed(2)}deg`);
@@ -194,7 +194,7 @@ function phone() {
 }
 
 // ---- tour: Design, Fill, Send move on their own; the timer never waits for the pointer ----
-let tab = 0, swapT = 0;
+let tab = 0, swapT = 0, playT = 0;
 const PALETTES = { paper: ['#efeeeb', '#151515', '#e8401c'], midsheet: ['#0f0f10', '#f4f3f1', '#ff7a45'], wave: ['#000000', '#1d1d1f', '#3b6dff', '#ff5a4a'] };
 // ways an invoice PDF can reach a client: a plain icon and the name shown on hover
 const WAYS = [['mail', 'E-mail'], ['inbox', 'Outlook'], ['sms', 'SMS'], ['call', 'WhatsApp'], ['pdf', 'PDF'], ['forum', 'Messenger'], ['camera', 'Instagram'], ['like', 'Facebook'], ['chat', 'WeChat'], ['code', 'GitHub'], ['tag', 'Slack']];
@@ -245,7 +245,7 @@ function startTimer() {
   fill.classList.add('run');
 }
 let textT = 0;
-function setTabText(text, animate) {
+function setTabText(text, animate, gone) {
   const el = $('[data-tab-text]');
   clearTimeout(textT);
   if (!animate || reduceMotion()) { el.textContent = text; el.classList.remove('out', 'pre'); return; }
@@ -255,22 +255,33 @@ function setTabText(text, animate) {
     el.classList.remove('out'); el.classList.add('pre');
     void el.offsetWidth;
     el.classList.remove('pre');
-  }, 280);
+  }, gone ? 0 : 230);
 }
-// what was there shrinks a little and fades away; only then the next one fades in, on the same spot
+// what was there shrinks a little and fades away; only then the next one fades in, on the same spot. When the timer runs out by itself
+// the old one has already left (leave), so nothing waits and nothing is cut in the middle of its fade
+const OUT = 310;
+function leave() {
+  if (reduceMotion()) return;
+  const sl = $$('.slide', $('[data-track]'))[tab];
+  sl.classList.remove('is-on'); sl.classList.add('is-out'); $('[data-tab-text]').classList.add('out');
+}
 function goTab(i, animate = true) {
   const track = $('[data-track]'), slides = $$('.slide', track), soft = animate && !reduceMotion(), before = tab;
+  const gone = soft && !slides[before].classList.contains('is-on');
   tab = i;
   $$('[data-tab]').forEach((b, k) => { b.setAttribute('aria-selected', String(k === i)); b.tabIndex = k === i ? 0 : -1; });
-  setTabText(t(`l.t${i + 1}d`, {}, lang), animate);
+  setTabText(t(`l.t${i + 1}d`, {}, lang), animate, gone);
   startTimer();
   layoutTab(animate);
-  clearTimeout(swapT);
-  track.classList.toggle('is-cut', !soft);
+  clearTimeout(swapT); clearTimeout(playT);
+  track.classList.toggle('is-cut', !soft); track.classList.toggle('is-early', gone);
   slides.forEach((sl, k) => { sl.classList.toggle('is-out', soft && k !== i && (k === before || sl.classList.contains('is-out'))); sl.classList.toggle('is-on', k === i); });
   // the form of Fill stays whole while it fades out, and starts to fill in when it is back
   if (!soft) playFill($('.fl', track), i === 1);
-  else swapT = setTimeout(() => { slides.forEach((sl) => sl.classList.remove('is-out')); playFill($('.fl', track), i === 1); }, i === 1 ? 340 : 460);
+  else {
+    if (i === 1) playT = setTimeout(() => playFill($('.fl', track), true), gone ? 0 : 220);
+    swapT = setTimeout(() => { slides.forEach((sl) => sl.classList.remove('is-out')); if (i !== 1) playFill($('.fl', track), false); }, OUT);
+  }
 }
 function tour() {
   const el = $('[data-tour]');
@@ -283,7 +294,7 @@ function tour() {
     goTab(n); $(`[data-tab="${n}"]`).focus();
   });
   // the orange fill is the timer: when it is full, the next slide comes in
-  list.addEventListener('animationend', (e) => { if (e.animationName === 'prog') goTab((tab + 1) % 3); });
+  list.addEventListener('animationend', (e) => { if (e.animationName === 'lead') leave(); if (e.animationName === 'prog') goTab((tab + 1) % 3); });
   // the timer runs only while the section is on screen, and starts over from Design each time it is reached
   let seen = false;
   el.classList.add('paused');
@@ -388,23 +399,7 @@ function mobileMenu(lenis) {
       else if (!e.shiftKey && i === f.length - 1) { e.preventDefault(); f[0].focus(); }
     }
   });
-  matchMedia('(min-width: 721px)').addEventListener('change', (m) => m.matches && close(false));
-}
-
-function faq() {
-  $$('[data-faq] details').forEach((d) => {
-    const s = d.querySelector('summary');
-    s.addEventListener('click', (e) => {
-      e.preventDefault();
-      if (d.open) {
-        d.classList.remove('is-open');
-        reduceMotion() ? (d.open = false) : setTimeout(() => { d.open = false; }, 350);
-      } else {
-        d.open = true;
-        requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('is-open')));
-      }
-    });
-  });
+  matchMedia('(min-width: 1101px)').addEventListener('change', (m) => m.matches && close(false));
 }
 
 // nothing on the page starts a drag or a text selection by accident
@@ -416,7 +411,8 @@ if (lenis && motion) { G.ticker.lagSmoothing(0); }
 applyLanguage(lang, true);
 header(lenis);
 mobileMenu(lenis);
-faq();
+foldFaq();
+appDoor(() => lang);
 tour();
 hexField($('.tour-view'));
 dashHover();

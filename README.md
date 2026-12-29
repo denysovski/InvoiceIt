@@ -20,7 +20,7 @@ Live: https://denysovski.github.io/InvoiceIt/
 - **Notifications.** The bell keeps the history of reminders, late invoices and payments.
 - **Table or cards.** The list of invoices turns from one into the other, each row travels to its card.
 - **Several at once.** Choose invoices with the box in front of them and a bar comes up with what can be done: remind, mark as paid, duplicate, cancel, delete. Each action says for how many of the chosen ones it is, and one Undo takes all of it back.
-- **Storage and plans.** The free plan has 10 GB; the sidebar shows how much is used. The page [membership](https://denysovski.github.io/InvoiceIt/membership/) with paid plans is a preview, no payment gate is connected and nothing is charged. Data lives in the browser: in localStorage, and in IndexedDB once it is larger than about 5 MB.
+- **Storage and plans.** The free plan has 10 GB; the sidebar shows how much is used. The page [memberships](https://denysovski.github.io/InvoiceIt/memberships/) with paid plans is a preview, no payment gate is connected and nothing is charged. Data lives in the browser: in localStorage, and in IndexedDB once it is larger than about 5 MB.
 - **Five invoice designs.** Studio, Paper, Mid sheet, Services and Wave, all on A4 with your logo and signature.
 - **An editor that starts empty.** Fill in from your profile or a saved client in one click. The invoice number is generated for you, or you type your own.
 - **Checks as you type.** Email, name, phone with the right country code, IČO, DIČ, account number and IBAN. Type a street and postcode and the town, region and country fill in, in any country.

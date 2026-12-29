@@ -222,11 +222,18 @@ with sync_playwright() as p:
     # storage and plans
     check('storage shows the free 10 GB', '10 GB' in pg.inner_text('[data-store]'))
     pg.click('[data-store]'); pg.wait_for_timeout(900)
-    check('storage leads to the membership page', pg.url.endswith('/membership/') and pg.locator('.pl-card').count() == 4)
+    check('storage leads to the memberships page', pg.url.endswith('/memberships/') and pg.locator('.pl-card').count() == 4)
     y = pg.inner_text('[data-plan="solo"] [data-price]'); pg.click('[data-year=""]'); pg.wait_for_timeout(700)
     check('monthly costs more than yearly', pg.inner_text('[data-plan="solo"] [data-price]') != y)
-    pg.click('[data-choose="solo"]'); pg.wait_for_timeout(400); check('the window says that nothing is charged', 'nothing is charged' in pg.inner_text('dialog').lower()); pg.click('dialog [value="yes"]'); pg.wait_for_timeout(500)
+    check('by the month the sum for the year is gone', pg.get_attribute('[data-plan="solo"] [data-sum]', 'aria-hidden') == 'true' and float(pg.evaluate("getComputedStyle(document.querySelector('[data-plan=solo] [data-sum]')).opacity")) < 0.05)
+    pg.hover('[data-info]'); pg.wait_for_timeout(400); check('the note about payments is behind the i', pg.evaluate("getComputedStyle(document.querySelector('.mb-tip')).visibility") == 'visible'); pg.keyboard.press('Escape'); pg.wait_for_timeout(400); check('and Escape hides it', pg.evaluate("getComputedStyle(document.querySelector('.mb-tip')).visibility") == 'hidden')
+    pg.click('.pl-card [data-choose="solo"]'); pg.wait_for_timeout(400); check('the window says that nothing is charged', 'nothing is charged' in pg.inner_text('dialog').lower()); pg.click('dialog [value="yes"]'); pg.wait_for_timeout(500)
     check('the choice is kept', pg.locator('.pl-card.is-chosen').count() == 1 and pg.locator('dialog').count() == 0)
+    pg.goto(BASE + 'membership/'); pg.wait_for_url('**/memberships/'); check('the old address leads to the new one', True)
+    # the way in from the site: a ring that says what is loading, then the dashboard
+    pg.goto(BASE); pg.wait_for_timeout(700); pg.evaluate("document.querySelector('.hero-cta a[href*=\"app/\"]').click()"); pg.wait_for_url('**/app/**'); pg.wait_for_selector('.boot-ring .boot', state='attached')
+    check('the dashboard opens behind a loading ring', 'dashboard' in pg.inner_text('.boot').lower(), pg.inner_text('.boot')); pg.wait_for_selector('.boot', state='detached'); check('and the ring leaves', pg.locator('.bento .card').count() > 4)
+    pg.click('.side-nav a[data-nav="clients"]'); wired = pg.locator('.wires i').count(); pg.wait_for_timeout(1500); check('a section opened for the first time shows its wireframe', wired > 3 and pg.locator('.wires').count() == 0, wired)
     pg.goto(BASE + 'app/?r=invoices'); pg.wait_for_timeout(800)
     # data that outgrows localStorage moves to IndexedDB and is there after a reload
     ok = pg.evaluate("async () => { const { store } = await import('/assets/js/store.js'); store.update((d) => { d.big = 'x'.repeat(7e6); }); await store.flushed(); return [store.used() > 7e6, localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('invoiceit:data:'))).length]; }")

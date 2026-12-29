@@ -46,6 +46,7 @@ jobs:
         run: |
           rsync -a --exclude .git --exclude .github --exclude tests --exclude tools --exclude docs ./ _site/
           touch _site/.nojekyll
+          node tools/stamp.mjs _site
       - name: Push to gh-pages
         run: |
           cd _site

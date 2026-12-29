@@ -344,6 +344,8 @@ export function helpTips(root = document) {
 
 // Two-way switches (.lang, .toggle): the chosen pill slides to the pressed button instead of jumping.
 if (typeof document !== 'undefined') {
+  // while the page is loading (fonts, the saved language) the pill is only put in its place, it slides once a person can press
+  let ready = false;
   const sync = () => {
     document.querySelectorAll('.lang, .toggle').forEach((g) => {
       const on = g.querySelector('button[aria-pressed="true"]');
@@ -352,7 +354,7 @@ if (typeof document !== 'undefined') {
       if (!ind) { ind = document.createElement('span'); ind.className = 'pill-ind'; ind.setAttribute('aria-hidden', 'true'); g.prepend(ind); }
       const x = on.offsetLeft, w = on.offsetWidth;
       if (ind.dataset.x === String(x) && ind.dataset.w === String(w)) return;
-      const first = !ind.dataset.x;
+      const first = !ind.dataset.x || !ready;
       if (first) ind.style.transition = 'none';
       ind.style.transform = `translateX(${x}px)`;
       ind.style.width = `${w}px`;
@@ -369,29 +371,64 @@ if (typeof document !== 'undefined') {
     sync();
     new MutationObserver(later).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['aria-pressed', 'hidden', 'class'] });
     addEventListener('resize', later);
-    document.fonts?.ready.then(later);
+    (document.fonts?.ready || Promise.resolve()).then(() => { sync(); requestAnimationFrame(() => requestAnimationFrame(() => { sync(); ready = true; })); });
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 }
 
 // Language change: a loader fades in over the page, the words change underneath it, and then the view
 // flies through the ring back into the page. Nothing of the new language shows before the loader is fully up.
-export function withLoader(nextLang, swap) {
-  if (typeof document === 'undefined') { swap(); return Promise.resolve(); }
-  const open = document.querySelector('.lang-loader');
-  if (open && !open.classList.contains('out')) return Promise.resolve();
-  open?.remove();
-  const label = nextLang === 'cs' ? 'Měním jazyk' : 'Changing the language';
+const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
+export const loaderHtml = (label) => `<div class="ll-box"><span class="ll-ring" aria-hidden="true"><span class="ll-spin"></span></span><p>${label}<span class="ll-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p></div>`;
+function openLoader(label) {
+  document.querySelector('.lang-loader')?.remove();
   const el = document.createElement('div');
   el.className = 'lang-loader';
   el.setAttribute('role', 'status');
-  el.innerHTML = `<div class="ll-box"><span class="ll-ring" aria-hidden="true"><span class="ll-spin"></span></span><p>${label}<span class="ll-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></p></div>`;
+  el.innerHTML = loaderHtml(label);
   document.body.append(el);
-  const calm = reduceMotion();
-  const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
   void el.offsetWidth;
   el.classList.add('on');
-  return wait(calm ? 0 : 480).then(() => { swap(); return wait(calm ? 200 : 800); })
-    .then(() => { el.classList.add('out'); return wait(calm ? 0 : 950); })
+  return el;
+}
+export function withLoader(nextLang, swap, label = nextLang === 'cs' ? 'Měním jazyk' : 'Changing the language', leave = 'out') {
+  if (typeof document === 'undefined') { swap(); return Promise.resolve(); }
+  const open = document.querySelector('.lang-loader');
+  if (open && !open.classList.contains('out')) return Promise.resolve();
+  const el = openLoader(label), calm = reduceMotion();
+  return wait(calm ? 0 : 480).then(() => { swap(); return wait(calm ? 200 : leave === 'out' ? 800 : 500); })
+    .then(() => { el.classList.add('out', leave); return wait(calm ? 0 : 950); })
     .then(() => el.remove());
+}
+// from the site into the app: the loader comes up here, the app opens behind the same one (app/base.js) and fades it away
+export function appDoor(langNow) {
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest?.('a[href*="app/?r="]');
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    let known = false;
+    try { sessionStorage.setItem('invoiceit:door', '1'); known = !!JSON.parse(localStorage.getItem('invoiceit:v1') || '{}').session; } catch { /* private window */ }
+    const cs = langNow() === 'cs';
+    openLoader(known ? (cs ? 'Načítám váš přehled' : 'Loading your dashboard') : cs ? 'Otevírám InvoiceIt' : 'Opening InvoiceIt');
+    setTimeout(() => { location.href = a.href; }, reduceMotion() ? 0 : 460);
+  });
+  // coming back with the browser's own button must not find the loader still up
+  addEventListener('pageshow', (e) => { if (e.persisted) document.querySelector('.lang-loader')?.remove(); });
+}
+
+// the questions open and close smoothly
+export function foldFaq() {
+  $$('[data-faq] details').forEach((d) => {
+    const s = d.querySelector('summary');
+    s.addEventListener('click', (e) => {
+      e.preventDefault();
+      if (d.open) {
+        d.classList.remove('is-open');
+        reduceMotion() ? (d.open = false) : setTimeout(() => { d.open = false; }, 350);
+      } else {
+        d.open = true;
+        requestAnimationFrame(() => requestAnimationFrame(() => d.classList.add('is-open')));
+      }
+    });
+  });
 }

@@ -95,7 +95,9 @@ button { cursor: pointer; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(12px) scale(.98); } }
 @keyframes toast-out { to { opacity: 0; transform: translateY(8px) scale(.98); } }
 
-/* scrollbars are drawn by bars.js, the same in every browser and without taking any width */
+/* scrollbars are drawn by bars.js, the same in every browser and without taking any width. The browser's own is gone from the first
+   paint, before any script runs, so the page never gets wider while it loads */
+@media (pointer: fine) and (scripting: enabled) { :root, :root * { scrollbar-width: none; } :root::-webkit-scrollbar, :root *::-webkit-scrollbar { display: none; } }
 .own-bars, .own-bars * { scrollbar-width: none; }
 .own-bars::-webkit-scrollbar, .own-bars *::-webkit-scrollbar { display: none; }
 .bar-own { position: fixed; z-index: 90; width: 12px; opacity: 0; pointer-events: none; transition: opacity .25s var(--ease); touch-action: none; user-select: none; }
@@ -109,6 +111,8 @@ button { cursor: pointer; }
 .lang, .toggle { position: relative; isolation: isolate; }
 .pill-ind { position: absolute; left: 0; z-index: -1; border-radius: 999px; background: var(--paper); pointer-events: none; transition: transform .45s cubic-bezier(.65, 0, .25, 1), width .45s cubic-bezier(.65, 0, .25, 1); }
 .toggle .pill-ind { background: var(--orange); }
+/* until the sliding pill is measured, the button itself carries its colour */
+.toggle:not(.has-ind) > button[aria-pressed="true"] { background: var(--orange); }
 .has-ind > button[aria-pressed="true"], .has-ind > button[aria-pressed="true"]:hover { background: transparent !important; }
 .lang > button, .toggle > button { position: relative; transition: color .35s var(--ease), opacity .35s var(--ease), background-color .3s var(--ease); }
 @media (prefers-reduced-motion: reduce) { .pill-ind { transition: none; } }
@@ -118,6 +122,7 @@ button { cursor: pointer; }
 .lang-loader.on { opacity: 1; }
 .lang-loader.out { --ll-hole: 125vmax; pointer-events: none; transition: --ll-hole .95s cubic-bezier(.6, 0, .3, 1);
   -webkit-mask-image: radial-gradient(circle at 50% calc(50% - 24px), transparent calc(var(--ll-hole) - 34vmax), #000 var(--ll-hole)); mask-image: radial-gradient(circle at 50% calc(50% - 24px), transparent calc(var(--ll-hole) - 34vmax), #000 var(--ll-hole)); }
+.lang-loader.out.fade { --ll-hole: 0px; opacity: 0; -webkit-mask: none; mask: none; transition: opacity .75s cubic-bezier(.4, 0, .3, 1); } .fade .ll-box { transition: scale .75s cubic-bezier(.4, 0, .3, 1), opacity .35s ease-out !important; } .out.fade .ll-box { scale: 1.07; opacity: 0; } .out.fade .ll-ring { scale: 1; opacity: 1; }
 .ll-box { display: grid; justify-items: center; gap: 26px; color: #e9e8e4; font-size: 17px; scale: .94; transition: scale .6s var(--ease); }
 .on .ll-box { scale: 1; }
 .ll-box p { transition: opacity .25s var(--ease); }
