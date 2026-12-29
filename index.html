@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>InvoiceIt: invoices for designers and developers</title>
+<meta name="description" content="Pick an invoice design, fill it in and export a PDF with QR payment that meets Czech invoicing rules. Built for designers, studios and developers.">
+<meta name="theme-color" content="#08080a">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<link rel="canonical" href="https://denysovski.github.io/InvoiceIt/">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="InvoiceIt: invoicing for the people who make things">
+<meta property="og:description" content="Invoice designs for designers and developers, with QR payment and the details Czech law asks for.">
+<meta property="og:image" content="https://denysovski.github.io/InvoiceIt/assets/img/og.jpg">
+<meta property="og:url" content="https://denysovski.github.io/InvoiceIt/">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="assets/fonts/inter-tight-latin-500-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/host-grotesk-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/js/vendor/lenis.css">
+<link rel="stylesheet" href="assets/css/base.css?v=54">
+<link rel="stylesheet" href="assets/css/invoice.css?v=54">
+<link rel="stylesheet" href="assets/css/site.css?v=54">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"InvoiceIt","url":"https://denysovski.github.io/InvoiceIt/","applicationCategory":"BusinessApplication","operatingSystem":"Web","inLanguage":["en","cs"],"offers":{"@type":"Offer","price":"0","priceCurrency":"CZK"},"author":{"@type":"Person","name":"Daniel Svoboda"}}</script>
+<link rel="modulepreload" href="assets/js/i18n.js?v=54">
+<link rel="modulepreload" href="assets/js/templates.js?v=54">
+<link rel="modulepreload" href="assets/js/vendor/qrcode.mjs?v=54">
+<link rel="modulepreload" href="assets/js/invoice.js?v=54">
+<link rel="modulepreload" href="assets/js/ui.js?v=54">
+<link rel="modulepreload" href="assets/js/vendor/lenis.mjs?v=54">
+<link rel="modulepreload" href="assets/js/bars.js?v=54">
+<link rel="modulepreload" href="assets/js/grain-bg.js?v=54">
+<link rel="modulepreload" href="assets/js/footer.js?v=54">
+<link rel="modulepreload" href="assets/js/hex-bg.js?v=54">
+<link rel="modulepreload" href="assets/js/fill-slide.js?v=54">
+<script src="assets/js/vendor/gsap.min.js" defer></script>
+<script src="assets/js/vendor/ScrollTrigger.min.js" defer></script>
+<script src="assets/js/vendor/SplitText.min.js" defer></script>
+<script type="module" src="assets/js/site.js?v=54"></script>
+</head>
+<body class="site landing" id="top">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4.4 3.2c-1-.45-1.95.66-1.33 1.55L7.75 12l-4.68 7.25c-.62.9.33 2 1.33 1.55l16.2-7.6c.95-.45.95-1.95 0-2.4z"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path transform="rotate(180 12 12)" d="M4.4 3.2c-1-.45-1.95.66-1.33 1.55L7.75 12l-4.68 7.25c-.62.9.33 2 1.33 1.55l16.2-7.6c.95-.45.95-1.95 0-2.4z"/></symbol>
+  <symbol id="i-overview" viewBox="0 -960 960 960"><path d="M658-487 487-658q-5-5-7-10.13-2-5.14-2-11 0-5.87 2-10.87 2-5 7-10l171-171q5-5 10.13-7 5.14-2 11-2 5.87 0 10.87 2 5 2 10 7l171 171q5 5 7 10.13 2 5.14 2 11 0 5.87-2 10.87-2 5-7 10L700-487q-5 5-10.13 7-5.14 2-11 2-5.87 0-10.87-2-5-2-10-7Zm-538-81v-241q0-12.75 8.63-21.38Q137.25-839 150-839h241q12.75 0 21.38 8.62Q421-821.75 421-809v241q0 12.75-8.62 21.37Q403.75-538 391-538H150q-12.75 0-21.37-8.63Q120-555.25 120-568Zm418 418v-241q0-12.75 8.63-21.38Q555.25-421 568-421h241q12.75 0 21.38 8.62Q839-403.75 839-391v241q0 12.75-8.62 21.37Q821.75-120 809-120H568q-12.75 0-21.37-8.63Q538-137.25 538-150Zm-418 0v-241q0-12.75 8.63-21.38Q137.25-421 150-421h241q12.75 0 21.38 8.62Q421-403.75 421-391v241q0 12.75-8.62 21.37Q403.75-120 391-120H150q-12.75 0-21.37-8.63Q120-137.25 120-150Z"/></symbol>
+  <symbol id="i-library" viewBox="0 -960 960 960"><path d="M451-120H180q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h271v720Zm60-391v-329h269q24 0 42 18t18 42v269H511Zm0 391v-331h329v271q0 24-18 42t-42 18H511Z"/></symbol>
+  <symbol id="i-editor" viewBox="0 -960 960 960"><path d="M390-360q-13 0-21.5-8.5T360-390v-115q0-12 5-23.5t13-19.5l364-364q9-9 20-13t22-4q11 0 22.5 4.5T827-911l83 84q9 9 13.5 20t4.5 22q0 11-4.5 22.5T910-742L548-378q-8 8-19.5 13t-23.5 5H390Zm410-355 68-70-84-84-69 69 85 85ZM180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h333q10 0 17 5.5t10 13.5q3 8 2 16.5t-8 15.5L318-573q-8 8-13 19.5t-5 23.5v170q0 25 17.5 42.5T360-300h167q12 0 23.5-5t19.5-13l219-219q7-7 15.5-8t16.5 2q8 3 13.5 10t5.5 17v336q0 24-18 42t-42 18H180Z"/></symbol>
+  <symbol id="i-invoices" viewBox="0 -960 960 960"><path d="M450-241v25q0 6 4.5 10.5T465-201h30q6 0 10.5-4.5T510-216v-25h60q12.75 0 21.38-8.63Q600-258.25 600-271v-130q0-12.75-8.62-21.38Q582.75-431 570-431H420v-70h150q12.75 0 21.38-8.68 8.62-8.67 8.62-21.5 0-12.82-8.62-21.32-8.63-8.5-21.38-8.5h-60v-25q0-6-4.5-10.5T495-601h-30q-6 0-10.5 4.5T450-586v25h-60q-12.75 0-21.37 8.62Q360-543.75 360-531v130q0 12.75 8.63 21.37Q377.25-371 390-371h150v70H390q-12.75 0-21.37 8.68-8.63 8.67-8.63 21.5 0 12.82 8.63 21.32 8.62 8.5 21.37 8.5h60ZM220-80q-24 0-42-18t-18-42v-680q0-24 18-42t42-18h361l219 219v521q0 24-18 42t-42 18H220Zm334-740v156q0 12.75 8.63 21.37Q571.25-634 584-634h156L554-820Z"/></symbol>
+  <symbol id="i-clients" viewBox="0 -960 960 960"><path d="M38-254q0-35 18-63.5t50-42.5q73-32 131.5-46T358-420q62 0 120 14t131 46q32 14 50.5 42.5T678-254v34q0 25-17.5 42.5T618-160H98q-25 0-42.5-17.5T38-220v-34Zm686 94q5-15 9.5-29.5T738-220v-34q0-63-29-101.5T622-420q69 8 130 22t99 34q33 19 52 47t19 63v34q0 25-17.5 42.5T862-160H724ZM250-523q-42-42-42-108t42-108q42-42 108-42t108 42q42 42 42 108t-42 108q-42 42-108 42t-108-42Zm426 0q-42 42-108 42-11 0-24.5-1.5T519-488q24-25 36.5-61.5T568-631q0-45-12.5-79.5T519-774q11-3 24.5-5t24.5-2q66 0 108 42t42 108q0 66-42 108Z"/></symbol>
+  <symbol id="i-bookmark" viewBox="0 -960 960 960"><path d="m400-199-197 98q-15 8-29-.75T160-128v-533q0-24.75 17.63-42.38Q195.25-721 220-721h360q24.75 0 42.38 17.62Q640-685.75 640-661v533q0 17.5-14 26.25t-29 .75l-197-98Zm348.5-48.63Q740-256.25 740-269v-552H314q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h426q24.75 0 42.38 17.62Q800-845.75 800-821v552q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63Z"/></symbol>
+  <symbol id="i-user" viewBox="0 -960 960 960"><path d="M372-523q-42-42-42-108t42-108q42-42 108-42t108 42q42 42 42 108t-42 108q-42 42-108 42t-108-42ZM160-220v-34q0-38 19-65t49-41q67-30 128.5-45T480-420q62 0 123 15.5T731-360q31 14 50 41t19 65v34q0 25-17.5 42.5T740-160H220q-25 0-42.5-17.5T160-220Z"/></symbol>
+  <symbol id="i-panel" viewBox="0 -960 960 960"><path d="M180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h600q24 0 42 18t18 42v600q0 24-18 42t-42 18H180Zm300-60h300v-600H480v600Z"/></symbol>
+  <symbol id="i-menu" viewBox="0 -960 960 960"><path d="M150-240q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h660q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H150Zm0-210q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h660q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H150Zm0-210q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h660q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H150Z"/></symbol>
+  <symbol id="i-plus" viewBox="0 -960 960 960"><path d="M450-450H230q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h220v-220q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v220h220q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H510v220q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37v-220Z"/></symbol>
+  <symbol id="i-x" viewBox="0 -960 960 960"><path d="M480-438 270-228q-9 9-21 9t-21-9q-9-9-9-21t9-21l210-210-210-210q-9-9-9-21t9-21q9-9 21-9t21 9l210 210 210-210q9-9 21-9t21 9q9 9 9 21t-9 21L522-480l210 210q9 9 9 21t-9 21q-9 9-21 9t-21-9L480-438Z"/></symbol>
+  <symbol id="i-check" viewBox="0 -960 960 960"><path d="m378-332 363-363q9-9 21.5-9t21.5 9q9 9 9 21.5t-9 21.5L399-267q-9 9-21 9t-21-9L175-449q-9-9-8.5-21.5T176-492q9-9 21.5-9t21.5 9l159 160Z"/></symbol>
+  <symbol id="i-alert" viewBox="0 -960 960 960"><path d="M503.5-289.48q9.5-9.48 9.5-23.5t-9.48-23.52q-9.48-9.5-23.5-9.5t-23.52 9.48q-9.5 9.48-9.5 23.5t9.48 23.52q9.48 9.5 23.5 9.5t23.52-9.48Zm1-152.15q8.5-8.62 8.5-21.37v-193q0-12.75-8.68-21.38-8.67-8.62-21.5-8.62-12.82 0-21.32 8.62-8.5 8.63-8.5 21.38v193q0 12.75 8.68 21.37 8.67 8.63 21.5 8.63 12.82 0 21.32-8.63ZM480.27-80q-82.74 0-155.5-31.5Q252-143 197.5-197.5t-86-127.34Q80-397.68 80-480.5t31.5-155.66Q143-709 197.5-763t127.34-85.5Q397.68-880 480.5-880t155.66 31.5Q709-817 763-763t85.5 127Q880-563 880-480.27q0 82.74-31.5 155.5Q817-252 763-197.68q-54 54.31-127 86Q563-80 480.27-80Z"/></symbol>
+  <symbol id="i-dots" viewBox="0 -960 960 960"><path d="M207.86-432Q188-432 174-446.14t-14-34Q160-500 174.14-514t34-14Q228-528 242-513.86t14 34Q256-460 241.86-446t-34 14Zm272 0Q460-432 446-446.14t-14-34Q432-500 446.14-514t34-14Q500-528 514-513.86t14 34Q528-460 513.86-446t-34 14Zm272 0Q732-432 718-446.14t-14-34Q704-500 718.14-514t34-14Q772-528 786-513.86t14 34Q800-460 785.86-446t-34 14Z"/></symbol>
+  <symbol id="i-download" viewBox="0 -960 960 960"><path d="M469-327q-5-2-10-7L308-485q-9-9.27-8.5-21.64.5-12.36 9.11-21.36 9.39-9 21.89-9t21.5 9l98 99v-341q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v341l99-99q8.8-9 20.9-8.5 12.1.5 21.49 9.5 8.61 9 8.61 21.5t-9 21.5L501-334q-5 5-10.13 7-5.14 2-11 2-5.87 0-10.87-2ZM220-160q-24 0-42-18t-18-42v-113q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v113h520v-113q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v113q0 24-18 42t-42 18H220Z"/></symbol>
+  <symbol id="i-copy" viewBox="0 -960 960 960"><path d="M300-200q-24 0-42-18t-18-42v-560q0-24 18-42t42-18h440q24 0 42 18t18 42v560q0 24-18 42t-42 18H300ZM180-80q-24 0-42-18t-18-42v-590q0-13 8.5-21.5T150-760q13 0 21.5 8.5T180-730v590h470q13 0 21.5 8.5T680-110q0 13-8.5 21.5T650-80H180Z"/></symbol>
+  <symbol id="i-trash" viewBox="0 -960 960 960"><path d="M261-120q-24.75 0-42.37-17.63Q201-155.25 201-180v-570h-11q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h158q0-13 8.63-21.5 8.62-8.5 21.37-8.5h204q12.75 0 21.38 8.62Q612-822.75 612-810h158q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5h-11v570q0 24.75-17.62 42.37Q723.75-120 699-120H261Zm157.5-154.63q8.5-8.62 8.5-21.37v-339q0-12.75-8.68-21.38-8.67-8.62-21.5-8.62-12.82 0-21.32 8.62-8.5 8.63-8.5 21.38v339q0 12.75 8.68 21.37 8.67 8.63 21.5 8.63 12.82 0 21.32-8.63Zm166 0q8.5-8.62 8.5-21.37v-339q0-12.75-8.68-21.38-8.67-8.62-21.5-8.62-12.82 0-21.32 8.62-8.5 8.63-8.5 21.38v339q0 12.75 8.68 21.37 8.67 8.63 21.5 8.63 12.82 0 21.32-8.63Z"/></symbol>
+  <symbol id="i-search" viewBox="0 -960 960 960"><path d="M378-329q-108.16 0-183.08-75Q120-479 120-585t75-181q75-75 181.5-75t181 75Q632-691 632-584.85 632-542 618-502q-14 40-42 75l242 240q9 8.56 9 21.78T818-143q-9 9-22.22 9-13.22 0-21.78-9L533-384q-30 26-69.96 40.5Q423.08-329 378-329Zm-1-60q81.25 0 138.13-57.5Q572-504 572-585t-56.87-138.5Q458.25-781 377-781q-82.08 0-139.54 57.5Q180-666 180-585t57.46 138.5Q294.92-389 377-389Z"/></symbol>
+  <symbol id="i-chev" viewBox="0 -960 960 960"><path d="M469-358q-5-2-10-7L261-563q-9-9-8.5-21.5T262-606q9-9 21.5-9t21.5 9l175 176 176-176q9-9 21-8.5t21 9.5q9 9 9 21.5t-9 21.5L501-365q-5 5-10 7t-11 2q-6 0-11-2Z"/></symbol>
+  <symbol id="i-calendar" viewBox="0 -960 960 960"><path d="M180-80q-24 0-42-18t-18-42v-620q0-24 18-42t42-18h65v-28q0-13.6 9-22.8 9-9.2 23.02-9.2t23.5 9.2Q310-861.6 310-848v28h340v-28q0-13.6 9-22.8 9-9.2 23.02-9.2t23.5 9.2Q715-861.6 715-848v28h65q24 0 42 18t18 42v620q0 24-18 42t-42 18H180Zm0-60h600v-430H180v430Zm300-260q-17 0-28.5-11.5T440-440q0-17 11.5-28.5T480-480q17 0 28.5 11.5T520-440q0 17-11.5 28.5T480-400Zm-188.5-11.5Q280-423 280-440t11.5-28.5Q303-480 320-480t28.5 11.5Q360-457 360-440t-11.5 28.5Q337-400 320-400t-28.5-11.5ZM640-400q-17 0-28.5-11.5T600-440q0-17 11.5-28.5T640-480q17 0 28.5 11.5T680-440q0 17-11.5 28.5T640-400ZM480-240q-17 0-28.5-11.5T440-280q0-17 11.5-28.5T480-320q17 0 28.5 11.5T520-280q0 17-11.5 28.5T480-240Zm-188.5-11.5Q280-263 280-280t11.5-28.5Q303-320 320-320t28.5 11.5Q360-297 360-280t-11.5 28.5Q337-240 320-240t-28.5-11.5ZM640-240q-17 0-28.5-11.5T600-280q0-17 11.5-28.5T640-320q17 0 28.5 11.5T680-280q0 17-11.5 28.5T640-240Z"/></symbol>
+  <symbol id="i-upload" viewBox="0 -960 960 960"><path d="M220-160q-24 0-42-18t-18-42v-113q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v113h520v-113q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v113q0 24-18 42t-42 18H220Zm230-524-99 99q-8.8 9-20.9 8.5-12.1-.5-21.49-9.5-8.61-9-8.61-21.5t9-21.5l150-150q5-5 10.13-7 5.14-2 11-2 5.87 0 10.87 2 5 2 10 7l151 151q9 9 9 21t-8.61 21q-9.39 9-21.89 9t-21.5-9l-99-98v341q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37v-341Z"/></symbol>
+  <symbol id="i-shuffle" viewBox="0 -960 960 960"><path d="M606-160q-13 0-21.5-8.5T576-190q0-13 8.5-21.5T606-220h90L543-372q-9-9-9-21t9-21q9-9 21.5-9.5T586-415l154 153v-91q0-13 8.5-21.5T770-383q13 0 21.5 8.5T800-353v163q0 13-8.5 21.5T770-160H606Zm-436-10q-9-9-9-21t9-21l528-528h-92q-13 0-21.5-8.5T576-770q0-13 8.5-21.5T606-800h164q13 0 21.5 8.5T800-770v163q0 13-8.5 21.5T770-577q-13 0-21.5-8.5T740-607v-90L212-169q-9 9-21 8.5t-21-9.5Zm-1-579q-9-9-9-21.5t9-21.5q9-9 21-9t21 9l205 205q9 9 9.5 21t-8.5 21q-9 9-21.5 9t-21.5-9L169-749Z"/></symbol>
+  <symbol id="i-image" viewBox="0 -960 960 960"><path d="M180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h600q24 0 42 18t18 42v600q0 24-18 42t-42 18H180Zm86-157h429q9 0 13-8t-1-16L590-457q-5-6-12-6t-12 6L446-302l-81-111q-5-6-12-6t-12 6l-86 112q-6 8-2 16t13 8Z"/></symbol>
+  <symbol id="i-palette" viewBox="0 -960 960 960"><path d="M480-80q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-84 32-157t87.5-127q55.5-54 130-85T489-880q79 0 150 26.5T763.5-780q53.5 47 85 111.5T880-527q0 108-63 170.5T650-294h-75q-18 0-31 14t-13 31q0 20 14.5 38t14.5 43q0 26-24.5 57T480-80ZM282-469q15-15 15-35t-15-35q-15-15-35-15t-35 15q-15 15-15 35t15 35q15 15 35 15t35-15Zm126-170q15-15 15-35t-15-35q-15-15-35-15t-35 15q-15 15-15 35t15 35q15 15 35 15t35-15Zm214 0q15-15 15-35t-15-35q-15-15-35-15t-35 15q-15 15-15 35t15 35q15 15 35 15t35-15Zm131 170q15-15 15-35t-15-35q-15-15-35-15t-35 15q-15 15-15 35t15 35q15 15 35 15t35-15Z"/></symbol>
+  <symbol id="i-minus" viewBox="0 -960 960 960"><path d="M230-450q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h500q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H230Z"/></symbol>
+  <symbol id="i-logout" viewBox="0 -960 960 960"><path d="M180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h269q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H180v600h269q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H180Zm545-330H390q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h333l-81-81q-9-9-8.5-21t9.5-21q9-9 21.5-9t21.5 9l133 133q9 9 9 21t-9 21L687-326q-8.8 9-20.9 8.5-12.1-.5-21.49-9.5-8.61-9-8.61-21.5t9-21.5l80-80Z"/></symbol>
+  <symbol id="i-home" viewBox="0 -960 960 960"><path d="M160-180v-390q0-14.25 6.38-27 6.37-12.75 17.62-21l260-195q15.68-12 35.84-12Q500-825 516-813l260 195q11.25 8.25 17.63 21 6.37 12.75 6.37 27v390q0 24.75-17.62 42.37Q764.75-120 740-120H590q-12.75 0-21.37-8.63Q560-137.25 560-150v-220q0-12.75-8.62-21.38Q542.75-400 530-400H430q-12.75 0-21.37 8.62Q400-382.75 400-370v220q0 12.75-8.62 21.37Q382.75-120 370-120H220q-24.75 0-42.37-17.63Q160-155.25 160-180Z"/></symbol>
+  <symbol id="i-eye" viewBox="0 -960 960 960"><path d="M600.5-379.62q49.5-49.62 49.5-120.5T600.38-620.5Q550.76-670 479.88-670T359.5-620.38Q310-570.76 310-499.88t49.62 120.38q49.62 49.5 120.5 49.5t120.38-49.62Zm-200-41.12q-32.5-32.73-32.5-79.5 0-46.76 32.74-79.26 32.73-32.5 79.5-32.5 46.76 0 79.26 32.74 32.5 32.73 32.5 79.5 0 46.76-32.74 79.26-32.73 32.5-79.5 32.5-46.76 0-79.26-32.74ZM234.5-276Q124-352 57-470q-4-7.13-6-14.65-2-7.52-2-15.43 0-7.92 2-15.38 2-7.47 6-14.54 67-118 177.5-194T480-800q135 0 245.5 76T903-530q4 7.12 6 14.65 2 7.52 2 15.43 0 7.92-2 15.38-2 7.47-6 14.54-67 118-177.5 194T480-200q-135 0-245.5-76Z"/></symbol>
+  <symbol id="i-up" viewBox="0 -960 960 960"><path d="M102-252q-9-9-9-21.5t9-21.5l228-227q16.93-17 41.97-17Q397-539 414-522l125 125 241-241h-97q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h167q12.75 0 21.38 8.62Q880-680.75 880-668v167q0 12-8.27 21t-20.5 9Q839-471 830-480t-9-21v-93L580-354q-16.93 17-41.97 17Q513-337 496-354L371-478 145-252q-9 9-21.5 9t-21.5-9Z"/></symbol>
+  <symbol id="i-down" viewBox="0 -960 960 960"><path d="M780-300 539-541 414-416q-16.93 17-41.97 17Q347-399 330-416L102-644q-9-9-9-21.5t9-21.5q9-9 21.5-9t21.5 9l226 227 125-125q16.93-17 41.97-17Q563-602 580-585l241 241v-94q0-12.33 9-20.66 9-8.34 21.23-8.34t20.5 8.34Q880-450.33 880-438v168q0 12.75-8.62 21.37Q862.75-240 850-240H683q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h97Z"/></symbol>
+  <symbol id="i-clock" viewBox="0 -960 960 960"><path d="M513-492v-171q0-13-8.5-21.5T483-693q-13 0-21.5 8.5T453-663v183q0 6 2 11t6 10l144 149q9 10 22.5 9.5T650-310q9-9 9-22t-9-22L513-492ZM480-80q-82 0-155-31.5t-127.5-86Q143-252 111.5-325T80-480q0-82 31.5-155t86-127.5Q252-817 325-848.5T480-880q82 0 155 31.5t127.5 86Q817-708 848.5-635T880-480q0 82-31.5 155t-86 127.5Q708-143 635-111.5T480-80Z"/></symbol>
+  <symbol id="i-bank" viewBox="0 -960 960 960"><path d="M212-271v-279q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v279q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37Zm242 0v-279q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v279q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37ZM110-121q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32Q97.25-181 110-181h740q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H110Zm578-150v-279q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v279q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63-8.5-8.62-8.5-21.37Zm166-369H103q-9.58 0-16.29-6.71Q80-653.42 80-663v-17q0-6 3.5-11.5T92-700l358-204q14.17-8 30-8t30 8l357 203q6 4 9.5 10t3.5 13.5v10.23q0 11.59-7.47 19.43Q865.05-640 854-640Z"/></symbol>
+  <symbol id="i-list" viewBox="0 -960 960 960"><path d="M320-620q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h490q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H320Zm0 170q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h490q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H320Zm0 170q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h490q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H320ZM150-620q-12 0-21-9t-9-21.5q0-12.5 9-21t21.5-8.5q12.5 0 21 8.62 8.5 8.63 8.5 21.38 0 12-8.62 21-8.63 9-21.38 9Zm0 170q-12 0-21-9t-9-21.5q0-12.5 9-21t21.5-8.5q12.5 0 21 8.62 8.5 8.63 8.5 21.38 0 12-8.62 21-8.63 9-21.38 9Zm0 170q-12 0-21-9t-9-21.5q0-12.5 9-21t21.5-8.5q12.5 0 21 8.62 8.5 8.63 8.5 21.38 0 12-8.62 21-8.63 9-21.38 9Z"/></symbol>
+  <symbol id="i-shield" viewBox="0 -960 960 960"><path d="m439-442-79-79q-9-9-22-9t-22 9q-9 9-9 22t9 22l99 100q9 9 21 9t21-9l186-186q9-9 9-21.5t-9-20.5q-8-8-21-7.5t-21 8.5L439-442Zm31.5 357q-4.5-1-9.5-3-139-47-220-168.5T160-523v-196q0-19 11-34.5t28-22.5l260-97q11-4 21-4t21 4l260 97q17 7 28 22.5t11 34.5v196q0 145-81 266.5T499-88q-5 2-9.5 3t-9.5 1q-5 0-9.5-1Z"/></symbol>
+  <symbol id="i-send" viewBox="0 -960 960 960"><path d="M162-178q-15 6-28.5-2.5T120-205v-200l302-75-302-77v-198q0-16 13.5-24.5T162-782l652 274q18 8 18 28t-18 28L162-178Z"/></symbol>
+  <symbol id="i-mail" viewBox="0 -960 960 960"><path d="M140-160q-24 0-42-18t-18-42v-520q0-24 18-42t42-18h680q24 0 42 18t18 42v520q0 24-18 42t-42 18H140Zm348.5-309.5q3.5-1.5 7.5-3.5l314-205q5-3 7.5-8t2.5-11q0-13-11.5-20.5t-23.5.5L480-522 176-717q-12-8-24-1t-12 20q0 6 3 11.5t7 8.5l314 205q4 2 7.5 3.5t8.5 1.5q5 0 8.5-1.5Z"/></symbol>
+  <symbol id="i-qr" viewBox="0 -960 960 960"><path d="M520-120v-80h80v80h-80Zm-80-80v-200h80v200h-80Zm320-120v-160h80v160h-80Zm-80-160v-80h80v80h-80Zm-480 80v-80h80v80h-80Zm-80-80v-80h80v80h-80Zm360-280v-80h80v80h-80ZM170-650h140v-140H170v140Zm-50 20v-180q0-12.75 8.63-21.38Q137.25-840 150-840h180q12.75 0 21.38 8.62Q360-822.75 360-810v180q0 12.75-8.62 21.37Q342.75-600 330-600H150q-12.75 0-21.37-8.63Q120-617.25 120-630Zm50 460h140v-140H170v140Zm-50 20v-180q0-12.75 8.63-21.38Q137.25-360 150-360h180q12.75 0 21.38 8.62Q360-342.75 360-330v180q0 12.75-8.62 21.37Q342.75-120 330-120H150q-12.75 0-21.37-8.63Q120-137.25 120-150Zm530-500h140v-140H650v140Zm-50 20v-180q0-12.75 8.63-21.38Q617.25-840 630-840h180q12.75 0 21.38 8.62Q840-822.75 840-810v180q0 12.75-8.62 21.37Q822.75-600 810-600H630q-12.75 0-21.37-8.63Q600-617.25 600-630Zm80 510v-120h-80v-80h160v120h80v80H680ZM520-400v-80h160v80H520Zm-160 0v-80h-80v-80h240v80h-80v80h-80Zm40-200v-160h80v80h80v80H400Zm-190-90v-60h60v60h-60Zm0 480v-60h60v60h-60Zm480-480v-60h60v60h-60Z"/></symbol>
+  <symbol id="i-bolt" viewBox="0 -960 960 960"><path d="M360-360H217q-18 0-26.5-16t2.5-31l338-488q8-11 20-15t24 1q12 5 19 16t5 24l-39 309h176q19 0 27 17t-4 32L388-66q-8 10-20.5 13T344-55q-11-5-17.5-16T322-95l38-265Z"/></symbol>
+  <symbol id="i-info" viewBox="0 -960 960 960"><path d="M504.5-288.63q8.5-8.62 8.5-21.37v-180q0-12.75-8.68-21.38-8.67-8.62-21.5-8.62-12.82 0-21.32 8.62-8.5 8.63-8.5 21.38v180q0 12.75 8.68 21.37 8.67 8.63 21.5 8.63 12.82 0 21.32-8.63Zm-1-314.57q9.5-9.2 9.5-22.8 0-14.45-9.48-24.22-9.48-9.78-23.5-9.78t-23.52 9.78Q447-640.45 447-626q0 13.6 9.48 22.8 9.48 9.2 23.5 9.2t23.52-9.2ZM480.27-80q-82.74 0-155.5-31.5Q252-143 197.5-197.5t-86-127.34Q80-397.68 80-480.5t31.5-155.66Q143-709 197.5-763t127.34-85.5Q397.68-880 480.5-880t155.66 31.5Q709-817 763-763t85.5 127Q880-563 880-480.27q0 82.74-31.5 155.5Q817-252 763-197.68q-54 54.31-127 86Q563-80 480.27-80Z"/></symbol>
+  <symbol id="i-settings" viewBox="0 -960 960 960"><path d="M421-80q-14 0-25-9t-13-23l-15-94q-19-7-40-19t-37-25l-86 40q-14 6-28 1.5T155-226L97-330q-8-13-4.5-27t15.5-23l80-59q-2-9-2.5-20.5T185-480q0-9 .5-20.5T188-521l-80-59q-12-9-15.5-23t4.5-27l58-104q8-13 22-17.5t28 1.5l86 40q16-13 37-25t40-18l15-95q2-14 13-23t25-9h118q14 0 25 9t13 23l15 94q19 7 40.5 18.5T669-710l86-40q14-6 27.5-1.5T804-734l59 104q8 13 4.5 27.5T852-580l-80 57q2 10 2.5 21.5t.5 21.5q0 10-.5 21t-2.5 21l80 58q12 8 15.5 22.5T863-330l-58 104q-8 13-22 17.5t-28-1.5l-86-40q-16 13-36.5 25.5T592-206l-15 94q-2 14-13 23t-25 9H421Zm59-270q54 0 92-38t38-92q0-54-38-92t-92-38q-54 0-92 38t-38 92q0 54 38 92t92 38Z"/></symbol>
+  <symbol id="i-chat" viewBox="0 -960 960 960"><path d="M240-240 131-131q-14 14-32.5 6.34Q80-132.31 80-152v-668q0-24 18-42t42-18h680q24 0 42 18t18 42v520q0 24-18 42t-42 18H240Zm30-159h253q12.75 0 21.38-8.68 8.62-8.67 8.62-21.5 0-12.82-8.62-21.32-8.63-8.5-21.38-8.5H270q-12.75 0-21.37 8.68-8.63 8.67-8.63 21.5 0 12.82 8.63 21.32 8.62 8.5 21.37 8.5Zm0-130h420q12.75 0 21.38-8.68 8.62-8.67 8.62-21.5 0-12.82-8.62-21.32-8.63-8.5-21.38-8.5H270q-12.75 0-21.37 8.68-8.63 8.67-8.63 21.5 0 12.82 8.63 21.32 8.62 8.5 21.37 8.5Zm0-130h420q12.75 0 21.38-8.68 8.62-8.67 8.62-21.5 0-12.82-8.62-21.32-8.63-8.5-21.38-8.5H270q-12.75 0-21.37 8.68-8.63 8.67-8.63 21.5 0 12.82 8.63 21.32 8.62 8.5 21.37 8.5Z"/></symbol>
+  <symbol id="i-cloud" viewBox="0 -960 960 960"><path d="M251-160q-88 0-149.5-61.5T40-371q0-78 50-137t127-71q20-97 94-158.5T482-799q112 0 189 81.5T748-522v24q72-2 122 46.5T920-329q0 69-50 119t-119 50H510v-318l62 62q9 9 21 9t21-9q9-9 9-21.5t-9-21.5L501-573q-9-9-21-9t-21 9L345-459q-9 9-8.5 21t9.5 21q9 9 21.5 9t21.5-9l61-61v318H251Z"/></symbol>
+  <symbol id="i-link" viewBox="0 -960 960 960"><path d="M280-280q-83 0-141.5-58.5T80-480q0-83 58.5-141.5T280-680h140q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H280q-58.33 0-99.17 40.76-40.83 40.77-40.83 99Q140-422 180.83-381q40.84 41 99.17 41h140q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H280Zm75-170q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h250q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H355Zm185 170q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h140q58.33 0 99.17-40.76 40.83-40.77 40.83-99Q820-538 779.17-579q-40.84-41-99.17-41H540q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h140q83 0 141.5 58.5T880-480q0 83-58.5 141.5T680-280H540Z"/></symbol>
+  <symbol id="i-bell" viewBox="0 -960 960 960"><path d="M190-200q-13 0-21.5-8.5T160-230q0-13 8.5-21.5T190-260h50v-304q0-84 49.5-150.5T420-798v-22q0-25 17.5-42.5T480-880q25 0 42.5 17.5T540-820v22q81 17 130.5 83.5T720-564v304h50q13 0 21.5 8.5T800-230q0 13-8.5 21.5T770-200H190ZM480-80q-33 0-56.5-23.5T400-160h160q0 33-23.5 56.5T480-80Z"/></symbol>
+  <symbol id="i-pin" viewBox="0 -960 960 960"><path d="M458.5-103.5Q448-107 440-115q-42-38-91-87.5T258-309q-42-57-70-119t-28-124q0-150 96.5-239T480-880q127 0 223.5 89T800-552q0 62-28 124t-70 119q-42 57-91 106.5T520-115q-8 8-18.5 11.5T480-100q-11 0-21.5-3.5Zm71-407Q550-531 550-560t-20.5-49.5Q509-630 480-630t-49.5 20.5Q410-589 410-560t20.5 49.5Q451-490 480-490t49.5-20.5Z"/></symbol>
+  <symbol id="i-print" viewBox="0 -960 960 960"><path d="M302-120q-24.75 0-42.37-17.63Q242-155.25 242-180v-116H140q-24.75 0-42.37-17.63Q80-331.25 80-356v-186q0-45.05 30.5-75.53Q141-648 186-648h588q45.05 0 75.53 30.47Q880-587.05 880-542v186q0 24.75-17.62 42.37Q844.75-296 820-296H718v116q0 24.75-17.62 42.37Q682.75-120 658-120H302Zm416-558H242v-102q0-24.75 17.63-42.38Q277.25-840 302-840h356q24.75 0 42.38 17.62Q718-804.75 718-780v102Zm21 185q12 0 21-9t9-21q0-12-9-21t-21-9q-12 0-21 9t-9 21q0 12 9 21t21 9ZM302-180h356v-192H302v192Z"/></symbol>
+  <symbol id="i-pdf" viewBox="0 -960 960 960"><path d="M368-514h48q15.73 0 26.36-10.64Q453-535.28 453-551v-48q0-15.72-10.64-26.36Q431.73-636 416-636h-66q-7.6 0-13.3 5-5.7 5-5.7 13.41v168.18q0 8.41 5.5 13.41t13.5 5q8 0 13-5.7t5-13.3v-64Zm0-37v-48h48v48h-48Zm213 120q15 0 26-10.64 11-10.63 11-26.36v-131q0-15.72-11-26.36Q596-636 581-636h-65q-7.6 0-13.3 5-5.7 5-5.7 13.36v167.28q0 8.36 5.7 13.86T516-431h65Zm-47-37v-131h47v131h-47Zm170-46h32q8 0 13-5.5t5-13.5q0-8-5-13t-13-5h-32v-48h32q8 0 13-5.5t5-13.5q0-8-5-13t-13-5h-50q-7.6 0-13.3 5-5.7 5-5.7 13.41v168.18q0 8.41 5.5 13.41t13.5 5q8 0 13-5.7t5-13.3v-64ZM260-200q-24 0-42-18t-18-42v-560q0-24 18-42t42-18h560q24 0 42 18t18 42v560q0 24-18 42t-42 18H260ZM140-80q-24 0-42-18t-18-42v-590q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v590h590q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32Q742.75-80 730-80H140Z"/></symbol>
+  <symbol id="i-form" viewBox="0 -960 960 960"><path d="M225-80q-43.75 0-74.37-30.63Q120-141.25 120-185v-75q0-24.75 17.63-42.38Q155.25-320 180-320h60v-500q0-24.75 17.63-42.38Q275.25-880 300-880h480q24.75 0 42.38 17.62Q840-844.75 840-820v635q0 43.75-30.62 74.37Q778.75-80 735-80H225Zm509.91-60Q754-140 767-152.94q13-12.94 13-32.06v-635H300v500h330q24.75 0 42.38 17.62Q690-284.75 690-260v75q0 19.12 12.91 32.06 12.91 12.94 32 12.94ZM390-640q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h300q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H390Zm0 120q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h300q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5H390Z"/></symbol>
+  <symbol id="i-forum" viewBox="0 -960 960 960"><path d="M850-123q-5 0-10.5-2t-10.5-7L721-240H300q-25 0-42.5-17.5T240-300v-80h440q25 0 42.5-17.5T740-440v-280h80q25 0 42.5 17.5T880-660v507q0 14-9.5 22t-20.5 8ZM110-322q-11 0-20.5-8T80-352v-468q0-25 17.5-42.5T140-880h480q25 0 42.5 17.5T680-820v320q0 25-17.5 42.5T620-440H240L131-331q-5 5-10.5 7t-10.5 2Z"/></symbol>
+  <symbol id="i-drive" viewBox="0 -960 960 960"><path d="M264-120q-47.65 0-88.49-23.45-40.84-23.46-64.17-64.5Q88-249 87.5-295t23.5-87l40-68h180l191 330H264Zm-78-390 142-243q24-41 64-64t87.5-23q47.5 0 87.5 23t64 64l52 88-89 155H186Zm554 350h-90q-12.75 0-21.37-8.68-8.63-8.67-8.63-21.5 0-12.82 8.63-21.32 8.62-8.5 21.37-8.5h90v-90q0-12.75 8.68-21.38 8.67-8.62 21.5-8.62 12.82 0 21.32 8.62 8.5 8.63 8.5 21.38v90h90q12.75 0 21.38 8.68 8.62 8.67 8.62 21.5 0 12.82-8.62 21.32-8.63 8.5-21.38 8.5h-90v90q0 12.75-8.68 21.37-8.67 8.63-21.5 8.63-12.82 0-21.32-8.63Q740-57.25 740-70v-90ZM586-378l132-228 90 156q-61-8-119 10t-103 62Z"/></symbol>
+  <symbol id="i-inbox" viewBox="0 -960 960 960"><path d="M180-120q-24 0-42-18t-18-42v-600q0-24 18-42t42-18h600q24 0 42 18t18 42v600q0 24-18 42t-42 18H180Zm300-173q35 0 64-18t47-48q6-11 18-14t24-3h147v-404H180v404h147q12 0 24 3t18 14q18 30 47 48t64 18Z"/></symbol>
+  <symbol id="i-sms" viewBox="0 -960 960 960"><path d="M240-240 131-131q-14 14-32.5 6.34Q80-132.31 80-152v-668q0-24 18-42t42-18h680q24 0 42 18t18 42v520q0 24-18 42t-42 18H240Zm94.5-294.5Q346-546 346-563t-11.5-28.5Q323-603 306-603t-28.5 11.5Q266-580 266-563t11.5 28.5Q289-523 306-523t28.5-11.5Zm177 0Q523-546 523-563t-11.5-28.5Q500-603 483-603t-28.5 11.5Q443-580 443-563t11.5 28.5Q466-523 483-523t28.5-11.5Zm170 0Q693-546 693-563t-11.5-28.5Q670-603 653-603t-28.5 11.5Q613-580 613-563t11.5 28.5Q636-523 653-523t28.5-11.5Z"/></symbol>
+  <symbol id="i-call" viewBox="0 -960 960 960"><path d="M795-120q-116 0-236.5-56T335-335Q232-438 176-558.5T120-795q0-19 13-32t32-13h140q14 0 24 10t14 25l27 126q2 14-.5 25.5T359-634L259-533q26 44 55 82t64 72q37 38 78 69.5t86 55.5l95-98q10-11 23-15t26-2l119 26q15 4 25 16t10 27v135q0 19-13 32t-32 13Z"/></symbol>
+  <symbol id="i-camera" viewBox="0 -960 960 960"><path d="M480-267q72 0 121-49t49-121q0-73-49-121.5T480-607q-73 0-121.5 48.5T310-437q0 72 48.5 121T480-267Zm0-60q-48 0-79-31.5T370-437q0-48 31-79t79-31q47 0 78.5 31t31.5 79q0 47-31.5 78.5T480-327ZM140-120q-24 0-42-18t-18-42v-513q0-23 18-41.5t42-18.5h147l55-66q8-11 20-16t26-5h184q14 0 26 5t20 16l55 66h147q23 0 41.5 18.5T880-693v513q0 24-18.5 42T820-120H140Z"/></symbol>
+  <symbol id="i-like" viewBox="0 -960 960 960"><path d="M860-632q23 0 41.5 18.5T920-572v82q0 11-2.5 25.5T910-439L794-171q-9 21-29.5 36T721-120H314q-25 0-42.5-17.5T254-180v-428q0-11 4.5-22t12.5-19l207-218q14-14 33.5-17t36.5 7q17 10 25.5 28t4.5 37l-38 180h320ZM137-120q-23 0-40-17t-17-40v-398q0-23 17-40t40-17q23 0 40 17t17 40v398q0 23-17 40t-40 17Z"/></symbol>
+  <symbol id="i-tag" viewBox="0 -960 960 960"><path d="m338-319-35 137q-2 10-9.5 16t-17.5 6q-14 0-23-11t-5-25l31-123H158q-14 0-23.5-11.5T129-356q2-10 10-16.5t19-6.5h136l51-202H224q-14 0-23.5-11.5T195-618q2-10 10-16.5t19-6.5h136l34-137q2-10 9.5-16t17.5-6q14 0 22.5 10.5T449-765l-30 124h203l34-137q2-10 9.5-16t17.5-6q14 0 22.5 10.5T711-765l-30 124h121q14 0 23.5 11.5T831-604q-2 10-10 16.5t-19 6.5H666l-51 202h121q14 0 23.5 11.5T765-342q-2 10-10 16.5t-19 6.5H600l-35 137q-2 10-9.5 16t-17.5 6q-14 0-23-11t-5-25l31-123H338Zm15-60h203l51-202H404l-51 202Z"/></symbol>
+  <symbol id="i-code" viewBox="0 -960 960 960"><path d="m166-482 176 176q9 9 8.5 21t-9.5 21q-9 9-21.5 9t-21.5-9L101-461q-5-5-7-10t-2-11q0-6 2-11t7-10l200-200q9-9 21.5-9t21.5 9q9 9 9 21.5t-9 21.5L166-482Zm628 0L618-658q-9-9-8.5-21t9.5-21q9-9 21.5-9t21.5 9l197 197q5 5 7 10t2 11q0 6-2 11t-7 10L659-261q-9 9-21 8.5t-21-9.5q-9-9-9-21.5t9-21.5l177-177Z"/></symbol>
+</svg>
+
+<header class="nav" data-nav>
+  <a class="logo" href="./" aria-label="InvoiceIt" draggable="false"><svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><defs><mask id="lm" maskUnits="userSpaceOnUse"><rect width="32" height="32" fill="#fff"/><circle cx="23.4" cy="8.6" r="7.4"/></mask></defs><circle cx="14.5" cy="17.5" r="12.5" fill="currentColor" mask="url(#lm)"/><circle cx="23.4" cy="8.6" r="3.9" fill="currentColor"/></svg><span>InvoiceIt</span></a>
+  <nav class="nav-links" aria-label="Main">
+    <a href="#features" data-i18n="nav.how" draggable="false">How it works</a>
+    <a href="#legal" data-i18n="nav.legal" draggable="false">Legal</a>
+    <a href="#faq" data-i18n="nav.faq" draggable="false">FAQ</a>
+    <a href="memberships/" data-i18n="nav.member" draggable="false">Memberships</a>
+  </nav>
+  <div class="nav-end">
+    <div class="lang" role="group" data-i18n-attr="aria-label:lang.label"><button type="button" data-lang-btn="en" aria-pressed="true">EN</button><button type="button" data-lang-btn="cs" aria-pressed="false">CZ</button></div>
+    <a class="btn btn--white btn--sm nav-cta" href="app/?r=signin" data-i18n="l.cta" draggable="false">Start invoicing</a>
+    <button class="nav-burger" type="button" aria-expanded="false" aria-controls="mnav" data-burger data-i18n-attr="aria-label:nav.menu"><svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg></button>
+  </div>
+</header>
+<div class="mnav" id="mnav" data-mnav hidden>
+  <nav aria-label="Mobile">
+    <a href="#features" data-i18n="nav.how">How it works</a>
+    <a href="#legal" data-i18n="nav.legal">Legal</a>
+    <a href="#faq" data-i18n="nav.faq">FAQ</a>
+    <a href="memberships/" data-i18n="nav.member">Memberships</a>
+  </nav>
+  <a class="btn btn--white" href="app/?r=signin" data-i18n="l.cta">Start invoicing</a>
+</div>
+
+<main id="main" data-main>
+  <section class="hero" aria-labelledby="hero-t">
+    <canvas class="hero-bg" data-grain aria-hidden="true"></canvas>
+    <div class="hero-in">
+      <a class="pill" href="#tour" draggable="false"><b data-i18n="l.pill">New</b><span data-i18n="l.pillText">15 editor backdrops, with a contrast check</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+      <p class="kicker" data-i18n="l.kicker">Meet InvoiceIt</p> <!-- proui-ignore SL-16: the Polar-style "Meet InvoiceIt" line the owner asked for -->
+      <h1 id="hero-t" class="hero-title" data-split data-i18n="l.h1">Invoicing for the people who make things</h1>
+      <p class="hero-sub" data-fade data-i18n="l.sub">Online invoice platform for web developers and designers.</p>
+      <div class="hero-cta" data-fade>
+        <a class="btn btn--white" href="app/?r=signin" data-i18n="l.cta" draggable="false">Start invoicing</a>
+        <a class="btn btn--glass" href="#tour" data-i18n="l.cta2" draggable="false">See the designs</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="show" data-show aria-labelledby="show-t">
+    <h2 id="show-t" class="sr" data-i18n="l.show.title">A look inside the dashboard</h2>
+    <div class="show-pin" data-show-pin>
+      <div class="show-stage" data-show-stage>
+        <div class="dash-frame" data-dash-frame><div class="dash" data-dash aria-hidden="true"></div></div>
+        <div class="callouts" data-callouts aria-hidden="true"><svg class="co-lines" data-co-lines></svg></div>
+      </div>
+    </div>
+    <ul class="show-list" data-show-list></ul>
+  </section>
+
+  <section class="sec" id="features" aria-labelledby="f-t">
+    <div class="sec-head"><h2 id="f-t" class="sec-title" data-rise data-i18n="l.f.title">Fill in, check, get paid</h2><p class="sec-sub" data-rise data-i18n="l.f.sub">Three steps from an empty page to money on your account.</p></div>
+    <div class="trio">
+      <article class="tile hov" data-rise><div class="tile-art art-designs" data-art-designs aria-hidden="true"></div><h3 data-i18n="l.f1t">Pick a design</h3><p data-i18n="l.f1d">Five invoice designs, each shown with sample content so you see how it holds real numbers.</p></article>
+      <article class="tile hov" data-rise><div class="tile-art art-check" aria-hidden="true" data-art-check></div><h3 data-i18n="l.f2t">Let it check the law</h3><p data-i18n="l.f2d">IČO, DIČ, register entry and VAT, checked before you export. Missing details are listed plainly.</p></article>
+      <article class="tile hov" data-rise><div class="tile-art art-qr" aria-hidden="true" data-art-qr></div><h3 data-i18n="l.f3t">Paid by QR code</h3><p data-i18n="l.f3d">Every invoice carries a QR Platba code with the amount, account and variable symbol.</p></article>
+    </div>
+  </section>
+
+  <section class="sec phone-sec" aria-labelledby="c-t">
+    <div class="card-copy">
+      <h2 id="c-t" class="sec-title" data-rise data-i18n="l.card.title">Money in, paperwork out</h2>
+      <p class="lead" data-rise data-i18n="l.card.sub">Your client scans the code, the bank fills in everything, and the invoice moves to paid in your history.</p>
+      <ul class="ticks" data-rise>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="l.card.l1">QR Platba in the Czech banking standard</span></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="l.card.l2">IBAN worked out from your Czech account number</span></li>
+        <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="l.card.l3">Overdue invoices surface on your dashboard</span></li>
+      </ul>
+    </div>
+    <div class="phone-stage" data-phone-stage><div class="phone-hold" role="img" data-i18n-attr="aria-label:l.phone.alt" aria-label="InvoiceIt on a phone">
+      <div class="phone" data-phone>
+        <div class="ph-layers" aria-hidden="true"></div>
+        <div class="ph-front"><div class="ph-screen"><span class="ph-island"></span><div class="ph-view"><img src="assets/img/shot-mobile.webp?v=54" width="936" height="2026" alt="" decoding="async" loading="lazy" draggable="false"></div><span class="ph-home"></span></div></div>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec list5" id="legal" aria-labelledby="g-t">
+    <div class="list5-head"><h2 id="g-t" class="sec-title" data-rise data-i18n="l.grid.title">Everything an invoice needs</h2><p class="sec-sub" data-rise data-i18n="l.grid.sub">And nothing you have to configure first.</p></div>
+    <ol class="list5-rows">
+      <li class="l5 hov" data-rise><h3 data-i18n="l.g1t">Five designs</h3><p data-i18n="l.g1d">Dark sheets, warm paper and a card with a light arc, each printing on A4 with your logo and signature.</p></li>
+      <li class="l5 hov" data-rise><h3 data-i18n="l.g2t">Clients that remember</h3><p data-i18n="l.g2d">Details, a default design and the full history per company. Copy last month in one click.</p></li>
+      <li class="l5 hov" data-rise><h3 data-i18n="l.g3t">The law, checked</h3><p data-i18n="l.g3d">§ 435 Civil Code for everyone, § 29 VAT Act for payers, and reverse charge for clients in the EU.</p></li>
+      <li class="l5 hov" data-rise><h3 data-i18n="l.g4t">Paid by QR code</h3><p data-i18n="l.g4d">QR Platba in the Czech banking standard, with the IBAN worked out from your account number.</p></li>
+      <li class="l5 hov" data-rise><h3 data-i18n="l.g5t">Yours alone</h3><p data-i18n="l.g5d">No server and no tracking. Everything stays in your browser and exports in one file.</p></li>
+    </ol>
+  </section>
+
+  <section class="sec" id="tour" aria-labelledby="t-t">
+    <div class="sec-head"><h2 id="t-t" class="sec-title" data-rise data-i18n="l.tabs.title">From draft to paid</h2></div>
+    <div class="tour" data-tour data-rise>
+      <div class="tab-list" role="tablist" aria-label="Tour">
+        <button role="tab" type="button" aria-selected="true" aria-controls="tour-p" data-tab="0"><span data-i18n="l.t1">Design</span></button>
+        <button role="tab" type="button" aria-selected="false" aria-controls="tour-p" data-tab="1" tabindex="-1"><span data-i18n="l.t2">Fill</span></button>
+        <button role="tab" type="button" aria-selected="false" aria-controls="tour-p" data-tab="2" tabindex="-1"><span data-i18n="l.t3">Send</span></button>
+        <div class="ti" data-ti aria-hidden="true"></div>
+      </div>
+      <div class="tour-panel" id="tour-p" role="tabpanel">
+        <p class="tab-text" data-tab-text></p>
+        <div class="tour-view"><div class="tour-track" data-track></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="pricing" aria-labelledby="p-t">
+    <div class="price hov" data-rise>
+      <div><h2 id="p-t" class="sec-title" data-i18n="l.price.title">Free to test</h2><p class="lead" data-i18n="l.price.sub">Try every feature without a card. The only limit is 10 GB of storage. Larger plans for freelancers and companies are on the way.</p></div>
+      <div class="price-card">
+        <p class="price-name" data-i18n="l.price.name">Free</p>
+        <p class="price-amt"><b data-i18n="l.price.amount">0 Kč</b> <span data-i18n="l.price.per">while we test</span></p>
+        <ul class="ticks"><li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="l.price.l1">10 GB of storage</span></li><li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="l.price.l2">All designs and backdrops</span></li><li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="l.price.l3">QR Platba and legal check</span></li><li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span data-i18n="l.price.l4">Data export and import</span></li></ul>
+        <div class="price-go"><a class="btn btn--white" href="app/?r=signin" data-i18n="l.cta" draggable="false">Start invoicing</a><a class="btn btn--glass" href="memberships/" data-i18n="l.price.all" draggable="false">All plans</a></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec faq" id="faq" aria-labelledby="faq-t">
+    <h2 id="faq-t" class="sec-title" data-rise data-i18n="faq.title">Questions</h2>
+    <div class="faq-list" data-faq>
+      <details data-rise><summary><span data-i18n="faq.q1">Where is my data stored?</span><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></summary><div class="faq-a"><p data-i18n="faq.a1">In your browser, on your device. Nothing is sent to a server. Export your data from your profile whenever you like.</p></div></details>
+      <details data-rise><summary><span data-i18n="faq.q2">Is an invoice from InvoiceIt valid in the Czech Republic?</span><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></summary><div class="faq-a"><p data-i18n="faq.a2">Yes, when it carries the required details. The editor checks them for VAT payers and non-payers and lists anything missing before you export.</p></div></details>
+      <details data-rise><summary><span data-i18n="faq.q3">Can I invoice clients abroad?</span><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></summary><div class="faq-a"><p data-i18n="faq.a3">Yes. Choose the currency, write the invoice in English or Czech and switch on reverse charge for business clients in the EU.</p></div></details>
+      <details data-rise><summary><span data-i18n="faq.q4">How do I send the PDF?</span><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></summary><div class="faq-a"><p data-i18n="faq.a4">Export saves an A4 PDF through your browser’s print dialog. Attach it to your email as usual.</p></div></details>
+      <details data-rise><summary><span data-i18n="faq.q5">What does it cost?</span><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></summary><div class="faq-a"><p data-i18n="faq.a5">Nothing while it is being tested. The free plan has every feature and 10 GB of storage. Larger paid plans are being prepared.</p></div></details>
+    </div>
+  </section>
+
+  <section class="end" aria-labelledby="end-t">
+        <div class="end-in">
+      <h2 id="end-t" class="end-title" data-rise data-i18n="l.end.title">Send your first invoice this afternoon</h2>
+      <p class="lead" data-rise data-i18n="l.end.sub">Create an account in this browser and start from a design.</p>
+      <div class="hero-cta" data-rise><a class="btn btn--white" href="app/?r=signin" data-i18n="l.cta" draggable="false">Start invoicing</a></div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot" id="footer">
+  <div class="foot-top">
+    <div class="foot-brand">
+      <a class="logo" href="./"><svg class="logo-mark" viewBox="0 0 32 32" aria-hidden="true"><defs><mask id="lmf" maskUnits="userSpaceOnUse"><rect width="32" height="32" fill="#fff"/><circle cx="23.4" cy="8.6" r="7.4"/></mask></defs><circle cx="14.5" cy="17.5" r="12.5" fill="currentColor" mask="url(#lmf)"/><circle cx="23.4" cy="8.6" r="3.9" fill="currentColor"/></svg><span>InvoiceIt</span></a>
+      <form class="news" data-news novalidate>
+        <div class="news-row"><label class="sr" for="news-e" data-i18n="ft.news.label">Email</label><input id="news-e" type="email" name="email" autocomplete="email" required data-i18n-attr="placeholder:ft.news.ph" placeholder="you@studio.cz"><button class="btn btn--white btn--sm" type="submit" data-i18n="ft.news.btn">Subscribe</button></div>
+        <p class="news-msg" data-news-msg role="status" aria-live="polite"></p>
+      </form>
+    </div>
+    <nav aria-label="Product"><p data-i18n="l.foot.product">Product</p><a href="#features" data-i18n="nav.how">How it works</a><a href="#tour" data-i18n="nav.templates">Templates</a><a href="#pricing" data-i18n="nav.pricing">Pricing</a><a href="#faq" data-i18n="nav.faq">FAQ</a><a href="memberships/" data-i18n="nav.member">Memberships</a><a href="app/?r=signin" data-i18n="ft.app">Open the app</a></nav>
+    <nav aria-label="Legal"><p data-i18n="l.foot.legal">Legal</p><a href="privacy/" data-i18n="ft.privacy">Privacy</a><a href="terms/" data-i18n="ft.terms">Terms</a><a href="accessibility/" data-i18n="ft.a11y">Accessibility</a><a href="https://github.com/denysovski/InvoiceIt/blob/main/LICENSE" data-i18n="ft.licence">Licence</a><a href="https://github.com/denysovski/InvoiceIt/blob/main/SECURITY.md" data-i18n="ft.security">Security</a></nav>
+    <nav aria-label="Contact"><p data-i18n="ft.contact">Contact</p><a href="https://github.com/denysovski/InvoiceIt/issues/new" data-i18n="ft.issue">Report a problem</a><a href="https://github.com/denysovski/InvoiceIt/discussions" data-i18n="ft.ideas">Ideas and questions</a><a href="https://github.com/denysovski" data-i18n="ft.github">GitHub</a><a href="https://github.com/denysovski/InvoiceIt" data-i18n="ft.source">Source on GitHub</a></nav>
+  </div>
+  <div class="foot-base">
+    <span>© 2026 InvoiceIt · <a class="foot-made" href="https://github.com/denysovski" data-i18n="ft.made">Made by Daniel Svoboda</a></span>
+    <span data-i18n="ft.data">Your data stays in your browser.</span>
+    <a class="to-top" href="#top" data-top><span data-i18n="ft.top">Back to top</span><svg class="icon to-top-ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+  </div>
+</footer>
+<div class="toasts" aria-live="polite"></div>
+</body>
+</html>

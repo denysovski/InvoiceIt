@@ -1,0 +1,6 @@
+_*.html
+.env
+.env.*
+!.env.example
+node_modules/
+tests/out/
